@@ -7,17 +7,17 @@
   <title>國中數學・每日十題</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="css/app.css?v=20261204b">
+  <link rel="stylesheet" href="css/app.css?v=20261204c">
   <script>
-    if (new URLSearchParams(location.search).get("track") === "cap") {
-      document.documentElement.dataset.track = "cap";
-    }
+    const track = new URLSearchParams(location.search).get("track");
+    if (track === "cap" || track === "papers") document.documentElement.dataset.track = track;
   </script>
 </head>
 <body>
   <nav class="site-nav no-print" aria-label="練習種類">
     <a id="nav-drill" href="./">基本功</a>
     <a id="nav-cap" href="./?track=cap">會考</a>
+    <a id="nav-papers" href="./?track=papers">歷屆試題</a>
   </nav>
   <div class="app">
     <aside class="rail" id="rail" aria-label="單元"></aside>
@@ -25,11 +25,12 @@
       <header class="mast" id="mast"></header>
       <p class="load-note" id="load-note">題目載入中。</p>
       <ol class="problems" id="problems"></ol>
+      <section id="paper-panel" class="paper-panel" hidden></section>
     </main>
   </div>
   <p id="selftest" class="selftest" hidden></p>
   <noscript><p class="noscript">這個練習需要開啟 JavaScript。</p></noscript>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script type="module" src="js/app.js?v=20261204b"></script>
+  <script type="module" src="js/app.js?v=20261204c"></script>
 </body>
 </html>

@@ -10,6 +10,7 @@ import {
   unitsFor,
 } from "./units.js";
 import { recordVisit } from "./visits.js";
+import { PAPERS, driveFile, paperByYear } from "./papers.js";
 
 const STORAGE_KEY = "school-math-v1";
 const PDF_PAGE_W = 734;
@@ -24,12 +25,14 @@ let pdfBusy = false;
 let pdfUrl = "";
 
 const state = {
-  track: params.get("track") === "cap" ? "cap" : "drill",
+  track: params.get("track") === "cap" ? "cap" : params.get("track") === "papers" ? "papers" : "drill",
   date: "",
   unitId: "",
   variant: 0,
   problems: [],
   error: "",
+  paperYear: PAPERS[0].year,
+  paperDoc: "exam",
 };
 let store = loadStore();
 
@@ -48,10 +51,16 @@ if (preview === "blank" || preview === "key") {
 }
 
 try {
-  applyInitialRoute();
-  renderAll();
-  if (SELFTEST) runSelftest();
-  else recordVisit();
+  if (isPapers()) {
+    applyPaperRoute();
+    renderPapers();
+    if (!SELFTEST) recordVisit();
+  } else {
+    applyInitialRoute();
+    renderAll();
+    if (SELFTEST) runSelftest();
+    else recordVisit();
+  }
 } catch (error) {
   showFatal(error);
 }
@@ -70,6 +79,10 @@ function dayUnit(date = state.date) {
 
 function isCap() {
   return state.track === "cap";
+}
+
+function isPapers() {
+  return state.track === "papers";
 }
 
 function shownLabel(problem) {
@@ -150,6 +163,12 @@ function currentUnit() {
   return units().find((unit) => unit.id === state.unitId) || dayUnit();
 }
 
+function applyPaperRoute() {
+  const year = Number(params.get("year"));
+  state.paperYear = PAPERS.some((paper) => paper.year === year) ? year : PAPERS[0].year;
+  state.paperDoc = params.get("doc") === "key" ? "key" : "exam";
+}
+
 function applyInitialRoute() {
   state.date = validDate(params.get("date")) || todayIso();
   const requested = units().find((unit) => unit.id === params.get("unit"));
@@ -187,6 +206,12 @@ function renderAll() {
   saveStore();
   syncUrl();
   loadProblems();
+  problemsEl.hidden = false;
+  const paperPanel = document.getElementById("paper-panel");
+  if (paperPanel) {
+    paperPanel.hidden = true;
+    paperPanel.replaceChildren();
+  }
   renderRail();
   renderMast();
   renderProblems();
@@ -206,7 +231,7 @@ function renderRail() {
   kicker.textContent = isCap() ? "會考每日十題" : "每日十題";
   const switcher = document.createElement("div");
   switcher.className = "track-switch";
-  switcher.append(trackButton("基本功", "drill"), trackButton("會考", "cap"));
+  switcher.append(trackButton("基本功", "drill"), trackButton("會考", "cap"), trackButton("歷屆試題", "papers"));
   const title = document.createElement("p");
   title.className = "rail-title";
   title.textContent = isCap() ? "主題" : "單元";
@@ -352,14 +377,130 @@ function markNav() {
   document.documentElement.dataset.track = state.track;
   const drill = document.getElementById("nav-drill");
   const cap = document.getElementById("nav-cap");
+  const papers = document.getElementById("nav-papers");
   if (drill) {
-    drill.classList.toggle("is-active", !isCap());
-    drill.setAttribute("aria-current", isCap() ? "false" : "page");
+    drill.classList.toggle("is-active", state.track === "drill");
+    drill.setAttribute("aria-current", state.track === "drill" ? "page" : "false");
   }
   if (cap) {
     cap.classList.toggle("is-active", isCap());
     cap.setAttribute("aria-current", isCap() ? "page" : "false");
   }
+  if (papers) {
+    papers.classList.toggle("is-active", isPapers());
+    papers.setAttribute("aria-current", isPapers() ? "page" : "false");
+  }
+}
+
+function renderPapers() {
+  syncPaperUrl();
+  loadNote.hidden = true;
+  problemsEl.hidden = true;
+  problemsEl.replaceChildren();
+  renderPaperRail();
+  renderPaperMast();
+  renderPaperFrame();
+  markNav();
+  document.title = `歷屆試題・${state.paperYear}年數學`;
+  document.body.dataset.track = "papers";
+}
+
+function syncPaperUrl() {
+  if (SELFTEST) return;
+  const next = new URLSearchParams();
+  next.set("track", "papers");
+  next.set("year", String(state.paperYear));
+  if (state.paperDoc === "key") next.set("doc", "key");
+  history.replaceState(null, "", `?${next}`);
+}
+
+function renderPaperRail() {
+  railEl.replaceChildren();
+  const kicker = document.createElement("p");
+  kicker.className = "rail-kicker";
+  kicker.textContent = "歷屆數學試題";
+  const switcher = document.createElement("div");
+  switcher.className = "track-switch";
+  switcher.append(trackButton("基本功", "drill"), trackButton("會考", "cap"), trackButton("歷屆試題", "papers"));
+  const title = document.createElement("p");
+  title.className = "rail-title";
+  title.textContent = "年份";
+  railEl.append(kicker, switcher, title);
+  for (const paper of PAPERS) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "unit-btn";
+    button.dataset.action = "year";
+    button.dataset.year = String(paper.year);
+    if (paper.year === state.paperYear) button.classList.add("is-active");
+    button.setAttribute("aria-current", paper.year === state.paperYear ? "true" : "false");
+    const name = document.createElement("span");
+    name.className = "unit-name";
+    name.textContent = `${paper.year}年`;
+    button.append(name);
+    railEl.append(button);
+  }
+}
+
+function renderPaperMast() {
+  const paper = paperByYear(state.paperYear);
+  mastEl.replaceChildren();
+  const kicker = document.createElement("p");
+  kicker.className = "kicker";
+  kicker.textContent = "國中教育會考";
+  const heading = document.createElement("h1");
+  heading.textContent = `${paper.year}年數學科`;
+  const rule = document.createElement("hr");
+  rule.className = "rule";
+  const blurb = document.createElement("p");
+  blurb.className = "blurb";
+  blurb.textContent = "這是心測中心公布的數學科試題 PDF。參考答案是該年各科答案，數學在其中。本站不另存副本。";
+  const source = document.createElement("p");
+  source.className = "source";
+  source.append("檔案來源：");
+  const sourceLink = document.createElement("a");
+  sourceLink.href = `https://cap.rcpet.edu.tw/exam/${paper.year}/${paper.year}exam.html`;
+  sourceLink.target = "_blank";
+  sourceLink.rel = "noreferrer";
+  sourceLink.textContent = `心測中心 ${paper.year}年試題頁`;
+  source.append(sourceLink);
+  const docs = document.createElement("div");
+  docs.className = "paper-switch";
+  docs.append(docButton("試題", "exam"), docButton("參考答案", "key"));
+  const open = document.createElement("a");
+  open.className = "btn ghost";
+  open.href = driveFile(paper[state.paperDoc], "view");
+  open.target = "_blank";
+  open.rel = "noreferrer";
+  open.textContent = "另開檔案";
+  docs.append(open);
+  mastEl.append(kicker, heading, rule, blurb, source, docs);
+}
+
+function renderPaperFrame() {
+  const panel = document.getElementById("paper-panel");
+  const paper = paperByYear(state.paperYear);
+  const label = state.paperDoc === "key" ? "參考答案" : "試題";
+  panel.hidden = false;
+  panel.replaceChildren();
+  const frame = document.createElement("iframe");
+  frame.className = "paper-frame";
+  frame.title = `${paper.year}年數學科${label}`;
+  frame.src = driveFile(paper[state.paperDoc], "preview");
+  frame.loading = "lazy";
+  panel.append(frame);
+}
+
+function docButton(label, doc) {
+  const node = document.createElement("button");
+  node.type = "button";
+  node.className = "track-btn";
+  node.dataset.action = "paper-doc";
+  node.dataset.doc = doc;
+  node.textContent = label;
+  node.setAttribute("aria-pressed", state.paperDoc === doc ? "true" : "false");
+  if (state.paperDoc === doc) node.classList.add("is-active");
+  return node;
 }
 
 function trackButton(label, track) {
@@ -521,6 +662,8 @@ function onClick(event) {
   if (!trigger) return;
   const action = trigger.dataset.action;
   if (action === "track") selectTrack(trigger.dataset.track);
+  else if (action === "year") selectYear(Number(trigger.dataset.year));
+  else if (action === "paper-doc") selectPaperDoc(trigger.dataset.doc);
   else if (action === "unit") selectUnit(trigger.dataset.unit);
   else if (action === "prev") shiftDate(-1);
   else if (action === "next") shiftDate(1);
@@ -553,16 +696,32 @@ function onKeydown(event) {
 }
 
 function selectTrack(track) {
-  if (track !== "drill" && track !== "cap") return;
+  if (track !== "drill" && track !== "cap" && track !== "papers") return;
   if (track === state.track) return;
-  saveStore();
+  if (state.track !== "papers") saveStore();
   const keepId = state.unitId;
   state.track = track;
+  if (track === "papers") {
+    renderPapers();
+    return;
+  }
   store = loadStore();
   const keep = units().find((unit) => unit.id === keepId);
   state.unitId = (keep || dayUnit()).id;
   state.variant = store.variant[variantKey()] || 0;
   renderAll();
+}
+
+function selectYear(year) {
+  if (!PAPERS.some((paper) => paper.year === year)) return;
+  state.paperYear = year;
+  renderPapers();
+}
+
+function selectPaperDoc(doc) {
+  if (doc !== "exam" && doc !== "key") return;
+  state.paperDoc = doc;
+  renderPapers();
 }
 
 function selectUnit(unitId) {
@@ -1064,6 +1223,20 @@ function runSelftest() {
     assert(state.track === "drill", "back to drill");
     assert(document.getElementById("nav-drill").classList.contains("is-active"), "nav drill active");
     assert(document.querySelector(".diff").textContent === "基礎", "drill label restored");
+
+    document.querySelector("[data-track='papers']").click();
+    assert(state.track === "papers", "papers track");
+    assert(document.getElementById("nav-papers").textContent === "歷屆試題", "nav papers");
+    assert(document.getElementById("nav-papers").classList.contains("is-active"), "nav papers active");
+    assert(document.querySelectorAll("[data-action='year']").length === 10, "paper years");
+    assert(document.querySelector(".paper-frame").getAttribute("src").includes("/preview"), "paper frame");
+    document.querySelector("[data-year='106']").click();
+    assert(document.querySelector("h1").textContent === "106年數學科", "106 heading");
+    document.querySelector("[data-doc='key']").click();
+    assert(document.querySelector(".paper-frame").title.includes("參考答案"), "answer frame");
+    document.querySelector("[data-track='drill']").click();
+    assert(state.track === "drill", "back from papers");
+    assert(document.querySelector(".diff").textContent === "基礎", "drill after papers");
 
     document.querySelector("[data-action='today']").click();
     assert(state.date === todayIso(), "today");

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Frac, Radical, checkAnswer, simplifyRational, Poly } from "../js/engine.js";
 import { CAP_PLAN, CAP_TRACK, DRILL_PLAN, DRILL_UNITS, bandOf, buildSet, sample, unitForDate } from "../js/units.js";
+import { PAPERS } from "../js/papers.js";
 
 function radicalOf(input) {
   const answer = {
@@ -105,6 +106,19 @@ test("a cap day is 6 basic-band and 4 advanced", () => {
       for (const item of set) bands[bandOf(item.difficulty)] += 1;
       assert.deepEqual(bands, { basic: 6, advanced: 4 });
     }
+  }
+});
+
+test("official math papers cover 106 through 115", () => {
+  assert.deepEqual(PAPERS.map((paper) => paper.year), [115, 114, 113, 112, 111, 110, 109, 108, 107, 106]);
+  const ids = new Set();
+  for (const paper of PAPERS) {
+    assert.match(paper.exam, /^[\w-]{20,}$/);
+    assert.match(paper.key, /^[\w-]{20,}$/);
+    assert.equal(ids.has(paper.exam), false);
+    assert.equal(ids.has(paper.key), false);
+    ids.add(paper.exam);
+    ids.add(paper.key);
   }
 });
 
