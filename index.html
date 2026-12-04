@@ -7,9 +7,18 @@
   <title>國中數學・每日十題</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/app.css?v=20261204b">
+  <script>
+    if (new URLSearchParams(location.search).get("track") === "cap") {
+      document.documentElement.dataset.track = "cap";
+    }
+  </script>
 </head>
 <body>
+  <nav class="site-nav no-print" aria-label="練習種類">
+    <a id="nav-drill" href="./">基本功</a>
+    <a id="nav-cap" href="./?track=cap">會考</a>
+  </nav>
   <div class="app">
     <aside class="rail" id="rail" aria-label="單元"></aside>
     <main class="sheet" id="sheet">
@@ -21,6 +30,6 @@
   <p id="selftest" class="selftest" hidden></p>
   <noscript><p class="noscript">這個練習需要開啟 JavaScript。</p></noscript>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=20261204b"></script>
 </body>
 </html>

@@ -18,6 +18,7 @@
   --advanced: #6e3b12;
   --serif: "Iowan Old Style", "Songti TC", "Noto Serif TC", "PMingLiU", serif;
   --sans: "PingFang TC", "Noto Sans TC", "Heiti TC", sans-serif;
+  --nav-h: 58px;
 }
 
 * { box-sizing: border-box; }
@@ -57,17 +58,54 @@ button { cursor: pointer; }
   border: 0;
 }
 
+.site-nav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: var(--nav-h);
+  padding: 0 18px;
+  background: rgba(239, 228, 210, 0.96);
+  border-bottom: 1px solid #ddcfb8;
+}
+
+.site-nav a {
+  display: inline-block;
+  min-width: 7em;
+  padding: 8px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(255, 250, 243, 0.72);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-decoration: none;
+}
+
+html[data-track="cap"] #nav-cap,
+html:not([data-track="cap"]) #nav-drill,
+.site-nav a.is-active {
+  background: var(--paper);
+  border-color: var(--seal);
+  color: var(--seal);
+  font-weight: 700;
+}
+
 .app {
   display: grid;
   grid-template-columns: 304px minmax(0, 1fr);
-  min-height: 100vh;
+  min-height: calc(100vh - var(--nav-h));
 }
 
 .rail {
   position: sticky;
-  top: 0;
+  top: var(--nav-h);
   align-self: start;
-  height: 100vh;
+  height: calc(100vh - var(--nav-h));
   overflow: auto;
   padding: 22px 14px 28px;
 }
@@ -553,7 +591,7 @@ button { cursor: pointer; }
 
   .rail {
     position: sticky;
-    top: 0;
+    top: var(--nav-h);
     z-index: 3;
     display: flex;
     gap: 6px;

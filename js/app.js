@@ -190,6 +190,7 @@ function renderAll() {
   renderRail();
   renderMast();
   renderProblems();
+  markNav();
   document.title = `${isCap() ? "會考每日十題" : "每日十題"}・${currentUnit().name}`;
   document.body.dataset.track = state.track;
   document.body.dataset.unit = state.unitId;
@@ -345,6 +346,20 @@ function capSource() {
   sourceLink.textContent = "心測中心";
   source.append(sourceLink);
   return source;
+}
+
+function markNav() {
+  document.documentElement.dataset.track = state.track;
+  const drill = document.getElementById("nav-drill");
+  const cap = document.getElementById("nav-cap");
+  if (drill) {
+    drill.classList.toggle("is-active", !isCap());
+    drill.setAttribute("aria-current", isCap() ? "false" : "page");
+  }
+  if (cap) {
+    cap.classList.toggle("is-active", isCap());
+    cap.setAttribute("aria-current", isCap() ? "page" : "false");
+  }
 }
 
 function trackButton(label, track) {
@@ -1038,6 +1053,8 @@ function runSelftest() {
 
     document.querySelector("[data-track='cap']").click();
     assert(state.track === "cap", "cap track");
+    assert(document.getElementById("nav-cap").textContent === "會考", "nav cap");
+    assert(document.getElementById("nav-cap").classList.contains("is-active"), "nav cap active");
     assert(document.querySelector(".kicker").textContent === "國中會考數學", "cap heading");
     assert(problemsEl.querySelectorAll(".card").length === 10, "cap cards");
     const capLabels = [...problemsEl.querySelectorAll(".diff")].map((node) => node.textContent).join(",");
@@ -1045,6 +1062,7 @@ function runSelftest() {
     assert(document.querySelectorAll(".rail-domain").length === 4, "cap domains");
     document.querySelector("[data-track='drill']").click();
     assert(state.track === "drill", "back to drill");
+    assert(document.getElementById("nav-drill").classList.contains("is-active"), "nav drill active");
     assert(document.querySelector(".diff").textContent === "基礎", "drill label restored");
 
     document.querySelector("[data-action='today']").click();
