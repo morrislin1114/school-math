@@ -81,8 +81,37 @@ button { cursor: pointer; }
 }
 
 .rail-title {
-  margin: 0 10px 14px;
+  margin: 0 10px 8px;
   font-size: 15px;
+  font-weight: 700;
+}
+
+.rail-domain {
+  margin: 14px 10px 4px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--seal);
+}
+
+.track-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 0 10px 12px;
+}
+
+.track-btn {
+  border: 1px solid var(--rule);
+  background: transparent;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+
+.track-btn.is-active {
+  background: var(--paper);
+  border-color: var(--seal);
+  color: var(--seal);
   font-weight: 700;
 }
 
@@ -174,6 +203,19 @@ button { cursor: pointer; }
   margin-top: 4px;
   font-size: 14px;
   color: var(--ink-soft);
+}
+
+.source {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.source a { color: var(--seal); }
+
+.lead {
+  margin: 10px 0 0;
+  font-size: 1.02rem;
 }
 
 .toolbar {
@@ -287,6 +329,12 @@ button { cursor: pointer; }
   margin: 0;
   font-size: 11px;
   color: var(--ink-soft);
+}
+
+.pdf-questions .lead,
+.pdf-answers .lead {
+  margin: 1px 0 0;
+  font-size: 12px;
 }
 
 .pdf-questions .stem { margin: 0; overflow: visible; font-size: 13px; }
@@ -516,7 +564,13 @@ button { cursor: pointer; }
     border-bottom: 1px solid #ddcfb8;
   }
 
-  .rail-kicker, .rail-title { display: none; }
+  .rail-kicker, .rail-title, .rail-domain { display: none; }
+
+  .track-switch {
+    display: flex;
+    margin: 0;
+    flex: 0 0 auto;
+  }
 
   .unit-btn {
     width: auto;
@@ -569,6 +623,10 @@ button { cursor: pointer; }
     margin-top: 18px;
     font-size: 12px;
     color: #666;
+  }
+
+  body[data-track="cap"] .sheet::after {
+    content: "國中會考數學 · 每日十題";
   }
 }
 

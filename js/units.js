@@ -28,10 +28,16 @@ import {
   simplifyRational,
   gcd,
 } from "./engine.js";
+import { CAP_UNITS } from "./cap-units.js";
 
 export const DIFFICULTY_LABEL = { basic: "基礎", medium: "中等", advanced: "進階" };
+export const BAND_LABEL = { basic: "基本", advanced: "進階" };
 
-export const PLAN = [
+export function bandOf(difficulty) {
+  return difficulty === "advanced" ? "advanced" : "basic";
+}
+
+export const DRILL_PLAN = [
   ["basic", 0],
   ["basic", 1],
   ["medium", 0],
@@ -42,6 +48,19 @@ export const PLAN = [
   ["medium", 5],
   ["advanced", 0],
   ["advanced", 1],
+];
+
+export const CAP_PLAN = [
+  ["basic", 0],
+  ["basic", 1],
+  ["medium", 0],
+  ["medium", 1],
+  ["medium", 2],
+  ["medium", 3],
+  ["advanced", 0],
+  ["advanced", 1],
+  ["advanced", 2],
+  ["advanced", 3],
 ];
 
 const OPS = [">", ">=", "<", "<="];
@@ -2007,9 +2026,10 @@ function absUnit() {
   };
 }
 
-export const UNITS = [
+const CORE_UNITS = [
   {
     id: "intfrac",
+    domain: "數與式",
     grade: "國一上",
     name: "整數與分數的四則運算",
     blurb: "括號、次方、負號，還有分數的加減乘除。",
@@ -2018,6 +2038,7 @@ export const UNITS = [
   },
   {
     id: "proportion",
+    domain: "代數",
     grade: "國一下",
     name: "比例式",
     blurb: "內項乘積等於外項乘積，化成一元一次再解。",
@@ -2026,6 +2047,7 @@ export const UNITS = [
   },
   {
     id: "linear",
+    domain: "代數",
     grade: "國一下",
     name: "一元一次方程式",
     blurb: "去括號、去分母、移項，解出 x。",
@@ -2034,6 +2056,7 @@ export const UNITS = [
   },
   {
     id: "ineq",
+    domain: "代數",
     grade: "國一下",
     name: "一元一次不等式",
     blurb: "移項，遇到負數係數記得把不等號改向。",
@@ -2042,6 +2065,7 @@ export const UNITS = [
   },
   {
     id: "system",
+    domain: "代數",
     grade: "國一下",
     name: "二元一次聯立方程式",
     blurb: "加減消去或代入，求出 x 和 y。",
@@ -2050,6 +2074,7 @@ export const UNITS = [
   },
   {
     id: "poly",
+    domain: "代數",
     grade: "國二上",
     name: "多項式的運算",
     blurb: "加減時對齊同類項，乘法用分配律展開。",
@@ -2058,6 +2083,7 @@ export const UNITS = [
   },
   {
     id: "formula",
+    domain: "代數",
     grade: "國二上",
     name: "乘法公式",
     blurb: "平方差、完全平方、立方公式，含數字計算。",
@@ -2066,6 +2092,7 @@ export const UNITS = [
   },
   {
     id: "exp",
+    domain: "數與式",
     grade: "國二上",
     name: "指數律",
     blurb: "同底數乘除、乘方，負指數改寫到分母。",
@@ -2074,6 +2101,7 @@ export const UNITS = [
   },
   {
     id: "sci",
+    domain: "數與式",
     grade: "國二上",
     name: "科學記號",
     blurb: "a×10^n，係數 a 要落在 1 和 10 之間。",
@@ -2082,6 +2110,7 @@ export const UNITS = [
   },
   {
     id: "surd",
+    domain: "數與式",
     grade: "國二下",
     name: "根式的化簡",
     blurb: "把完全平方提出根號，分數根式一併化簡。",
@@ -2090,6 +2119,7 @@ export const UNITS = [
   },
   {
     id: "surdop",
+    domain: "數與式",
     grade: "國二下",
     name: "根式的四則運算",
     blurb: "同類根式合併、展開，分母要有理化。",
@@ -2098,6 +2128,7 @@ export const UNITS = [
   },
   {
     id: "factor",
+    domain: "代數",
     grade: "國二下",
     name: "因式分解",
     blurb: "提公因式、公式、十字交乘。",
@@ -2106,6 +2137,7 @@ export const UNITS = [
   },
   {
     id: "rational",
+    domain: "代數",
     grade: "國二下",
     name: "分式的運算",
     blurb: "約分、通分、分式乘除，寫成最簡分式。",
@@ -2114,6 +2146,7 @@ export const UNITS = [
   },
   {
     id: "quad",
+    domain: "代數",
     grade: "國二下",
     name: "一元二次方程式",
     blurb: "因式分解或公式解。重根寫一次，開平方要正負。",
@@ -2122,6 +2155,7 @@ export const UNITS = [
   },
   {
     id: "abs",
+    domain: "數與式",
     grade: "國三上",
     name: "絕對值",
     blurb: "絕對值方程式，含兩邊都有絕對值、以及距離和。",
@@ -2129,6 +2163,50 @@ export const UNITS = [
     templates: absUnit(),
   },
 ];
+
+const UNIT_ORDER = [
+  "intfrac",
+  "gcf",
+  "exp",
+  "sci",
+  "surd",
+  "surdop",
+  "abs",
+  "proportion",
+  "linear",
+  "ineq",
+  "system",
+  "poly",
+  "formula",
+  "factor",
+  "rational",
+  "quad",
+  "seq",
+  "linefn",
+  "quadfn",
+  "pyth",
+  "angle",
+  "similar",
+  "circle",
+  "solid",
+  "stats",
+  "prob",
+];
+
+const UNIT_BY_ID = new Map([...CORE_UNITS, ...CAP_UNITS].map((unit) => [unit.id, unit]));
+
+export const DRILL_UNITS = CORE_UNITS;
+
+export const CAP_TRACK = UNIT_ORDER.map((id) => {
+  const unit = UNIT_BY_ID.get(id);
+  if (!unit) throw new Error(`缺少單元 ${id}`);
+  if (!unit.domain) throw new Error(`${id} 沒有領域`);
+  return unit;
+});
+
+for (const unit of [...CORE_UNITS, ...CAP_UNITS]) {
+  if (!UNIT_ORDER.includes(unit.id)) throw new Error(`單元 ${unit.id} 沒有排進每日順序`);
+}
 
 function generateFrom(unit, rng, difficulty, index) {
   const list = unit.templates[difficulty];
@@ -2150,16 +2228,25 @@ export function sample(unit, difficulty, index, seed) {
   return made;
 }
 
-export function buildSet(unit, seed) {
+export function unitsFor(track) {
+  return track === "cap" ? CAP_TRACK : DRILL_UNITS;
+}
+
+export function planFor(track) {
+  return track === "cap" ? CAP_PLAN : DRILL_PLAN;
+}
+
+export function buildSet(unit, seed, plan = DRILL_PLAN) {
   const rng = mulberry32(seed >>> 0);
   const stems = new Set();
   const problems = [];
-  for (const [difficulty, index] of PLAN) {
+  for (const [difficulty, index] of plan) {
     let made = null;
     for (let shift = 0; shift < 16 && !made; shift++) {
       const candidate = generateFrom(unit, rng, difficulty, index + shift);
-      if (candidate && !stems.has(candidate.stem)) {
-        stems.add(candidate.stem);
+      const key = candidate ? `${candidate.lead || ""} ${candidate.stem}` : "";
+      if (candidate && !stems.has(key)) {
+        stems.add(key);
         made = candidate;
       }
     }
@@ -2169,16 +2256,14 @@ export function buildSet(unit, seed) {
   return problems;
 }
 
-export function unitIndexForDate(dateStr) {
+export function unitForDate(dateStr, track = "drill") {
+  const units = unitsFor(track);
   const [year, month, day] = dateStr.split("-").map(Number);
   const utc = Date.UTC(year, month - 1, day);
   const epoch = Date.UTC(2026, 0, 1);
   const diff = Math.floor((utc - epoch) / 86400000);
-  return ((diff % UNITS.length) + UNITS.length) % UNITS.length;
-}
-
-export function unitForDate(dateStr) {
-  return UNITS[unitIndexForDate(dateStr)];
+  const index = ((diff % units.length) + units.length) % units.length;
+  return units[index];
 }
 
 export function seedFor(dateStr, unitId, variant) {

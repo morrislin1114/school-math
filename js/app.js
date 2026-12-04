@@ -1,5 +1,14 @@
 import { checkAnswer } from "./engine.js";
-import { DIFFICULTY_LABEL, UNITS, buildSet, seedFor, unitForDate } from "./units.js";
+import {
+  BAND_LABEL,
+  DIFFICULTY_LABEL,
+  bandOf,
+  buildSet,
+  planFor,
+  seedFor,
+  unitForDate,
+  unitsFor,
+} from "./units.js";
 import { recordVisit } from "./visits.js";
 
 const STORAGE_KEY = "school-math-v1";
@@ -14,14 +23,15 @@ const SELFTEST = params.get("selftest") === "1";
 let pdfBusy = false;
 let pdfUrl = "";
 
-const store = loadStore();
 const state = {
+  track: params.get("track") === "cap" ? "cap" : "drill",
   date: "",
   unitId: "",
   variant: 0,
   problems: [],
   error: "",
 };
+let store = loadStore();
 
 const railEl = document.getElementById("rail");
 const mastEl = document.getElementById("mast");
@@ -46,11 +56,35 @@ try {
   showFatal(error);
 }
 
+function storageKey() {
+  return state.track === "cap" ? "school-math-cap-v1" : STORAGE_KEY;
+}
+
+function units() {
+  return unitsFor(state.track);
+}
+
+function dayUnit(date = state.date) {
+  return unitForDate(date, state.track);
+}
+
+function isCap() {
+  return state.track === "cap";
+}
+
+function shownLabel(problem) {
+  if (isCap()) {
+    const band = bandOf(problem.difficulty);
+    return { key: band, text: BAND_LABEL[band] };
+  }
+  return { key: problem.difficulty, text: DIFFICULTY_LABEL[problem.difficulty] };
+}
+
 function loadStore() {
   const empty = { variant: {}, drafts: {}, open: {}, done: {} };
   if (SELFTEST) return empty;
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    const parsed = JSON.parse(localStorage.getItem(storageKey()) || "null");
     if (!parsed || typeof parsed !== "object") return empty;
     return {
       variant: parsed.variant || {},
@@ -65,7 +99,7 @@ function loadStore() {
 
 function saveStore() {
   if (SELFTEST) return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  localStorage.setItem(storageKey(), JSON.stringify(store));
 }
 
 function todayIso() {
@@ -113,13 +147,13 @@ function variantKey() {
 }
 
 function currentUnit() {
-  return UNITS.find((unit) => unit.id === state.unitId) || unitForDate(state.date);
+  return units().find((unit) => unit.id === state.unitId) || dayUnit();
 }
 
 function applyInitialRoute() {
   state.date = validDate(params.get("date")) || todayIso();
-  const requested = UNITS.find((unit) => unit.id === params.get("unit"));
-  state.unitId = (requested || unitForDate(state.date)).id;
+  const requested = units().find((unit) => unit.id === params.get("unit"));
+  state.unitId = (requested || dayUnit()).id;
   const fromUrl = Number(params.get("variant"));
   if (Number.isInteger(fromUrl) && fromUrl >= 0) state.variant = fromUrl;
   else state.variant = store.variant[variantKey()] || 0;
@@ -128,8 +162,9 @@ function applyInitialRoute() {
 function syncUrl() {
   if (SELFTEST) return;
   const next = new URLSearchParams();
+  if (isCap()) next.set("track", "cap");
   next.set("date", state.date);
-  if (state.unitId !== unitForDate(state.date).id) next.set("unit", state.unitId);
+  if (state.unitId !== dayUnit().id) next.set("unit", state.unitId);
   if (state.variant) next.set("variant", String(state.variant));
   const query = next.toString();
   history.replaceState(null, "", query ? `?${query}` : location.pathname);
@@ -138,7 +173,7 @@ function syncUrl() {
 function loadProblems() {
   const unit = currentUnit();
   try {
-    state.problems = buildSet(unit, seedFor(state.date, unit.id, state.variant));
+    state.problems = buildSet(unit, seedFor(state.date, unit.id, state.variant), planFor(state.track));
     state.error = "";
   } catch (error) {
     state.problems = [];
@@ -155,23 +190,35 @@ function renderAll() {
   renderRail();
   renderMast();
   renderProblems();
-  document.title = `每日十題・${currentUnit().name}`;
+  document.title = `${isCap() ? "會考每日十題" : "每日十題"}・${currentUnit().name}`;
+  document.body.dataset.track = state.track;
   document.body.dataset.unit = state.unitId;
   document.body.dataset.date = state.date;
 }
 
 function renderRail() {
-  const scheduled = unitForDate(state.date);
+  const scheduled = dayUnit();
   const mark = state.date === todayIso() ? "今日" : "當日";
   railEl.replaceChildren();
   const kicker = document.createElement("p");
   kicker.className = "rail-kicker";
-  kicker.textContent = "每日十題";
+  kicker.textContent = isCap() ? "會考每日十題" : "每日十題";
+  const switcher = document.createElement("div");
+  switcher.className = "track-switch";
+  switcher.append(trackButton("基本功", "drill"), trackButton("會考", "cap"));
   const title = document.createElement("p");
   title.className = "rail-title";
-  title.textContent = "單元";
-  railEl.append(kicker, title);
-  for (const unit of UNITS) {
+  title.textContent = isCap() ? "主題" : "單元";
+  railEl.append(kicker, switcher, title);
+  let domain = "";
+  for (const unit of units()) {
+    if (isCap() && unit.domain !== domain) {
+      domain = unit.domain;
+      const head = document.createElement("p");
+      head.className = "rail-domain";
+      head.textContent = domain;
+      railEl.append(head);
+    }
     const button = document.createElement("button");
     button.type = "button";
     button.className = "unit-btn";
@@ -198,12 +245,12 @@ function renderRail() {
 
 function renderMast() {
   const unit = currentUnit();
-  const scheduled = unitForDate(state.date).id === unit.id;
+  const scheduled = dayUnit().id === unit.id;
   mastEl.replaceChildren();
 
   const kicker = document.createElement("p");
   kicker.className = "kicker";
-  kicker.textContent = "國中數學基本功";
+  kicker.textContent = isCap() ? "國中會考數學" : "國中數學基本功";
 
   const heading = document.createElement("h1");
   heading.textContent = unit.name;
@@ -221,8 +268,16 @@ function renderMast() {
   const setNo = document.createElement("span");
   setNo.textContent = `第 ${state.variant + 1} 組`;
   const dayNote = document.createElement("span");
-  dayNote.textContent = scheduled ? "這一天的單元" : "複習其他單元";
-  meta.append(time, grade, setNo, dayNote);
+  dayNote.textContent = scheduled
+    ? (isCap() ? "這一天的主題" : "這一天的單元")
+    : (isCap() ? "複習其他主題" : "複習其他單元");
+  if (isCap()) {
+    const domain = document.createElement("span");
+    domain.textContent = unit.domain;
+    meta.append(time, domain, grade, setNo, dayNote);
+  } else {
+    meta.append(time, grade, setNo, dayNote);
+  }
 
   const blurb = document.createElement("p");
   blurb.className = "blurb";
@@ -230,7 +285,9 @@ function renderMast() {
 
   const mix = document.createElement("p");
   mix.className = "mix";
-  mix.textContent = "基礎 2 題、中等 6 題、進階 2 題。只練計算，沒有應用題。";
+  mix.textContent = isCap()
+    ? "基本 6 題、進階 4 題。基本題是單一觀念，進階題要多判斷一步。"
+    : "基礎 2 題、中等 6 題、進階 2 題。只練計算，沒有應用題。";
 
   const toolbar = document.createElement("div");
   toolbar.className = "toolbar no-print";
@@ -257,7 +314,9 @@ function renderMast() {
 
   const help = document.createElement("p");
   help.className = "help no-print";
-  help.textContent = "分數寫 a/b，根號寫 sqrt(3)，次方寫 ^，科學記號寫 3.2×10^5。沒有解寫「無解」。";
+  help.textContent = isCap()
+    ? "分數寫 a/b，根號寫 sqrt(3)，次方寫 ^，科學記號寫 3.2×10^5。沒有解寫「無解」。度數直接寫數字。體積若是 kπ，只寫 k。"
+    : "分數寫 a/b，根號寫 sqrt(3)，次方寫 ^，科學記號寫 3.2×10^5。沒有解寫「無解」。";
 
   const scoreline = document.createElement("div");
   scoreline.className = "scoreline no-print";
@@ -269,7 +328,35 @@ function renderMast() {
   streak.id = "streak";
   scoreline.append(score, streak);
 
-  mastEl.append(kicker, heading, rule, meta, blurb, mix, toolbar, pdfStatus, help, scoreline);
+  const pieces = [kicker, heading, rule, meta, blurb, mix];
+  if (isCap()) pieces.push(capSource());
+  pieces.push(toolbar, pdfStatus, help, scoreline);
+  mastEl.append(...pieces);
+}
+
+function capSource() {
+  const source = document.createElement("p");
+  source.className = "source";
+  source.append("依 106–115 年會考主題現編，不是試題原文。歷屆試題：");
+  const sourceLink = document.createElement("a");
+  sourceLink.href = "https://cap.rcpet.edu.tw/examination.html";
+  sourceLink.target = "_blank";
+  sourceLink.rel = "noreferrer";
+  sourceLink.textContent = "心測中心";
+  source.append(sourceLink);
+  return source;
+}
+
+function trackButton(label, track) {
+  const node = document.createElement("button");
+  node.type = "button";
+  node.className = "track-btn";
+  node.dataset.action = "track";
+  node.dataset.track = track;
+  node.textContent = label;
+  node.setAttribute("aria-pressed", state.track === track ? "true" : "false");
+  if (state.track === track) node.classList.add("is-active");
+  return node;
 }
 
 function button(label, action, kind, disabled = false) {
@@ -302,8 +389,9 @@ function renderProblems() {
     const card = document.createElement("li");
     card.className = "card";
     card.dataset.index = String(index);
-    if (problem.difficulty !== previous) card.classList.add("group-start");
-    previous = problem.difficulty;
+    const shown = shownLabel(problem);
+    if (shown.key !== previous) card.classList.add("group-start");
+    previous = shown.key;
 
     const top = document.createElement("div");
     top.className = "card-top";
@@ -311,8 +399,8 @@ function renderProblems() {
     num.className = "num";
     num.textContent = String(index + 1);
     const diff = document.createElement("span");
-    diff.className = `diff diff-${problem.difficulty}`;
-    diff.textContent = DIFFICULTY_LABEL[problem.difficulty];
+    diff.className = `diff diff-${shown.key}`;
+    diff.textContent = shown.text;
     const prompt = document.createElement("span");
     prompt.className = "prompt";
     prompt.textContent = problem.prompt;
@@ -388,6 +476,7 @@ function renderProblems() {
     }
     solution.append(solutionLabel, answer, steps);
     card.append(top, stem, row, write, feedback, reveal, solution);
+    if (problem.lead) card.insertBefore(leadLine(problem), stem);
     problemsEl.append(card);
     if (input.value.trim()) applyCheck(card, problem, input.value, false);
   });
@@ -416,7 +505,8 @@ function onClick(event) {
   const trigger = event.target.closest("[data-action]");
   if (!trigger) return;
   const action = trigger.dataset.action;
-  if (action === "unit") selectUnit(trigger.dataset.unit);
+  if (action === "track") selectTrack(trigger.dataset.track);
+  else if (action === "unit") selectUnit(trigger.dataset.unit);
   else if (action === "prev") shiftDate(-1);
   else if (action === "next") shiftDate(1);
   else if (action === "today") goToday();
@@ -447,8 +537,21 @@ function onKeydown(event) {
   if (next) next.focus();
 }
 
+function selectTrack(track) {
+  if (track !== "drill" && track !== "cap") return;
+  if (track === state.track) return;
+  saveStore();
+  const keepId = state.unitId;
+  state.track = track;
+  store = loadStore();
+  const keep = units().find((unit) => unit.id === keepId);
+  state.unitId = (keep || dayUnit()).id;
+  state.variant = store.variant[variantKey()] || 0;
+  renderAll();
+}
+
 function selectUnit(unitId) {
-  if (!UNITS.some((unit) => unit.id === unitId)) return;
+  if (!units().some((unit) => unit.id === unitId)) return;
   state.unitId = unitId;
   state.variant = store.variant[variantKey()] || 0;
   renderAll();
@@ -458,14 +561,14 @@ function shiftDate(amount) {
   const next = addDays(state.date, amount);
   if (amount > 0 && next > todayIso()) return;
   state.date = next;
-  state.unitId = unitForDate(state.date).id;
+  state.unitId = dayUnit().id;
   state.variant = store.variant[variantKey()] || 0;
   renderAll();
 }
 
 function goToday() {
   state.date = todayIso();
-  state.unitId = unitForDate(state.date).id;
+  state.unitId = dayUnit().id;
   state.variant = store.variant[variantKey()] || 0;
   renderAll();
 }
@@ -527,7 +630,7 @@ function paintProgress() {
   if (!score || !streak) return;
   const cards = [...problemsEl.querySelectorAll(".card")];
   const correct = cards.filter((card) => card.dataset.status === "ok").length;
-  const scheduled = unitForDate(state.date).id === state.unitId;
+  const scheduled = dayUnit().id === state.unitId;
   if (scheduled && cards.length === 10 && correct === 10) store.done[state.date] = true;
   saveStore();
   if (!cards.length) score.textContent = "";
@@ -610,7 +713,9 @@ function pdfBanner(kind) {
   title.textContent = kind === "answers" ? "解答" : unit.name;
   const meta = document.createElement("p");
   meta.className = "pdf-meta";
-  const when = `${formatDate(state.date)}　${unit.grade}　第 ${state.variant + 1} 組`;
+  const when = isCap()
+    ? `${formatDate(state.date)}　${unit.domain}　${unit.grade}　第 ${state.variant + 1} 組`
+    : `${formatDate(state.date)}　${unit.grade}　第 ${state.variant + 1} 組`;
   meta.textContent = kind === "answers" ? `${unit.name}　${when}` : `${when}　題目`;
   banner.append(title, meta);
   return banner;
@@ -623,6 +728,17 @@ function pdfFooter(text) {
   return foot;
 }
 
+function itemLabel(problem, index) {
+  return `${index + 1}　${shownLabel(problem).text}　${problem.prompt}`;
+}
+
+function leadLine(problem) {
+  const lead = document.createElement("p");
+  lead.className = "lead";
+  lead.textContent = problem.lead;
+  return lead;
+}
+
 function questionItem(problem, index) {
   const item = document.createElement("section");
   item.className = "pdf-q";
@@ -630,11 +746,12 @@ function questionItem(problem, index) {
   main.className = "pdf-q-main";
   const top = document.createElement("p");
   top.className = "pdf-q-top";
-  top.textContent = `${index + 1}　${DIFFICULTY_LABEL[problem.difficulty]}　${problem.prompt}`;
+  top.textContent = itemLabel(problem, index);
   const stem = document.createElement("div");
   stem.className = "stem";
   typeset(stem, problem.stem, true);
   main.append(top, stem);
+  if (problem.lead) main.insertBefore(leadLine(problem), stem);
   const write = document.createElement("div");
   write.className = "write-line";
   write.textContent = "答：";
@@ -647,7 +764,7 @@ function answerItem(problem, index) {
   item.className = "pdf-a";
   const top = document.createElement("p");
   top.className = "pdf-q-top";
-  top.textContent = `${index + 1}　${DIFFICULTY_LABEL[problem.difficulty]}　${problem.prompt}`;
+  top.textContent = itemLabel(problem, index);
   const stem = document.createElement("div");
   stem.className = "stem";
   typeset(stem, problem.stem, false);
@@ -672,7 +789,10 @@ function answerItem(problem, index) {
       steps.append(math);
     }
   }
-  item.append(top, stem, label, answer, steps);
+  const nodes = [top];
+  if (problem.lead) nodes.push(leadLine(problem));
+  nodes.push(stem, label, answer, steps);
+  item.append(...nodes);
   return item;
 }
 
@@ -915,6 +1035,17 @@ function runSelftest() {
     assert(document.querySelector("h1").textContent === "一元二次方程式", "quad heading");
     assert(problemsEl.querySelectorAll(".card").length === 10, "quad count");
     assert(problemsEl.querySelectorAll(".stem .katex").length === 10, "quad katex");
+
+    document.querySelector("[data-track='cap']").click();
+    assert(state.track === "cap", "cap track");
+    assert(document.querySelector(".kicker").textContent === "國中會考數學", "cap heading");
+    assert(problemsEl.querySelectorAll(".card").length === 10, "cap cards");
+    const capLabels = [...problemsEl.querySelectorAll(".diff")].map((node) => node.textContent).join(",");
+    assert(capLabels === "基本,基本,基本,基本,基本,基本,進階,進階,進階,進階", `cap ${capLabels}`);
+    assert(document.querySelectorAll(".rail-domain").length === 4, "cap domains");
+    document.querySelector("[data-track='drill']").click();
+    assert(state.track === "drill", "back to drill");
+    assert(document.querySelector(".diff").textContent === "基礎", "drill label restored");
 
     document.querySelector("[data-action='today']").click();
     assert(state.date === todayIso(), "today");

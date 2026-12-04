@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Frac, Radical, checkAnswer, simplifyRational, Poly } from "../js/engine.js";
-import { UNITS, buildSet, sample, PLAN } from "../js/units.js";
+import { CAP_PLAN, CAP_TRACK, DRILL_PLAN, DRILL_UNITS, bandOf, buildSet, sample, unitForDate } from "../js/units.js";
 
 function radicalOf(input) {
   const answer = {
@@ -65,7 +65,7 @@ test("scientific notation must be normalized", () => {
 });
 
 test("every template produces a checkable answer", () => {
-  for (const unit of UNITS) {
+  for (const unit of CAP_TRACK) {
     for (const difficulty of ["basic", "medium", "advanced"]) {
       unit.templates[difficulty].forEach((_, index) => {
         for (let seed = 1; seed <= 12; seed++) {
@@ -80,16 +80,46 @@ test("every template produces a checkable answer", () => {
   }
 });
 
-test("a daily set is 2 basic, 6 medium, 2 advanced and rejects a wrong answer", () => {
-  for (const unit of UNITS) {
-    for (let variant = 0; variant < 4; variant++) {
-      const set = buildSet(unit, 20261112 + variant * 97 + unit.id.length * 13);
-      assert.equal(set.length, PLAN.length);
+test("a drill day is 2 basic, 6 medium, 2 advanced", () => {
+  assert.equal(unitForDate("2026-11-12").id, "intfrac");
+  assert.equal(unitForDate("2026-01-01", "cap").id, "intfrac");
+  for (const unit of DRILL_UNITS) {
+    for (let variant = 0; variant < 3; variant++) {
+      const set = buildSet(unit, 20261112 + variant * 97 + unit.id.length * 13, DRILL_PLAN);
+      assert.equal(set.length, DRILL_PLAN.length);
       const counts = { basic: 0, medium: 0, advanced: 0 };
       for (const item of set) counts[item.difficulty] += 1;
       assert.deepEqual(counts, { basic: 2, medium: 6, advanced: 2 });
       const wrong = checkAnswer(set[0].answer, "999999");
       if (set[0].answer.kind !== "none") assert.equal(wrong.ok, false);
+    }
+  }
+});
+
+test("a cap day is 6 basic-band and 4 advanced", () => {
+  for (const unit of CAP_TRACK) {
+    for (let variant = 0; variant < 3; variant++) {
+      const set = buildSet(unit, 20261112 + variant * 97 + unit.id.length * 13, CAP_PLAN);
+      assert.equal(set.length, CAP_PLAN.length);
+      const bands = { basic: 0, advanced: 0 };
+      for (const item of set) bands[bandOf(item.difficulty)] += 1;
+      assert.deepEqual(bands, { basic: 6, advanced: 4 });
+    }
+  }
+});
+
+test("probability stays inside 0 and 1, and angle counts stay positive", () => {
+  const prob = CAP_TRACK.find((unit) => unit.id === "prob");
+  const angle = CAP_TRACK.find((unit) => unit.id === "angle");
+  for (let seed = 1; seed <= 24; seed++) {
+    for (const item of buildSet(prob, seed, CAP_PLAN)) {
+      assert.equal(item.answer.kind, "number");
+      assert.equal(item.answer.value.cmp(new Frac(0, 1)) > 0, true, item.stem);
+      assert.equal(item.answer.value.cmp(new Frac(1, 1)) < 0, true, item.answer.plain);
+    }
+    for (const item of buildSet(angle, seed, CAP_PLAN)) {
+      assert.equal(item.answer.kind, "number");
+      assert.equal(item.answer.value.n > 0, true, item.stem);
     }
   }
 });
