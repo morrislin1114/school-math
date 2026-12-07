@@ -3,7 +3,7 @@ import test from "node:test";
 import { Frac, Radical, checkAnswer, simplifyRational, Poly } from "../js/engine.js";
 import { CAP_PLAN, CAP_TRACK, DRILL_PLAN, DRILL_UNITS, bandOf, buildSet, sample, unitForDate } from "../js/units.js";
 import { PAPERS } from "../js/papers.js";
-import { PAPER_ITEMS, TOPIC_UNITS } from "../js/paper-topics.js";
+import { PAPER_ITEMS, TOPIC_UNITS, itemsByUnit } from "../js/paper-topics.js";
 
 function radicalOf(input) {
   const answer = {
@@ -136,6 +136,10 @@ test("every past paper question has one unit", () => {
   }
   assert.equal(PAPER_ITEMS[115][0][1], "system");
   assert.equal(PAPER_ITEMS[106][0][1], "intfrac");
+  const circle = itemsByUnit("circle");
+  assert.equal(circle.length, 20);
+  assert.equal(circle[0].year, 115);
+  assert.equal(new Set(circle.map((row) => row.year)).size > 1, true);
 });
 
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {

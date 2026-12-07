@@ -307,6 +307,16 @@ a.btn {
   font-size: 13px;
 }
 
+button.topic-count,
+button.topic-row { font: inherit; }
+
+.topic-row.is-active,
+.topic-count.is-active {
+  border-color: var(--seal);
+  color: var(--seal);
+  font-weight: 700;
+}
+
 .topic-q {
   color: var(--seal);
   font-weight: 700;
@@ -671,6 +681,25 @@ a.topic-name { border-bottom: 1px solid var(--rule); }
   }
 
   .rail-kicker, .rail-title, .rail-domain { display: none; }
+
+  .rail.is-unit-index {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    max-height: 46vh;
+    overflow: auto;
+  }
+
+  .rail.is-unit-index .rail-domain {
+    display: block;
+    flex: 1 0 100%;
+    margin: 8px 2px 0;
+  }
+
+  .rail.is-unit-index .unit-btn {
+    flex: 1 1 auto;
+    max-width: 100%;
+    white-space: normal;
+  }
 
   .track-switch {
     display: flex;

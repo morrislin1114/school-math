@@ -11,7 +11,7 @@ import {
 } from "./units.js";
 import { recordVisit } from "./visits.js";
 import { PAPERS, driveFile, paperByYear } from "./papers.js";
-import { PAPER_ITEMS, TOPIC_UNITS } from "./paper-topics.js";
+import { PAPER_ITEMS, TOPIC_DOMAIN, TOPIC_DOMAIN_ORDER, TOPIC_UNITS, itemCaption, itemsByUnit } from "./paper-topics.js";
 
 const STORAGE_KEY = "school-math-v1";
 const PDF_PAGE_W = 734;
@@ -34,6 +34,9 @@ const state = {
   error: "",
   paperYear: PAPERS[0].year,
   paperDoc: "exam",
+  paperView: "year",
+  paperUnit: "angle",
+  paperFocus: "",
 };
 let store = loadStore();
 
@@ -168,6 +171,9 @@ function applyPaperRoute() {
   const year = Number(params.get("year"));
   state.paperYear = PAPERS.some((paper) => paper.year === year) ? year : PAPERS[0].year;
   state.paperDoc = params.get("doc") === "key" ? "key" : "exam";
+  state.paperView = params.get("view") === "unit" ? "unit" : "year";
+  state.paperUnit = TOPIC_UNITS[params.get("unit")] ? params.get("unit") : "angle";
+  state.paperFocus = params.get("focus") || "";
 }
 
 function applyInitialRoute() {
@@ -226,6 +232,7 @@ function renderAll() {
 function renderRail() {
   const scheduled = dayUnit();
   const mark = state.date === todayIso() ? "今日" : "當日";
+  railEl.classList.remove("is-unit-index");
   railEl.replaceChildren();
   const kicker = document.createElement("p");
   kicker.className = "rail-kicker";
@@ -394,6 +401,7 @@ function markNav() {
 }
 
 function renderPapers() {
+  ensurePaperFocus();
   syncPaperUrl();
   loadNote.hidden = true;
   problemsEl.hidden = true;
@@ -402,8 +410,19 @@ function renderPapers() {
   renderPaperMast();
   renderPaperFrame();
   markNav();
-  document.title = `歷屆試題・${state.paperYear}年數學`;
+  document.title = state.paperView === "unit"
+    ? `歷屆試題・${TOPIC_UNITS[state.paperUnit]}`
+    : `歷屆試題・${state.paperYear}年數學`;
   document.body.dataset.track = "papers";
+}
+
+function ensurePaperFocus() {
+  if (state.paperView !== "unit") return;
+  const rows = itemsByUnit(state.paperUnit);
+  const current = rows.some((row) => row.year === state.paperYear && row.label === state.paperFocus);
+  if (current) return;
+  state.paperYear = rows[0]?.year || state.paperYear;
+  state.paperFocus = rows[0]?.label || "";
 }
 
 function syncPaperUrl() {
@@ -412,10 +431,16 @@ function syncPaperUrl() {
   next.set("track", "papers");
   next.set("year", String(state.paperYear));
   if (state.paperDoc === "key") next.set("doc", "key");
+  if (state.paperView === "unit") {
+    next.set("view", "unit");
+    next.set("unit", state.paperUnit);
+    if (state.paperFocus) next.set("focus", state.paperFocus);
+  }
   history.replaceState(null, "", `?${next}`);
 }
 
 function renderPaperRail() {
+  railEl.classList.toggle("is-unit-index", state.paperView === "unit");
   railEl.replaceChildren();
   const kicker = document.createElement("p");
   kicker.className = "rail-kicker";
@@ -423,10 +448,17 @@ function renderPaperRail() {
   const switcher = document.createElement("div");
   switcher.className = "track-switch";
   switcher.append(trackButton("基本功", "drill"), trackButton("會考", "cap"), trackButton("歷屆試題", "papers"));
+  const views = document.createElement("div");
+  views.className = "track-switch";
+  views.append(viewButton("依年份", "year"), viewButton("依單元", "unit"));
   const title = document.createElement("p");
   title.className = "rail-title";
-  title.textContent = "年份";
-  railEl.append(kicker, switcher, title);
+  title.textContent = state.paperView === "unit" ? "單元" : "年份";
+  railEl.append(kicker, switcher, views, title);
+  if (state.paperView === "unit") {
+    renderUnitRail();
+    return;
+  }
   for (const paper of PAPERS) {
     const button = document.createElement("button");
     button.type = "button";
@@ -443,7 +475,55 @@ function renderPaperRail() {
   }
 }
 
+function renderUnitRail() {
+  let domain = "";
+  for (const name of TOPIC_DOMAIN_ORDER) {
+    const units = Object.keys(TOPIC_UNITS).filter((id) => TOPIC_DOMAIN[id] === name && itemsByUnit(id).length);
+    if (!units.length) continue;
+    if (name !== domain) {
+      domain = name;
+      const head = document.createElement("p");
+      head.className = "rail-domain";
+      head.textContent = domain;
+      railEl.append(head);
+    }
+    for (const id of units) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "unit-btn";
+      button.dataset.action = "paper-unit";
+      button.dataset.unit = id;
+      if (id === state.paperUnit) button.classList.add("is-active");
+      button.setAttribute("aria-current", id === state.paperUnit ? "true" : "false");
+      const count = document.createElement("span");
+      count.className = "grade";
+      count.textContent = String(itemsByUnit(id).length);
+      const label = document.createElement("span");
+      label.className = "unit-name";
+      label.textContent = TOPIC_UNITS[id];
+      button.append(count, label);
+      railEl.append(button);
+    }
+  }
+}
+
+function viewButton(label, view) {
+  const node = document.createElement("button");
+  node.type = "button";
+  node.className = "track-btn";
+  node.dataset.action = "paper-view";
+  node.dataset.view = view;
+  node.textContent = label;
+  node.setAttribute("aria-pressed", state.paperView === view ? "true" : "false");
+  if (state.paperView === view) node.classList.add("is-active");
+  return node;
+}
+
 function renderPaperMast() {
+  if (state.paperView === "unit") {
+    renderUnitMast();
+    return;
+  }
   const paper = paperByYear(state.paperYear);
   mastEl.replaceChildren();
   const kicker = document.createElement("p");
@@ -478,6 +558,65 @@ function renderPaperMast() {
   mastEl.append(kicker, heading, rule, blurb, source, docs, renderTopics(paper.year));
 }
 
+function renderUnitMast() {
+  const rows = itemsByUnit(state.paperUnit);
+  const paper = paperByYear(state.paperYear);
+  mastEl.replaceChildren();
+  const kicker = document.createElement("p");
+  kicker.className = "kicker";
+  kicker.textContent = "依單元看歷屆試題";
+  const heading = document.createElement("h1");
+  heading.textContent = TOPIC_UNITS[state.paperUnit];
+  const rule = document.createElement("hr");
+  rule.className = "rule";
+  const blurb = document.createElement("p");
+  blurb.className = "blurb";
+  blurb.textContent = "同一單元的題號集中在這裡。點題號會打開該年的官方試題 PDF，題目仍在原檔裡。本站不把試題截圖另存。";
+  const source = document.createElement("p");
+  source.className = "source";
+  source.append("檔案來源：");
+  const sourceLink = document.createElement("a");
+  sourceLink.href = `https://cap.rcpet.edu.tw/exam/${paper.year}/${paper.year}exam.html`;
+  sourceLink.target = "_blank";
+  sourceLink.rel = "noreferrer";
+  sourceLink.textContent = `心測中心 ${paper.year}年試題頁`;
+  source.append(sourceLink);
+  const docs = document.createElement("div");
+  docs.className = "paper-switch";
+  docs.append(docButton("試題", "exam"), docButton("參考答案", "key"));
+  const open = document.createElement("a");
+  open.className = "btn ghost";
+  open.href = driveFile(paper[state.paperDoc], "view");
+  open.target = "_blank";
+  open.rel = "noreferrer";
+  open.textContent = "另開檔案";
+  docs.append(open);
+  const practiced = unitsFor("cap").some((item) => item.id === state.paperUnit);
+  if (practiced) {
+    const practice = document.createElement("a");
+    practice.className = "btn ghost";
+    practice.href = `./?track=cap&unit=${state.paperUnit}`;
+    practice.textContent = "練這個單元";
+    docs.append(practice);
+  }
+  const list = document.createElement("div");
+  list.className = "topic-list";
+  for (const row of rows) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "topic-row";
+    button.dataset.action = "paper-item";
+    button.dataset.year = String(row.year);
+    button.dataset.label = row.label;
+    const active = row.year === state.paperYear && row.label === state.paperFocus;
+    if (active) button.classList.add("is-active");
+    button.setAttribute("aria-pressed", active ? "true" : "false");
+    button.textContent = itemCaption(row.year, row.label);
+    list.append(button);
+  }
+  mastEl.append(kicker, heading, rule, blurb, source, docs, list);
+}
+
 function renderTopics(year) {
   const section = document.createElement("section");
   section.className = "topic-board";
@@ -486,7 +625,7 @@ function renderTopics(year) {
   title.textContent = "每一題的單元";
   const note = document.createElement("p");
   note.className = "source";
-  note.textContent = "依題幹用到的主要觀念分類，一題一個單元。有每日練習的單元可以點進去。";
+  note.textContent = "依題幹用到的主要觀念分類，一題一個單元。點上方的單元，會把十年的題號集中在一起。題號旁邊的名稱，有每日練習的可以點進去。";
   const items = PAPER_ITEMS[year] || [];
   const counts = new Map();
   for (const [, unit] of items) counts.set(unit, (counts.get(unit) || 0) + 1);
@@ -497,9 +636,12 @@ function renderTopics(year) {
     return TOPIC_UNITS[left[0]].localeCompare(TOPIC_UNITS[right[0]], "zh-Hant");
   });
   for (const [unit, count] of ranked) {
-    const chip = document.createElement("span");
+    const chip = document.createElement("button");
+    chip.type = "button";
     chip.className = "topic-count";
-    chip.append(topicName(unit), document.createTextNode(` ${count}`));
+    chip.dataset.action = "paper-unit";
+    chip.dataset.unit = unit;
+    chip.textContent = `${TOPIC_UNITS[unit]} ${count}`;
     summary.append(chip);
   }
   const list = document.createElement("ul");
@@ -720,6 +862,9 @@ function onClick(event) {
   if (action === "track") selectTrack(trigger.dataset.track);
   else if (action === "year") selectYear(Number(trigger.dataset.year));
   else if (action === "paper-doc") selectPaperDoc(trigger.dataset.doc);
+  else if (action === "paper-view") selectPaperView(trigger.dataset.view);
+  else if (action === "paper-unit") selectPaperUnit(trigger.dataset.unit);
+  else if (action === "paper-item") selectPaperItem(Number(trigger.dataset.year), trigger.dataset.label);
   else if (action === "unit") selectUnit(trigger.dataset.unit);
   else if (action === "prev") shiftDate(-1);
   else if (action === "next") shiftDate(1);
@@ -778,6 +923,31 @@ function selectPaperDoc(doc) {
   if (doc !== "exam" && doc !== "key") return;
   state.paperDoc = doc;
   renderPapers();
+}
+
+function selectPaperView(view) {
+  if (view !== "year" && view !== "unit") return;
+  state.paperView = view;
+  renderPapers();
+}
+
+function selectPaperUnit(unit) {
+  if (!TOPIC_UNITS[unit]) return;
+  state.paperView = "unit";
+  state.paperUnit = unit;
+  const rows = itemsByUnit(unit);
+  state.paperYear = rows[0]?.year || state.paperYear;
+  state.paperFocus = rows[0]?.label || "";
+  renderPapers();
+}
+
+function selectPaperItem(year, label) {
+  if (!PAPERS.some((paper) => paper.year === year)) return;
+  state.paperView = "unit";
+  state.paperYear = year;
+  state.paperFocus = label;
+  renderPapers();
+  document.getElementById("paper-panel")?.scrollIntoView({ block: "start" });
 }
 
 function selectUnit(unitId) {
@@ -1290,6 +1460,11 @@ function runSelftest() {
     document.querySelector("[data-year='106']").click();
     assert(document.querySelector("h1").textContent === "106年數學科", "106 heading");
     assert(document.querySelector(".topic-row").textContent.includes("整數與分數的四則運算"), "106 q1 unit");
+    document.querySelector("[data-view='unit']").click();
+    assert(document.querySelector("h1").textContent === "三角形與多邊形的角", "unit heading");
+    document.querySelector("[data-action='paper-unit'][data-unit='circle']").click();
+    assert(document.querySelectorAll("[data-action='paper-item']").length === 20, "circle items");
+    assert(document.querySelector("[data-action='paper-item']").textContent.includes("115年"), "circle year");
     document.querySelector("[data-doc='key']").click();
     assert(document.querySelector(".paper-frame").title.includes("參考答案"), "answer frame");
     document.querySelector("[data-track='drill']").click();

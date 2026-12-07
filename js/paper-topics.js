@@ -39,6 +39,62 @@ export const TOPIC_UNITS = {
   prob: "機率",
 };
 
+export const TOPIC_DOMAIN = {
+  intfrac: "數與式",
+  gcf: "數與式",
+  exp: "數與式",
+  sci: "數與式",
+  surd: "數與式",
+  surdop: "數與式",
+  abs: "數與式",
+  numline: "數與式",
+  approx: "數與式",
+  proportion: "代數",
+  linear: "代數",
+  ineq: "代數",
+  system: "代數",
+  poly: "代數",
+  formula: "代數",
+  factor: "代數",
+  rational: "代數",
+  quad: "代數",
+  seq: "代數",
+  gseq: "代數",
+  linefn: "代數",
+  quadfn: "代數",
+  coord: "代數",
+  pyth: "幾何",
+  angle: "幾何",
+  similar: "幾何",
+  congru: "幾何",
+  circle: "幾何",
+  solid: "幾何",
+  sym: "幾何",
+  view: "幾何",
+  center: "幾何",
+  quadri: "幾何",
+  area: "幾何",
+  stats: "統計與機率",
+  prob: "統計與機率",
+};
+
+export const TOPIC_DOMAIN_ORDER = ["數與式", "代數", "幾何", "統計與機率"];
+
+export function itemsByUnit(unit) {
+  const rows = [];
+  const years = Object.keys(PAPER_ITEMS).map(Number).sort((left, right) => right - left);
+  for (const year of years) {
+    for (const [label, id] of PAPER_ITEMS[year]) {
+      if (id === unit) rows.push({ year, label });
+    }
+  }
+  return rows;
+}
+
+export function itemCaption(year, label) {
+  return label.startsWith("非選") ? `${year}年 ${label}` : `${year}年 第${label}題`;
+}
+
 export const PAPER_ITEMS = {
   115: [
     ["1", "system"], ["2", "solid"], ["3", "surd"], ["4", "prob"], ["5", "intfrac"],
