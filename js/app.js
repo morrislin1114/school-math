@@ -11,6 +11,7 @@ import {
 } from "./units.js";
 import { recordVisit } from "./visits.js";
 import { PAPERS, driveFile, paperByYear } from "./papers.js";
+import { PAPER_ITEMS, TOPIC_UNITS } from "./paper-topics.js";
 
 const STORAGE_KEY = "school-math-v1";
 const PDF_PAGE_W = 734;
@@ -474,7 +475,62 @@ function renderPaperMast() {
   open.rel = "noreferrer";
   open.textContent = "另開檔案";
   docs.append(open);
-  mastEl.append(kicker, heading, rule, blurb, source, docs);
+  mastEl.append(kicker, heading, rule, blurb, source, docs, renderTopics(paper.year));
+}
+
+function renderTopics(year) {
+  const section = document.createElement("section");
+  section.className = "topic-board";
+  const title = document.createElement("h2");
+  title.className = "topic-title";
+  title.textContent = "每一題的單元";
+  const note = document.createElement("p");
+  note.className = "source";
+  note.textContent = "依題幹用到的主要觀念分類，一題一個單元。有每日練習的單元可以點進去。";
+  const items = PAPER_ITEMS[year] || [];
+  const counts = new Map();
+  for (const [, unit] of items) counts.set(unit, (counts.get(unit) || 0) + 1);
+  const summary = document.createElement("div");
+  summary.className = "topic-summary";
+  const ranked = [...counts.entries()].sort((left, right) => {
+    if (right[1] !== left[1]) return right[1] - left[1];
+    return TOPIC_UNITS[left[0]].localeCompare(TOPIC_UNITS[right[0]], "zh-Hant");
+  });
+  for (const [unit, count] of ranked) {
+    const chip = document.createElement("span");
+    chip.className = "topic-count";
+    chip.append(topicName(unit), document.createTextNode(` ${count}`));
+    summary.append(chip);
+  }
+  const list = document.createElement("ul");
+  list.className = "topic-list";
+  for (const [label, unit] of items) {
+    const row = document.createElement("li");
+    row.className = "topic-row";
+    const mark = document.createElement("span");
+    mark.className = "topic-q";
+    mark.textContent = label;
+    row.append(mark, topicName(unit));
+    list.append(row);
+  }
+  section.append(title, note, summary, list);
+  return section;
+}
+
+function topicName(unit) {
+  const name = TOPIC_UNITS[unit] || unit;
+  const practiced = unitsFor("cap").some((item) => item.id === unit);
+  if (!practiced) {
+    const span = document.createElement("span");
+    span.className = "topic-name";
+    span.textContent = name;
+    return span;
+  }
+  const link = document.createElement("a");
+  link.className = "topic-name";
+  link.href = `./?track=cap&unit=${unit}`;
+  link.textContent = name;
+  return link;
 }
 
 function renderPaperFrame() {
@@ -1230,8 +1286,10 @@ function runSelftest() {
     assert(document.getElementById("nav-papers").classList.contains("is-active"), "nav papers active");
     assert(document.querySelectorAll("[data-action='year']").length === 10, "paper years");
     assert(document.querySelector(".paper-frame").getAttribute("src").includes("/preview"), "paper frame");
+    assert(document.querySelector(".topic-row").textContent.includes("二元一次聯立方程式"), "115 q1 unit");
     document.querySelector("[data-year='106']").click();
     assert(document.querySelector("h1").textContent === "106年數學科", "106 heading");
+    assert(document.querySelector(".topic-row").textContent.includes("整數與分數的四則運算"), "106 q1 unit");
     document.querySelector("[data-doc='key']").click();
     assert(document.querySelector(".paper-frame").title.includes("參考答案"), "answer frame");
     document.querySelector("[data-track='drill']").click();

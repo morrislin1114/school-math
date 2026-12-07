@@ -3,6 +3,7 @@ import test from "node:test";
 import { Frac, Radical, checkAnswer, simplifyRational, Poly } from "../js/engine.js";
 import { CAP_PLAN, CAP_TRACK, DRILL_PLAN, DRILL_UNITS, bandOf, buildSet, sample, unitForDate } from "../js/units.js";
 import { PAPERS } from "../js/papers.js";
+import { PAPER_ITEMS, TOPIC_UNITS } from "../js/paper-topics.js";
 
 function radicalOf(input) {
   const answer = {
@@ -120,6 +121,21 @@ test("official math papers cover 106 through 115", () => {
     ids.add(paper.exam);
     ids.add(paper.key);
   }
+});
+
+test("every past paper question has one unit", () => {
+  const choiceCount = { 115: 25, 114: 25, 113: 25, 112: 25, 111: 25, 110: 26, 109: 26, 108: 26, 107: 26, 106: 26 };
+  for (const year of PAPERS.map((paper) => paper.year)) {
+    const items = PAPER_ITEMS[year];
+    assert.ok(items, String(year));
+    const choices = items.filter(([label]) => /^\d+$/.test(label));
+    assert.equal(choices.length, choiceCount[year], String(year));
+    assert.equal(new Set(items.map(([label]) => label)).size, items.length, String(year));
+    assert.equal(items.some(([label]) => label.startsWith("非選")), true, String(year));
+    for (const [, unit] of items) assert.ok(TOPIC_UNITS[unit], `${year} ${unit}`);
+  }
+  assert.equal(PAPER_ITEMS[115][0][1], "system");
+  assert.equal(PAPER_ITEMS[106][0][1], "intfrac");
 });
 
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {

@@ -4,7 +4,7 @@
 
 - **基本功**是首頁。每天十題、當天一個單元：基礎 2 題、中等 6 題、進階 2 題。沒有應用題。
 - **會考**在 `?track=cap`。每天十題、當天一個主題：基本 6 題、進階 4 題。題目依照 106–115 年國中教育會考常考的主題現編。不是心測中心的試題原文。
-- **歷屆試題**在 `?track=papers`。106–115 年數學科試題和參考答案，直接打開[心測中心](https://cap.rcpet.edu.tw/examination.html)公布的 PDF。本站不另存副本。
+- **歷屆試題**在 `?track=papers`。106–115 年數學科試題和參考答案，直接打開[心測中心](https://cap.rcpet.edu.tw/examination.html)公布的 PDF。本站不另存副本。每一題標了用到的主要單元，有每日練習的單元可以點進去。
 
 同一天、同一種練習打開是同一組題；按「換一組」才會換題。兩種練習的作答紀錄分開記。
 
@@ -84,6 +84,7 @@ https://morrislin1114.github.io/school-math/visits.html
 - `js/units.js`：基本功與會考兩種每日十題
 - `js/cap-units.js`：會考後來補上的主題
 - `js/papers.js`：106–115 年數學科試題的官方檔案位置
+- `js/paper-topics.js`：歷屆每一題對應的單元
 - `js/engine.js`：分數、根式、多項式，以及答案比對
 - `test/drill.test.js`：出題和核對
 

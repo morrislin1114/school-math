@@ -279,6 +279,46 @@ a.btn {
   text-decoration: none;
 }
 
+.topic-title {
+  margin: 18px 0 0;
+  font-size: 18px;
+  font-family: var(--serif);
+}
+
+.topic-summary,
+.topic-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.topic-count,
+.topic-row {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: rgba(255, 250, 243, 0.72);
+  font-size: 13px;
+}
+
+.topic-q {
+  color: var(--seal);
+  font-weight: 700;
+}
+
+.topic-name {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.topic-name { border-bottom: 1px solid var(--rule); }
+
 .lead {
   margin: 10px 0 0;
   font-size: 1.02rem;
