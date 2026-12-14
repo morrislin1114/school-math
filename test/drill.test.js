@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Frac, Radical, checkAnswer, simplifyRational, Poly } from "../js/engine.js";
 import { CAP_PLAN, CAP_TRACK, DRILL_PLAN, DRILL_UNITS, bandOf, buildSet, sample, unitForDate } from "../js/units.js";
-import { PAPERS } from "../js/papers.js";
+import { PAPERS, SUBJECTS, paperFile } from "../js/papers.js";
 import { PAPER_ITEMS, TOPIC_UNITS, itemsByUnit } from "../js/paper-topics.js";
 
 function radicalOf(input) {
@@ -110,17 +110,30 @@ test("a cap day is 6 basic-band and 4 advanced", () => {
   }
 });
 
-test("official math papers cover 106 through 115", () => {
+test("official papers cover every subject for 106 through 115", () => {
+  assert.deepEqual(SUBJECTS.map((item) => item.id), ["math", "chinese", "english", "social", "nature", "writing"]);
   assert.deepEqual(PAPERS.map((paper) => paper.year), [115, 114, 113, 112, 111, 110, 109, 108, 107, 106]);
   const ids = new Set();
   for (const paper of PAPERS) {
-    assert.match(paper.exam, /^[\w-]{20,}$/);
+    for (const subject of SUBJECTS) {
+      const id = paperFile(paper, subject.id, "exam");
+      assert.match(id, /^[\w-]{20,}$/, `${paper.year} ${subject.id}`);
+      assert.equal(ids.has(id), false, id);
+      ids.add(id);
+    }
     assert.match(paper.key, /^[\w-]{20,}$/);
-    assert.equal(ids.has(paper.exam), false);
     assert.equal(ids.has(paper.key), false);
-    ids.add(paper.exam);
     ids.add(paper.key);
+    if (paper.year === 109) {
+      assert.equal(paper.listen, "");
+    } else {
+      assert.match(paper.listen, /^[\w-]{20,}$/, String(paper.year));
+      assert.equal(ids.has(paper.listen), false);
+      ids.add(paper.listen);
+    }
   }
+  assert.equal(PAPERS[0].math, "1G-grfVw1NldMD3TRG-7Lco-yOuaoTKoK");
+  assert.equal(paperFile(PAPERS[0], "english", "listen"), "1zRjsoyQhLRJfmmHtBJfi5qJa6ND1uVJ6");
 });
 
 test("every past paper question has one unit", () => {

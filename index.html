@@ -7,17 +7,28 @@
   <title>國中數學・每日十題</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="css/app.css?v=20261207b">
+  <link rel="stylesheet" href="css/app.css?v=20261207c">
   <script>
-    const track = new URLSearchParams(location.search).get("track");
+    const params = new URLSearchParams(location.search);
+    const track = params.get("track");
     if (track === "cap" || track === "papers") document.documentElement.dataset.track = track;
+    if (track === "papers") {
+      const allowed = ["math", "chinese", "english", "social", "nature", "writing"];
+      const subject = params.get("subject");
+      document.documentElement.dataset.subject = allowed.includes(subject) ? subject : "math";
+    }
   </script>
 </head>
 <body>
-  <nav class="site-nav no-print" aria-label="練習種類">
-    <a id="nav-drill" href="./">基本功</a>
-    <a id="nav-cap" href="./?track=cap">會考</a>
-    <a id="nav-papers" href="./?track=papers">歷屆試題</a>
+  <nav class="site-nav no-print" aria-label="頁面">
+    <a id="nav-drill" href="./" data-action="track" data-track="drill">基本功</a>
+    <a id="nav-cap" href="./?track=cap" data-action="track" data-track="cap">會考</a>
+    <a id="nav-paper-math" href="./?track=papers" data-action="track" data-track="papers" data-subject="math">數學歷屆試題</a>
+    <a id="nav-paper-chinese" href="./?track=papers&amp;subject=chinese" data-action="track" data-track="papers" data-subject="chinese">國文歷屆試題</a>
+    <a id="nav-paper-english" href="./?track=papers&amp;subject=english" data-action="track" data-track="papers" data-subject="english">英文歷屆試題</a>
+    <a id="nav-paper-social" href="./?track=papers&amp;subject=social" data-action="track" data-track="papers" data-subject="social">社會歷屆試題</a>
+    <a id="nav-paper-nature" href="./?track=papers&amp;subject=nature" data-action="track" data-track="papers" data-subject="nature">自然歷屆試題</a>
+    <a id="nav-paper-writing" href="./?track=papers&amp;subject=writing" data-action="track" data-track="papers" data-subject="writing">寫作歷屆試題</a>
   </nav>
   <div class="app">
     <aside class="rail" id="rail" aria-label="單元"></aside>
@@ -31,6 +42,6 @@
   <p id="selftest" class="selftest" hidden></p>
   <noscript><p class="noscript">這個練習需要開啟 JavaScript。</p></noscript>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script type="module" src="js/app.js?v=20261207b"></script>
+  <script type="module" src="js/app.js?v=20261207c"></script>
 </body>
 </html>

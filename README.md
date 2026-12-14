@@ -1,10 +1,10 @@
 # 國中數學・每日十題
 
-同一個站有三種頁面。頁首可以切換。
+同一個站有基本功、會考，以及各科歷屆試題。頁首可以切換。
 
 - **基本功**是首頁。每天十題、當天一個單元：基礎 2 題、中等 6 題、進階 2 題。沒有應用題。
 - **會考**在 `?track=cap`。每天十題、當天一個主題：基本 6 題、進階 4 題。題目依照 106–115 年國中教育會考常考的主題現編。不是心測中心的試題原文。
-- **歷屆試題**在 `?track=papers`。106–115 年數學科試題和參考答案，直接打開[心測中心](https://cap.rcpet.edu.tw/examination.html)公布的 PDF。本站不另存副本。每一題標了用到的主要單元。選「依單元」會把十年裡同一單元的題號排在一起，點題號打開該年官方 PDF。試題截圖不另存。
+- **歷屆試題**在頁首：數學、國文、英文、社會、自然、寫作。106–115 年試題和參考答案，直接打開[心測中心](https://cap.rcpet.edu.tw/examination.html)公布的 PDF。本站不另存副本。數學科每一題標了用到的主要單元。選「依單元」會把十年裡同一單元的題號排在一起，點題號打開該年官方 PDF。試題截圖不另存。英文有閱讀和聽力兩份；109 年官方頁沒有另附聽力題本。
 
 同一天、同一種練習打開是同一組題；按「換一組」才會換題。兩種練習的作答紀錄分開記。
 
@@ -14,19 +14,21 @@
 npm start
 ```
 
-瀏覽器打開 http://127.0.0.1:8731/ 。會考是 http://127.0.0.1:8731/?track=cap 。歷屆試題是 http://127.0.0.1:8731/?track=papers 。
+瀏覽器打開 http://127.0.0.1:8731/ 。會考是 http://127.0.0.1:8731/?track=cap 。數學歷屆試題是 http://127.0.0.1:8731/?track=papers 。國文是 `?track=papers&subject=chinese`，英文是 `subject=english`，社會是 `subject=social`，自然是 `subject=nature`，寫作是 `subject=writing`。
 
 已發布的站：
 
 - 基本功：https://morrislin1114.github.io/school-math/
 - 會考：https://morrislin1114.github.io/school-math/?track=cap
-- 歷屆試題：https://morrislin1114.github.io/school-math/?track=papers
+- 數學歷屆試題：https://morrislin1114.github.io/school-math/?track=papers
+- 國文歷屆試題：https://morrislin1114.github.io/school-math/?track=papers&subject=chinese
+- 英文歷屆試題：https://morrislin1114.github.io/school-math/?track=papers&subject=english
 
 數學式用 [KaTeX](https://katex.org/) 從網路載入，第一次打開需要連線。作答紀錄和連續天數存在這台電腦的瀏覽器裡。
 
 ## 怎麼練
 
-- 頁首或左欄選「基本功」、「會考」或「歷屆試題」。標「今日」的是這一種練習當天排定的單元，連續天數只算這個。歷屆試題只供閱讀，不計入連續天數。
+- 頁首選「基本功」、「會考」，或某一科的歷屆試題。標「今日」的是這一種練習當天排定的單元，連續天數只算這個。歷屆試題只供閱讀，不計入連續天數。
 - 其他單元可以複習，不計入連續天數。會考的左欄再依領域分主題。
 - 每題按「核對」，或在答案欄按 Enter（會核對並跳到下一題）。
 - 「看詳解」展開步驟。「全部核對」一次看完十題。

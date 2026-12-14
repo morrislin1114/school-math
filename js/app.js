@@ -10,7 +10,7 @@ import {
   unitsFor,
 } from "./units.js";
 import { recordVisit } from "./visits.js";
-import { PAPERS, driveFile, paperByYear } from "./papers.js";
+import { PAPERS, SUBJECTS, driveFile, paperByYear, paperFile, subjectById } from "./papers.js";
 import { PAPER_ITEMS, TOPIC_DOMAIN, TOPIC_DOMAIN_ORDER, TOPIC_UNITS, itemCaption, itemsByUnit } from "./paper-topics.js";
 
 const STORAGE_KEY = "school-math-v1";
@@ -33,6 +33,7 @@ const state = {
   problems: [],
   error: "",
   paperYear: PAPERS[0].year,
+  paperSubject: "math",
   paperDoc: "exam",
   paperView: "year",
   paperUnit: "angle",
@@ -46,6 +47,8 @@ const problemsEl = document.getElementById("problems");
 const loadNote = document.getElementById("load-note");
 
 document.body.addEventListener("click", onClick);
+syncNavHeight();
+window.addEventListener("resize", syncNavHeight);
 problemsEl.addEventListener("input", onInput);
 problemsEl.addEventListener("keydown", onKeydown);
 
@@ -170,10 +173,36 @@ function currentUnit() {
 function applyPaperRoute() {
   const year = Number(params.get("year"));
   state.paperYear = PAPERS.some((paper) => paper.year === year) ? year : PAPERS[0].year;
-  state.paperDoc = params.get("doc") === "key" ? "key" : "exam";
-  state.paperView = params.get("view") === "unit" ? "unit" : "year";
+  const requested = params.get("subject");
+  state.paperSubject = SUBJECTS.some((item) => item.id === requested) ? requested : "math";
+  const doc = params.get("doc");
+  state.paperDoc = doc === "key" || doc === "listen" ? doc : "exam";
+  state.paperView = state.paperSubject === "math" && params.get("view") === "unit" ? "unit" : "year";
   state.paperUnit = TOPIC_UNITS[params.get("unit")] ? params.get("unit") : "angle";
   state.paperFocus = params.get("focus") || "";
+  normalizePaperDoc();
+}
+
+function normalizePaperDoc() {
+  if (state.paperSubject !== "math") state.paperView = "year";
+  if (!currentFileId()) state.paperDoc = "exam";
+}
+
+function currentFileId(paper = paperByYear(state.paperYear)) {
+  return paperFile(paper, state.paperSubject, state.paperDoc);
+}
+
+function paperHeading(paper) {
+  if (state.paperSubject === "english" && state.paperDoc === "listen") return `${paper.year}年英文聽力`;
+  if (state.paperSubject === "english") return `${paper.year}年英文閱讀`;
+  if (state.paperSubject === "writing") return `${paper.year}年寫作測驗`;
+  if (state.paperSubject === "math") return `${paper.year}年數學科`;
+  return `${paper.year}年${subjectById(state.paperSubject).name}科`;
+}
+
+function syncNavHeight() {
+  const nav = document.querySelector(".site-nav");
+  if (nav) document.documentElement.style.setProperty("--nav-h", `${nav.offsetHeight}px`);
 }
 
 function applyInitialRoute() {
@@ -239,7 +268,7 @@ function renderRail() {
   kicker.textContent = isCap() ? "會考每日十題" : "每日十題";
   const switcher = document.createElement("div");
   switcher.className = "track-switch";
-  switcher.append(trackButton("基本功", "drill"), trackButton("會考", "cap"), trackButton("歷屆試題", "papers"));
+  switcher.append(trackButton("基本功", "drill"), trackButton("會考", "cap"), trackButton("數學歷屆試題", "papers", "math"));
   const title = document.createElement("p");
   title.className = "rail-title";
   title.textContent = isCap() ? "主題" : "單元";
@@ -383,9 +412,10 @@ function capSource() {
 
 function markNav() {
   document.documentElement.dataset.track = state.track;
+  if (isPapers()) document.documentElement.dataset.subject = state.paperSubject;
+  else delete document.documentElement.dataset.subject;
   const drill = document.getElementById("nav-drill");
   const cap = document.getElementById("nav-cap");
-  const papers = document.getElementById("nav-papers");
   if (drill) {
     drill.classList.toggle("is-active", state.track === "drill");
     drill.setAttribute("aria-current", state.track === "drill" ? "page" : "false");
@@ -394,13 +424,18 @@ function markNav() {
     cap.classList.toggle("is-active", isCap());
     cap.setAttribute("aria-current", isCap() ? "page" : "false");
   }
-  if (papers) {
-    papers.classList.toggle("is-active", isPapers());
-    papers.setAttribute("aria-current", isPapers() ? "page" : "false");
+  for (const subject of SUBJECTS) {
+    const link = document.getElementById(`nav-paper-${subject.id}`);
+    if (!link) continue;
+    const active = isPapers() && state.paperSubject === subject.id;
+    link.classList.toggle("is-active", active);
+    link.setAttribute("aria-current", active ? "page" : "false");
   }
+  syncNavHeight();
 }
 
 function renderPapers() {
+  normalizePaperDoc();
   ensurePaperFocus();
   syncPaperUrl();
   loadNote.hidden = true;
@@ -410,9 +445,10 @@ function renderPapers() {
   renderPaperMast();
   renderPaperFrame();
   markNav();
+  const subject = subjectById(state.paperSubject);
   document.title = state.paperView === "unit"
     ? `歷屆試題・${TOPIC_UNITS[state.paperUnit]}`
-    : `歷屆試題・${state.paperYear}年數學`;
+    : `${subject.nav}・${state.paperYear}年`;
   document.body.dataset.track = "papers";
 }
 
@@ -429,9 +465,10 @@ function syncPaperUrl() {
   if (SELFTEST) return;
   const next = new URLSearchParams();
   next.set("track", "papers");
+  if (state.paperSubject !== "math") next.set("subject", state.paperSubject);
   next.set("year", String(state.paperYear));
-  if (state.paperDoc === "key") next.set("doc", "key");
-  if (state.paperView === "unit") {
+  if (state.paperDoc === "key" || state.paperDoc === "listen") next.set("doc", state.paperDoc);
+  if (state.paperSubject === "math" && state.paperView === "unit") {
     next.set("view", "unit");
     next.set("unit", state.paperUnit);
     if (state.paperFocus) next.set("focus", state.paperFocus);
@@ -444,17 +481,21 @@ function renderPaperRail() {
   railEl.replaceChildren();
   const kicker = document.createElement("p");
   kicker.className = "rail-kicker";
-  kicker.textContent = "歷屆數學試題";
+  kicker.textContent = subjectById(state.paperSubject).nav;
   const switcher = document.createElement("div");
   switcher.className = "track-switch";
-  switcher.append(trackButton("基本功", "drill"), trackButton("會考", "cap"), trackButton("歷屆試題", "papers"));
-  const views = document.createElement("div");
-  views.className = "track-switch";
-  views.append(viewButton("依年份", "year"), viewButton("依單元", "unit"));
+  switcher.append(trackButton("基本功", "drill"), trackButton("會考", "cap"), trackButton("數學歷屆試題", "papers", "math"));
+  railEl.append(kicker, switcher);
+  if (state.paperSubject === "math") {
+    const views = document.createElement("div");
+    views.className = "track-switch";
+    views.append(viewButton("依年份", "year"), viewButton("依單元", "unit"));
+    railEl.append(views);
+  }
   const title = document.createElement("p");
   title.className = "rail-title";
   title.textContent = state.paperView === "unit" ? "單元" : "年份";
-  railEl.append(kicker, switcher, views, title);
+  railEl.append(title);
   if (state.paperView === "unit") {
     renderUnitRail();
     return;
@@ -530,12 +571,12 @@ function renderPaperMast() {
   kicker.className = "kicker";
   kicker.textContent = "國中教育會考";
   const heading = document.createElement("h1");
-  heading.textContent = `${paper.year}年數學科`;
+  heading.textContent = paperHeading(paper);
   const rule = document.createElement("hr");
   rule.className = "rule";
   const blurb = document.createElement("p");
   blurb.className = "blurb";
-  blurb.textContent = "這是心測中心公布的數學科試題 PDF。參考答案是該年各科答案，數學在其中。本站不另存副本。";
+  blurb.textContent = paperBlurb(paper);
   const source = document.createElement("p");
   source.className = "source";
   source.append("檔案來源：");
@@ -547,15 +588,10 @@ function renderPaperMast() {
   source.append(sourceLink);
   const docs = document.createElement("div");
   docs.className = "paper-switch";
-  docs.append(docButton("試題", "exam"), docButton("參考答案", "key"));
-  const open = document.createElement("a");
-  open.className = "btn ghost";
-  open.href = driveFile(paper[state.paperDoc], "view");
-  open.target = "_blank";
-  open.rel = "noreferrer";
-  open.textContent = "另開檔案";
-  docs.append(open);
-  mastEl.append(kicker, heading, rule, blurb, source, docs, renderTopics(paper.year));
+  appendPaperActions(docs);
+  const pieces = [kicker, heading, rule, blurb, source, docs];
+  if (state.paperSubject === "math") pieces.push(renderTopics(paper.year));
+  mastEl.append(...pieces);
 }
 
 function renderUnitMast() {
@@ -583,14 +619,7 @@ function renderUnitMast() {
   source.append(sourceLink);
   const docs = document.createElement("div");
   docs.className = "paper-switch";
-  docs.append(docButton("試題", "exam"), docButton("參考答案", "key"));
-  const open = document.createElement("a");
-  open.className = "btn ghost";
-  open.href = driveFile(paper[state.paperDoc], "view");
-  open.target = "_blank";
-  open.rel = "noreferrer";
-  open.textContent = "另開檔案";
-  docs.append(open);
+  appendPaperActions(docs);
   const practiced = unitsFor("cap").some((item) => item.id === state.paperUnit);
   if (practiced) {
     const practice = document.createElement("a");
@@ -675,16 +704,52 @@ function topicName(unit) {
   return link;
 }
 
+function paperBlurb(paper) {
+  if (state.paperSubject === "english") {
+    const missing = paper.listen ? "" : "這一年的官方頁沒有另附聽力題本。";
+    return `這是心測中心公布的英文 PDF，分成閱讀和聽力。參考答案是該年各科答案。${missing}本站不另存副本。`;
+  }
+  if (state.paperSubject === "math") {
+    return "這是心測中心公布的數學科試題 PDF。參考答案是該年各科答案，數學在其中。本站不另存副本。";
+  }
+  const name = subjectById(state.paperSubject).name;
+  return `這是心測中心公布的${name}試題 PDF。參考答案是該年各科答案。本站不另存副本。`;
+}
+
+function appendPaperActions(container) {
+  if (state.paperSubject === "english") {
+    container.append(docButton("閱讀", "exam"));
+    if (paperByYear(state.paperYear).listen) container.append(docButton("聽力", "listen"));
+  } else {
+    container.append(docButton("試題", "exam"));
+  }
+  container.append(docButton("參考答案", "key"));
+  const open = document.createElement("a");
+  open.className = "btn ghost";
+  open.href = driveFile(currentFileId(), "view");
+  open.target = "_blank";
+  open.rel = "noreferrer";
+  open.textContent = "另開檔案";
+  container.append(open);
+}
+
+function frameTitle(paper) {
+  if (state.paperDoc === "key") return `${paper.year}年參考答案`;
+  if (state.paperSubject === "writing") return `${paper.year}年寫作測驗`;
+  if (state.paperSubject === "english" && state.paperDoc === "listen") return `${paper.year}年英文聽力`;
+  if (state.paperSubject === "english") return `${paper.year}年英文閱讀`;
+  return `${paperHeading(paper)}試題`;
+}
+
 function renderPaperFrame() {
   const panel = document.getElementById("paper-panel");
   const paper = paperByYear(state.paperYear);
-  const label = state.paperDoc === "key" ? "參考答案" : "試題";
   panel.hidden = false;
   panel.replaceChildren();
   const frame = document.createElement("iframe");
   frame.className = "paper-frame";
-  frame.title = `${paper.year}年數學科${label}`;
-  frame.src = driveFile(paper[state.paperDoc], "preview");
+  frame.title = frameTitle(paper);
+  frame.src = driveFile(currentFileId(paper), "preview");
   frame.loading = "lazy";
   panel.append(frame);
 }
@@ -701,15 +766,19 @@ function docButton(label, doc) {
   return node;
 }
 
-function trackButton(label, track) {
+function trackButton(label, track, subject = "") {
   const node = document.createElement("button");
   node.type = "button";
   node.className = "track-btn";
   node.dataset.action = "track";
   node.dataset.track = track;
+  if (subject) node.dataset.subject = subject;
+  const active = track === "papers"
+    ? state.track === "papers" && state.paperSubject === (subject || "math")
+    : state.track === track;
   node.textContent = label;
-  node.setAttribute("aria-pressed", state.track === track ? "true" : "false");
-  if (state.track === track) node.classList.add("is-active");
+  node.setAttribute("aria-pressed", active ? "true" : "false");
+  if (active) node.classList.add("is-active");
   return node;
 }
 
@@ -859,7 +928,10 @@ function onClick(event) {
   const trigger = event.target.closest("[data-action]");
   if (!trigger) return;
   const action = trigger.dataset.action;
-  if (action === "track") selectTrack(trigger.dataset.track);
+  if (action === "track") {
+    event.preventDefault();
+    selectTrack(trigger.dataset.track, trigger.dataset.subject || "");
+  }
   else if (action === "year") selectYear(Number(trigger.dataset.year));
   else if (action === "paper-doc") selectPaperDoc(trigger.dataset.doc);
   else if (action === "paper-view") selectPaperView(trigger.dataset.view);
@@ -896,13 +968,19 @@ function onKeydown(event) {
   if (next) next.focus();
 }
 
-function selectTrack(track) {
+function selectTrack(track, subject = "") {
   if (track !== "drill" && track !== "cap" && track !== "papers") return;
-  if (track === state.track) return;
+  const nextSubject = track === "papers"
+    ? (SUBJECTS.some((item) => item.id === subject) ? subject : "math")
+    : "";
+  if (track === state.track && (track !== "papers" || nextSubject === state.paperSubject)) return;
   if (state.track !== "papers") saveStore();
   const keepId = state.unitId;
   state.track = track;
   if (track === "papers") {
+    state.paperSubject = nextSubject;
+    if (state.paperSubject !== "math") state.paperView = "year";
+    if (state.paperDoc === "listen" && state.paperSubject !== "english") state.paperDoc = "exam";
     renderPapers();
     return;
   }
@@ -920,13 +998,15 @@ function selectYear(year) {
 }
 
 function selectPaperDoc(doc) {
-  if (doc !== "exam" && doc !== "key") return;
+  if (doc !== "exam" && doc !== "key" && doc !== "listen") return;
+  if (!paperFile(paperByYear(state.paperYear), state.paperSubject, doc)) return;
   state.paperDoc = doc;
   renderPapers();
 }
 
 function selectPaperView(view) {
   if (view !== "year" && view !== "unit") return;
+  if (view === "unit" && state.paperSubject !== "math") return;
   state.paperView = view;
   renderPapers();
 }
@@ -1450,10 +1530,12 @@ function runSelftest() {
     assert(document.getElementById("nav-drill").classList.contains("is-active"), "nav drill active");
     assert(document.querySelector(".diff").textContent === "基礎", "drill label restored");
 
-    document.querySelector("[data-track='papers']").click();
+    document.querySelector("#nav-paper-math").click();
     assert(state.track === "papers", "papers track");
-    assert(document.getElementById("nav-papers").textContent === "歷屆試題", "nav papers");
-    assert(document.getElementById("nav-papers").classList.contains("is-active"), "nav papers active");
+    assert(document.getElementById("nav-paper-math").textContent === "數學歷屆試題", "nav papers");
+    assert(document.getElementById("nav-paper-math").classList.contains("is-active"), "nav papers active");
+    assert(document.getElementById("nav-paper-english").textContent === "英文歷屆試題", "nav english");
+    assert(document.getElementById("nav-paper-chinese").textContent === "國文歷屆試題", "nav chinese");
     assert(document.querySelectorAll("[data-action='year']").length === 10, "paper years");
     assert(document.querySelector(".paper-frame").getAttribute("src").includes("/preview"), "paper frame");
     assert(document.querySelector(".topic-row").textContent.includes("二元一次聯立方程式"), "115 q1 unit");
@@ -1467,6 +1549,18 @@ function runSelftest() {
     assert(document.querySelector("[data-action='paper-item']").textContent.includes("115年"), "circle year");
     document.querySelector("[data-doc='key']").click();
     assert(document.querySelector(".paper-frame").title.includes("參考答案"), "answer frame");
+    document.querySelector("#nav-paper-english").click();
+    assert(document.getElementById("nav-paper-english").classList.contains("is-active"), "english active");
+    assert(!document.querySelector(".topic-board"), "english has no unit board");
+    document.querySelector("[data-doc='exam']").click();
+    assert(document.querySelector("h1").textContent === "115年英文閱讀", "english heading");
+    assert(document.querySelector(".paper-frame").title.includes("閱讀"), "reading frame");
+    document.querySelector("[data-doc='listen']").click();
+    assert(document.querySelector(".paper-frame").title.includes("聽力"), "listen frame");
+    document.querySelector("[data-year='109']").click();
+    assert(!document.querySelector("[data-doc='listen']"), "109 no listen");
+    document.querySelector("#nav-paper-chinese").click();
+    assert(document.querySelector("h1").textContent === "109年國文科", "chinese heading");
     document.querySelector("[data-track='drill']").click();
     assert(state.track === "drill", "back from papers");
     assert(document.querySelector(".diff").textContent === "基礎", "drill after papers");
