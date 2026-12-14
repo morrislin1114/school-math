@@ -482,10 +482,7 @@ function renderPaperRail() {
   const kicker = document.createElement("p");
   kicker.className = "rail-kicker";
   kicker.textContent = subjectById(state.paperSubject).nav;
-  const switcher = document.createElement("div");
-  switcher.className = "track-switch";
-  switcher.append(trackButton("基本功", "drill"), trackButton("會考", "cap"), trackButton("數學歷屆試題", "papers", "math"));
-  railEl.append(kicker, switcher);
+  railEl.append(kicker);
   if (state.paperSubject === "math") {
     const views = document.createElement("div");
     views.className = "track-switch";
@@ -1561,6 +1558,7 @@ function runSelftest() {
     assert(!document.querySelector("[data-doc='listen']"), "109 no listen");
     document.querySelector("#nav-paper-chinese").click();
     assert(document.querySelector("h1").textContent === "109年國文科", "chinese heading");
+    assert(!document.querySelector(".rail [data-track]"), "papers rail has no practice switch");
     document.querySelector("[data-track='drill']").click();
     assert(state.track === "drill", "back from papers");
     assert(document.querySelector(".diff").textContent === "基礎", "drill after papers");
