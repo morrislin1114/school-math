@@ -11,7 +11,7 @@ import {
 } from "./units.js";
 import { recordVisit } from "./visits.js";
 import { PAPERS, SUBJECTS, driveFile, paperByYear, paperFile, subjectById } from "./papers.js";
-import { PAPER_ITEMS, TOPIC_DOMAIN, TOPIC_DOMAIN_ORDER, TOPIC_UNITS, itemCaption, itemsByUnit } from "./paper-topics.js";
+import { PAPER_ITEMS, TOPIC_DOMAIN, TOPIC_DOMAIN_ORDER, TOPIC_UNITS, examFocus, itemCaption, itemsByUnit } from "./paper-topics.js";
 
 const STORAGE_KEY = "school-math-v1";
 const PDF_PAGE_W = 734;
@@ -177,7 +177,8 @@ function applyPaperRoute() {
   state.paperSubject = SUBJECTS.some((item) => item.id === requested) ? requested : "math";
   const doc = params.get("doc");
   state.paperDoc = doc === "key" || doc === "listen" ? doc : "exam";
-  state.paperView = state.paperSubject === "math" && params.get("view") === "unit" ? "unit" : "year";
+  const view = params.get("view");
+  state.paperView = state.paperSubject === "math" && (view === "unit" || view === "focus") ? view : "year";
   state.paperUnit = TOPIC_UNITS[params.get("unit")] ? params.get("unit") : "angle";
   state.paperFocus = params.get("focus") || "";
   normalizePaperDoc();
@@ -446,9 +447,11 @@ function renderPapers() {
   renderPaperFrame();
   markNav();
   const subject = subjectById(state.paperSubject);
-  document.title = state.paperView === "unit"
-    ? `歷屆試題・${TOPIC_UNITS[state.paperUnit]}`
-    : `${subject.nav}・${state.paperYear}年`;
+  document.title = state.paperView === "focus"
+    ? "數學歷屆試題・考試重點"
+    : state.paperView === "unit"
+      ? `歷屆試題・${TOPIC_UNITS[state.paperUnit]}`
+      : `${subject.nav}・${state.paperYear}年`;
   document.body.dataset.track = "papers";
 }
 
@@ -466,6 +469,11 @@ function syncPaperUrl() {
   const next = new URLSearchParams();
   next.set("track", "papers");
   if (state.paperSubject !== "math") next.set("subject", state.paperSubject);
+  if (state.paperSubject === "math" && state.paperView === "focus") {
+    next.set("view", "focus");
+    history.replaceState(null, "", `?${next}`);
+    return;
+  }
   next.set("year", String(state.paperYear));
   if (state.paperDoc === "key" || state.paperDoc === "listen") next.set("doc", state.paperDoc);
   if (state.paperSubject === "math" && state.paperView === "unit") {
@@ -477,7 +485,7 @@ function syncPaperUrl() {
 }
 
 function renderPaperRail() {
-  railEl.classList.toggle("is-unit-index", state.paperView === "unit");
+  railEl.classList.toggle("is-unit-index", state.paperView === "unit" || state.paperView === "focus");
   railEl.replaceChildren();
   const kicker = document.createElement("p");
   kicker.className = "rail-kicker";
@@ -486,15 +494,19 @@ function renderPaperRail() {
   if (state.paperSubject === "math") {
     const views = document.createElement("div");
     views.className = "track-switch";
-    views.append(viewButton("依年份", "year"), viewButton("依單元", "unit"));
+    views.append(viewButton("依年份", "year"), viewButton("依單元", "unit"), viewButton("考試重點", "focus"));
     railEl.append(views);
   }
   const title = document.createElement("p");
   title.className = "rail-title";
-  title.textContent = state.paperView === "unit" ? "單元" : "年份";
+  title.textContent = state.paperView === "unit" ? "單元" : state.paperView === "focus" ? "十年都有" : "年份";
   railEl.append(title);
   if (state.paperView === "unit") {
     renderUnitRail();
+    return;
+  }
+  if (state.paperView === "focus") {
+    renderFocusRail();
     return;
   }
   for (const paper of PAPERS) {
@@ -557,7 +569,114 @@ function viewButton(label, view) {
   return node;
 }
 
+function renderFocusRail() {
+  const focus = examFocus();
+  const everyYear = focus.rows.filter((row) => row.yearCount === focus.years.length);
+  for (const row of everyYear) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "unit-btn";
+    button.dataset.action = "paper-unit";
+    button.dataset.unit = row.id;
+    const count = document.createElement("span");
+    count.className = "grade";
+    count.textContent = String(row.count);
+    const label = document.createElement("span");
+    label.className = "unit-name";
+    label.textContent = row.name;
+    button.append(count, label);
+    railEl.append(button);
+  }
+}
+
+function renderFocusMast() {
+  const focus = examFocus();
+  const yearCount = focus.years.length;
+  mastEl.replaceChildren();
+  const kicker = document.createElement("p");
+  kicker.className = "kicker";
+  kicker.textContent = `${focus.years[0]}–${focus.years.at(-1)} 年數學科`;
+  const heading = document.createElement("h1");
+  heading.textContent = "十年考試重點";
+  const rule = document.createElement("hr");
+  rule.className = "rule";
+  const blurb = document.createElement("p");
+  blurb.className = "blurb";
+  blurb.textContent = `依每題的主要觀念計次，一共 ${focus.total} 個題號。非選若分成兩小題，會各算一次。一份試卷大約 27–28 題，所以「每年都有」通常是 1–2 題，不是整卷的一半。這不是心測中心的官方分類。`;
+  const domains = TOPIC_DOMAIN_ORDER
+    .filter((name) => focus.domains[name])
+    .map((name) => `${name} ${focus.domains[name]} 題`)
+    .join("、");
+  const mix = document.createElement("p");
+  mix.className = "source";
+  mix.textContent = domains;
+  mastEl.append(kicker, heading, rule, blurb, mix);
+  appendFocusTable(mastEl, "十年都有", "這十年每年都至少出現一次。點單元名稱可以看題號。", focus.rows.filter((row) => row.yearCount === yearCount));
+  appendFocusTable(mastEl, "九年有考", "只缺一年。比例式的題數多，也最常出現在非選擇題。", focus.rows.filter((row) => row.yearCount === yearCount - 1));
+  appendFocusTable(mastEl, "七年或八年有考", "畢氏定理近五年每年都有，而且常當非選的一步。柱體與錐體近五年也每年都有。", focus.rows.filter((row) => row.yearCount === 7 || row.yearCount === 8));
+  const nonRows = focus.rows.filter((row) => row.nonCount >= 2).sort((left, right) => right.nonCount - left.nonCount || right.count - left.count);
+  const non = document.createElement("p");
+  non.className = "blurb";
+  const nonTitle = document.createElement("h2");
+  nonTitle.className = "topic-title";
+  nonTitle.textContent = "非選擇題";
+  non.textContent = `每年 2 題非選。最常成為主觀念的是${nonRows.map((row) => `${row.name} ${row.nonCount} 次`).join("、")}。非選常常兩小題拼在一起，例如先算角，再接畢氏定理。`;
+  mastEl.append(nonTitle, non);
+  const rare = focus.rows.filter((row) => row.yearCount <= 2);
+  const rareTitle = document.createElement("h2");
+  rareTitle.className = "topic-title";
+  rareTitle.textContent = "十年只出現一兩次";
+  const rareText = document.createElement("p");
+  rareText.className = "blurb";
+  rareText.textContent = `${rare.map((row) => `${row.name} ${row.count} 次`).join("、")}。這些會出現，但不是每年的考試重點。`;
+  mastEl.append(rareTitle, rareText);
+}
+
+function appendFocusTable(parent, title, note, rows) {
+  const heading = document.createElement("h2");
+  heading.className = "topic-title";
+  heading.textContent = title;
+  const text = document.createElement("p");
+  text.className = "source";
+  text.textContent = note;
+  const wrap = document.createElement("div");
+  wrap.className = "focus-wrap";
+  const table = document.createElement("table");
+  table.className = "focus-table";
+  const head = document.createElement("tr");
+  for (const label of ["單元", "題數", "有考年數", "近五年題數", "非選", "沒考的年份"]) {
+    const cell = document.createElement("th");
+    cell.textContent = label;
+    head.append(cell);
+  }
+  table.append(head);
+  for (const row of rows) {
+    const line = document.createElement("tr");
+    const name = document.createElement("td");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "focus-unit";
+    button.dataset.action = "paper-unit";
+    button.dataset.unit = row.id;
+    button.textContent = row.name;
+    name.append(button);
+    line.append(name);
+    for (const value of [row.count, `${row.yearCount}/10`, row.recentCount, row.nonCount, row.missing.join("、") || "—"]) {
+      const cell = document.createElement("td");
+      cell.textContent = String(value);
+      line.append(cell);
+    }
+    table.append(line);
+  }
+  wrap.append(table);
+  parent.append(heading, text, wrap);
+}
+
 function renderPaperMast() {
+  if (state.paperView === "focus") {
+    renderFocusMast();
+    return;
+  }
   if (state.paperView === "unit") {
     renderUnitMast();
     return;
@@ -740,6 +859,11 @@ function frameTitle(paper) {
 
 function renderPaperFrame() {
   const panel = document.getElementById("paper-panel");
+  if (state.paperView === "focus") {
+    panel.hidden = true;
+    panel.replaceChildren();
+    return;
+  }
   const paper = paperByYear(state.paperYear);
   panel.hidden = false;
   panel.replaceChildren();
@@ -1002,8 +1126,8 @@ function selectPaperDoc(doc) {
 }
 
 function selectPaperView(view) {
-  if (view !== "year" && view !== "unit") return;
-  if (view === "unit" && state.paperSubject !== "math") return;
+  if (view !== "year" && view !== "unit" && view !== "focus") return;
+  if (view !== "year" && state.paperSubject !== "math") return;
   state.paperView = view;
   renderPapers();
 }
@@ -1546,6 +1670,11 @@ function runSelftest() {
     assert(document.querySelector("[data-action='paper-item']").textContent.includes("115年"), "circle year");
     document.querySelector("[data-doc='key']").click();
     assert(document.querySelector(".paper-frame").title.includes("參考答案"), "answer frame");
+    document.querySelector("[data-view='focus']").click();
+    assert(document.querySelector("h1").textContent === "十年考試重點", "focus heading");
+    assert(document.querySelector(".focus-table [data-unit='quadfn']").closest("tr").textContent.includes("10"), "quadfn every year");
+    assert(document.querySelector(".focus-table [data-unit='angle']").closest("tr").textContent.includes("22"), "angle count");
+    assert(document.getElementById("paper-panel").hidden, "focus hides pdf");
     document.querySelector("#nav-paper-english").click();
     assert(document.getElementById("nav-paper-english").classList.contains("is-active"), "english active");
     assert(!document.querySelector(".topic-board"), "english has no unit board");
@@ -1559,6 +1688,7 @@ function runSelftest() {
     document.querySelector("#nav-paper-chinese").click();
     assert(document.querySelector("h1").textContent === "109年國文科", "chinese heading");
     assert(!document.querySelector(".rail [data-track]"), "papers rail has no practice switch");
+    assert(!document.querySelector("[data-view='focus']"), "focus is math only");
     document.querySelector("[data-track='drill']").click();
     assert(state.track === "drill", "back from papers");
     assert(document.querySelector(".diff").textContent === "基礎", "drill after papers");

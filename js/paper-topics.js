@@ -95,6 +95,54 @@ export function itemCaption(year, label) {
   return label.startsWith("非選") ? `${year}年 ${label}` : `${year}年 第${label}題`;
 }
 
+export function examFocus() {
+  const years = Object.keys(PAPER_ITEMS).map(Number).sort((left, right) => left - right);
+  const recentFrom = years.at(-1) - 4;
+  const byId = new Map();
+  let total = 0;
+  for (const year of years) {
+    for (const [label, id] of PAPER_ITEMS[year]) {
+      total += 1;
+      let row = byId.get(id);
+      if (!row) {
+        row = {
+          id,
+          name: TOPIC_UNITS[id],
+          domain: TOPIC_DOMAIN[id],
+          count: 0,
+          years: new Set(),
+          recentCount: 0,
+          recentYears: new Set(),
+          nonCount: 0,
+        };
+        byId.set(id, row);
+      }
+      row.count += 1;
+      row.years.add(year);
+      if (String(label).startsWith("非選")) row.nonCount += 1;
+      if (year >= recentFrom) {
+        row.recentCount += 1;
+        row.recentYears.add(year);
+      }
+    }
+  }
+  const rows = [...byId.values()].map((row) => ({
+    id: row.id,
+    name: row.name,
+    domain: row.domain,
+    count: row.count,
+    yearCount: row.years.size,
+    recentCount: row.recentCount,
+    recentYearCount: row.recentYears.size,
+    nonCount: row.nonCount,
+    missing: years.filter((year) => !row.years.has(year)),
+  }));
+  rows.sort((left, right) => right.yearCount - left.yearCount || right.count - left.count || left.name.localeCompare(right.name, "zh-Hant"));
+  const domains = {};
+  for (const row of rows) domains[row.domain] = (domains[row.domain] || 0) + row.count;
+  return { years, total, rows, domains, recentSpan: years.filter((year) => year >= recentFrom).length };
+}
+
 export const PAPER_ITEMS = {
   115: [
     ["1", "system"], ["2", "solid"], ["3", "surd"], ["4", "prob"], ["5", "intfrac"],

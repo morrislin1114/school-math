@@ -335,6 +335,40 @@ button.topic-row { font: inherit; }
 
 a.topic-name { border-bottom: 1px solid var(--rule); }
 
+.focus-wrap { overflow-x: auto; }
+
+.focus-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 15px;
+}
+
+.focus-table th,
+.focus-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+.focus-table th {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.focus-unit {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  color: var(--seal);
+  font: inherit;
+  text-align: left;
+}
+
 .lead {
   margin: 10px 0 0;
   font-size: 1.02rem;

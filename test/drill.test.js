@@ -3,7 +3,7 @@ import test from "node:test";
 import { Frac, Radical, checkAnswer, simplifyRational, Poly } from "../js/engine.js";
 import { CAP_PLAN, CAP_TRACK, DRILL_PLAN, DRILL_UNITS, bandOf, buildSet, sample, unitForDate } from "../js/units.js";
 import { PAPERS, SUBJECTS, paperFile } from "../js/papers.js";
-import { PAPER_ITEMS, TOPIC_UNITS, itemsByUnit } from "../js/paper-topics.js";
+import { PAPER_ITEMS, TOPIC_UNITS, examFocus, itemsByUnit } from "../js/paper-topics.js";
 
 function radicalOf(input) {
   const answer = {
@@ -153,6 +153,16 @@ test("every past paper question has one unit", () => {
   assert.equal(circle.length, 20);
   assert.equal(circle[0].year, 115);
   assert.equal(new Set(circle.map((row) => row.year)).size > 1, true);
+  const focus = examFocus();
+  assert.equal(focus.total, 285);
+  const every = focus.rows.filter((row) => row.yearCount === 10);
+  assert.deepEqual(every.map((row) => row.id), ["angle", "circle", "linear", "similar", "gcf", "stats", "prob", "quadfn"]);
+  assert.equal(every.find((row) => row.id === "quadfn").count, 10);
+  assert.equal(every.find((row) => row.id === "angle").count, 22);
+  const proportion = focus.rows.find((row) => row.id === "proportion");
+  assert.equal(proportion.yearCount, 9);
+  assert.deepEqual(proportion.missing, [108]);
+  assert.equal(proportion.nonCount, 5);
 });
 
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {
