@@ -80,35 +80,39 @@ export const TOPIC_DOMAIN = {
 
 export const TOPIC_DOMAIN_ORDER = ["數與式", "代數", "幾何", "統計與機率"];
 
-export function itemsByUnit(unit) {
+export function collectItems(items, unit) {
   const rows = [];
-  const years = Object.keys(PAPER_ITEMS).map(Number).sort((left, right) => right - left);
+  const years = Object.keys(items).map(Number).sort((left, right) => right - left);
   for (const year of years) {
-    for (const [label, id] of PAPER_ITEMS[year]) {
+    for (const [label, id] of items[year]) {
       if (id === unit) rows.push({ year, label });
     }
   }
   return rows;
 }
 
+export function itemsByUnit(unit) {
+  return collectItems(PAPER_ITEMS, unit);
+}
+
 export function itemCaption(year, label) {
   return label.startsWith("非選") ? `${year}年 ${label}` : `${year}年 第${label}題`;
 }
 
-export function examFocus() {
-  const years = Object.keys(PAPER_ITEMS).map(Number).sort((left, right) => left - right);
+export function buildExamFocus(items, units, domains) {
+  const years = Object.keys(items).map(Number).sort((left, right) => left - right);
   const recentFrom = years.at(-1) - 4;
   const byId = new Map();
   let total = 0;
   for (const year of years) {
-    for (const [label, id] of PAPER_ITEMS[year]) {
+    for (const [label, id] of items[year]) {
       total += 1;
       let row = byId.get(id);
       if (!row) {
         row = {
           id,
-          name: TOPIC_UNITS[id],
-          domain: TOPIC_DOMAIN[id],
+          name: units[id],
+          domain: domains[id],
           count: 0,
           years: new Set(),
           recentCount: 0,
@@ -138,9 +142,13 @@ export function examFocus() {
     missing: years.filter((year) => !row.years.has(year)),
   }));
   rows.sort((left, right) => right.yearCount - left.yearCount || right.count - left.count || left.name.localeCompare(right.name, "zh-Hant"));
-  const domains = {};
-  for (const row of rows) domains[row.domain] = (domains[row.domain] || 0) + row.count;
-  return { years, total, rows, domains, recentSpan: years.filter((year) => year >= recentFrom).length };
+  const domainCounts = {};
+  for (const row of rows) domainCounts[row.domain] = (domainCounts[row.domain] || 0) + row.count;
+  return { years, total, rows, domains: domainCounts, recentSpan: years.filter((year) => year >= recentFrom).length };
+}
+
+export function examFocus() {
+  return buildExamFocus(PAPER_ITEMS, TOPIC_UNITS, TOPIC_DOMAIN);
 }
 
 export const PAPER_ITEMS = {

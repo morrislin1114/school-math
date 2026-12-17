@@ -4,6 +4,7 @@ import { Frac, Radical, checkAnswer, simplifyRational, Poly } from "../js/engine
 import { CAP_PLAN, CAP_TRACK, DRILL_PLAN, DRILL_UNITS, bandOf, buildSet, sample, unitForDate } from "../js/units.js";
 import { PAPERS, SUBJECTS, paperFile } from "../js/papers.js";
 import { PAPER_ITEMS, TOPIC_UNITS, examFocus, itemsByUnit } from "../js/paper-topics.js";
+import { NATURE_ITEMS, NATURE_UNITS, natureExamFocus } from "../js/nature-topics.js";
 
 function radicalOf(input) {
   const answer = {
@@ -163,6 +164,34 @@ test("every past paper question has one unit", () => {
   assert.equal(proportion.yearCount, 9);
   assert.deepEqual(proportion.missing, [108]);
   assert.equal(proportion.nonCount, 5);
+});
+
+test("nature past papers label one unit and the every-year chapters", () => {
+  const choiceCount = { 115: 50, 114: 50, 113: 50, 112: 50, 111: 50, 110: 54, 109: 54, 108: 54, 107: 54, 106: 54 };
+  for (const year of Object.keys(choiceCount)) {
+    const items = NATURE_ITEMS[year];
+    assert.equal(items.length, choiceCount[year], year);
+    assert.equal(new Set(items.map(([label]) => label)).size, items.length, year);
+    assert.equal(items.some(([label]) => label.startsWith("非選")), false, year);
+    for (const [, unit] of items) assert.ok(NATURE_UNITS[unit], `${year} ${unit}`);
+  }
+  const focus = natureExamFocus();
+  assert.equal(focus.total, 520);
+  const every = focus.rows.filter((row) => row.yearCount === 10);
+  assert.equal(every.length, 16);
+  assert.equal(every[0].id, "force");
+  assert.equal(every[0].count, 46);
+  const measure = focus.rows.find((row) => row.id === "measure");
+  assert.equal(measure.yearCount, 9);
+  assert.deepEqual(measure.missing, [113]);
+  const inquiry = focus.rows.find((row) => row.id === "inquiry");
+  assert.equal(inquiry.count, 30);
+  assert.equal(inquiry.yearCount, 8);
+  assert.equal(inquiry.recentCount, 21);
+  assert.equal(focus.rows.find((row) => row.id === "breath").count, 2);
+  assert.equal(focus.rows.find((row) => row.id === "rock").count, 1);
+  assert.equal(focus.domains["生物"], 143);
+  assert.equal(focus.domains["物理"], 136);
 });
 
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {

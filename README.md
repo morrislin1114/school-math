@@ -4,7 +4,7 @@
 
 - **基本功**是首頁。每天十題、當天一個單元：基礎 2 題、中等 6 題、進階 2 題。沒有應用題。
 - **會考**在 `?track=cap`。每天十題、當天一個主題：基本 6 題、進階 4 題。題目依照 106–115 年國中教育會考常考的主題現編。不是心測中心的試題原文。
-- **歷屆試題**在頁首：數學、國文、英文、社會、自然、寫作。106–115 年試題和參考答案，直接打開[心測中心](https://cap.rcpet.edu.tw/examination.html)公布的 PDF。本站不另存副本。數學科每一題標了用到的主要單元。選「依單元」會把十年裡同一單元的題號排在一起，點題號打開該年官方 PDF。選「考試重點」可以看到 106–115 年哪些單元每年都有。試題截圖不另存。英文有閱讀和聽力兩份；109 年官方頁沒有另附聽力題本。
+- **歷屆試題**在頁首：數學、國文、英文、社會、自然、寫作。106–115 年試題和參考答案，直接打開[心測中心](https://cap.rcpet.edu.tw/examination.html)公布的 PDF。本站不另存副本。數學和自然每一題標了用到的主要單元。選「依單元」會把十年裡同一單元的題號排在一起，點題號打開該年官方 PDF。選「考試重點」可以看到 106–115 年哪些單元每年都有。試題截圖不另存。英文有閱讀和聽力兩份；109 年官方頁沒有另附聽力題本。
 
 同一天、同一種練習打開是同一組題；按「換一組」才會換題。兩種練習的作答紀錄分開記。
 
@@ -22,6 +22,7 @@ npm start
 - 會考：https://morrislin1114.github.io/school-math/?track=cap
 - 數學歷屆試題：https://morrislin1114.github.io/school-math/?track=papers
 - 數學考試重點：https://morrislin1114.github.io/school-math/?track=papers&view=focus
+- 自然考試重點：https://morrislin1114.github.io/school-math/?track=papers&subject=nature&view=focus
 - 國文歷屆試題：https://morrislin1114.github.io/school-math/?track=papers&subject=chinese
 - 英文歷屆試題：https://morrislin1114.github.io/school-math/?track=papers&subject=english
 
@@ -87,7 +88,8 @@ https://morrislin1114.github.io/school-math/visits.html
 - `js/units.js`：基本功與會考兩種每日十題
 - `js/cap-units.js`：會考後來補上的主題
 - `js/papers.js`：106–115 年數學科試題的官方檔案位置
-- `js/paper-topics.js`：歷屆每一題對應的單元
+- `js/paper-topics.js`：數學歷屆每一題對應的單元
+- `js/nature-topics.js`：自然歷屆每一題對應的單元
 - `js/engine.js`：分數、根式、多項式，以及答案比對
 - `test/drill.test.js`：出題和核對
 
