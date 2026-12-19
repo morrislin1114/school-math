@@ -5,6 +5,7 @@ import { CAP_PLAN, CAP_TRACK, DRILL_PLAN, DRILL_UNITS, bandOf, buildSet, sample,
 import { PAPERS, SUBJECTS, paperFile } from "../js/papers.js";
 import { PAPER_ITEMS, TOPIC_UNITS, examFocus, itemsByUnit } from "../js/paper-topics.js";
 import { NATURE_ITEMS, NATURE_UNITS, natureExamFocus } from "../js/nature-topics.js";
+import { CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus } from "../js/chinese-topics.js";
 
 function radicalOf(input) {
   const answer = {
@@ -192,6 +193,28 @@ test("nature past papers label one unit and the every-year chapters", () => {
   assert.equal(focus.rows.find((row) => row.id === "rock").count, 1);
   assert.equal(focus.domains["生物"], 143);
   assert.equal(focus.domains["物理"], 136);
+});
+
+test("chinese past papers label one unit and the every-year chapters", () => {
+  const choiceCount = { 115: 42, 114: 42, 113: 42, 112: 42, 111: 42, 110: 48, 109: 48, 108: 48, 107: 48, 106: 48 };
+  for (const year of Object.keys(choiceCount)) {
+    const items = CHINESE_ITEMS[year];
+    assert.equal(items.length, choiceCount[year], year);
+    assert.equal(new Set(items.map(([label]) => label)).size, items.length, year);
+    for (const [, unit] of items) assert.ok(CHINESE_UNITS[unit], `${year} ${unit}`);
+  }
+  const focus = chineseExamFocus();
+  assert.equal(focus.total, 450);
+  const every = focus.rows.filter((row) => row.yearCount === 10);
+  assert.equal(every[0].id, "modern");
+  assert.equal(every[0].count, 150);
+  assert.equal(every.find((row) => row.id === "classical").count, 98);
+  const word = focus.rows.find((row) => row.id === "word");
+  assert.equal(word.yearCount, 9);
+  assert.deepEqual(word.missing, [110]);
+  assert.equal(focus.rows.find((row) => row.id === "rhetoric").count, 2);
+  assert.equal(focus.domains["閱讀"], 349);
+  assert.equal(focus.domains["語文知識"], 101);
 });
 
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {

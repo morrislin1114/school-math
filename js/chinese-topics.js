@@ -1,0 +1,167 @@
+// Unit of the main idea in each 106–115 Chinese item.
+// Labels are question numbers only. The official wording stays on 心測中心's PDF.
+import { buildExamFocus, collectItems } from "./paper-topics.js";
+
+export const CHINESE_UNITS = {
+  sound: "字音",
+  glyph: "字形",
+  word: "字義與詞義",
+  idiom: "成語",
+  punct: "標點符號",
+  rhetoric: "修辭",
+  grammar: "文法與詞性",
+  classic: "國學與文化常識",
+  classical: "文言文閱讀",
+  poetry: "古典詩詞",
+  verse: "新詩",
+  modern: "現代文閱讀",
+  chart: "圖表與資料判讀",
+  craft: "寫作手法",
+  compare: "跨文本比較",
+};
+
+export const CHINESE_DOMAIN = {
+  sound: "語文知識",
+  glyph: "語文知識",
+  word: "語文知識",
+  idiom: "語文知識",
+  punct: "語文知識",
+  rhetoric: "語文知識",
+  grammar: "語文知識",
+  classic: "語文知識",
+  classical: "閱讀",
+  poetry: "閱讀",
+  verse: "閱讀",
+  modern: "閱讀",
+  chart: "閱讀",
+  craft: "閱讀",
+  compare: "閱讀",
+};
+
+export const CHINESE_DOMAIN_ORDER = ["語文知識", "閱讀"];
+
+export const CHINESE_ITEMS = {
+  115: [
+    ["1", "word"], ["2", "modern"], ["3", "chart"], ["4", "classic"], ["5", "punct"],
+    ["6", "glyph"], ["7", "sound"], ["8", "chart"], ["9", "poetry"], ["10", "classic"],
+    ["11", "craft"], ["12", "classical"], ["13", "classical"], ["14", "modern"], ["15", "modern"],
+    ["16", "classic"], ["17", "modern"], ["18", "classical"], ["19", "idiom"], ["20", "classical"],
+    ["21", "classical"], ["22", "classical"], ["23", "compare"], ["24", "verse"], ["25", "verse"],
+    ["26", "modern"], ["27", "modern"], ["28", "modern"], ["29", "compare"], ["30", "modern"],
+    ["31", "modern"], ["32", "craft"], ["33", "modern"], ["34", "modern"], ["35", "modern"],
+    ["36", "chart"], ["37", "modern"], ["38", "modern"], ["39", "grammar"], ["40", "classical"],
+    ["41", "classical"], ["42", "classical"],
+  ],
+  114: [
+    ["1", "chart"], ["2", "modern"], ["3", "classic"], ["4", "verse"], ["5", "classic"],
+    ["6", "chart"], ["7", "chart"], ["8", "poetry"], ["9", "modern"], ["10", "classical"],
+    ["11", "modern"], ["12", "punct"], ["13", "word"], ["14", "sound"], ["15", "modern"],
+    ["16", "glyph"], ["17", "poetry"], ["18", "poetry"], ["19", "idiom"], ["20", "classical"],
+    ["21", "chart"], ["22", "classical"], ["23", "classical"], ["24", "classical"], ["25", "modern"],
+    ["26", "craft"], ["27", "chart"], ["28", "modern"], ["29", "modern"], ["30", "craft"],
+    ["31", "craft"], ["32", "modern"], ["33", "modern"], ["34", "chart"], ["35", "modern"],
+    ["36", "modern"], ["37", "modern"], ["38", "classical"], ["39", "classical"], ["40", "classical"],
+    ["41", "classical"], ["42", "classical"],
+  ],
+  113: [
+    ["1", "chart"], ["2", "glyph"], ["3", "classic"], ["4", "chart"], ["5", "chart"],
+    ["6", "word"], ["7", "modern"], ["8", "sound"], ["9", "modern"], ["10", "classic"],
+    ["11", "classic"], ["12", "poetry"], ["13", "modern"], ["14", "poetry"], ["15", "modern"],
+    ["16", "idiom"], ["17", "punct"], ["18", "classical"], ["19", "classical"], ["20", "classic"],
+    ["21", "craft"], ["22", "classical"], ["23", "modern"], ["24", "classical"], ["25", "modern"],
+    ["26", "modern"], ["27", "modern"], ["28", "modern"], ["29", "chart"], ["30", "chart"],
+    ["31", "modern"], ["32", "chart"], ["33", "chart"], ["34", "modern"], ["35", "modern"],
+    ["36", "modern"], ["37", "modern"], ["38", "classical"], ["39", "compare"], ["40", "classical"],
+    ["41", "classical"], ["42", "classical"],
+  ],
+  112: [
+    ["1", "modern"], ["2", "grammar"], ["3", "punct"], ["4", "word"], ["5", "sound"],
+    ["6", "classic"], ["7", "modern"], ["8", "classic"], ["9", "classic"], ["10", "classical"],
+    ["11", "glyph"], ["12", "classical"], ["13", "classical"], ["14", "idiom"], ["15", "compare"],
+    ["16", "classical"], ["17", "chart"], ["18", "modern"], ["19", "modern"], ["20", "poetry"],
+    ["21", "chart"], ["22", "classical"], ["23", "classical"], ["24", "classical"], ["25", "verse"],
+    ["26", "craft"], ["27", "chart"], ["28", "chart"], ["29", "chart"], ["30", "modern"],
+    ["31", "craft"], ["32", "compare"], ["33", "compare"], ["34", "modern"], ["35", "modern"],
+    ["36", "modern"], ["37", "modern"], ["38", "chart"], ["39", "classical"], ["40", "classical"],
+    ["41", "classical"], ["42", "classical"],
+  ],
+  111: [
+    ["1", "chart"], ["2", "classic"], ["3", "modern"], ["4", "classic"], ["5", "modern"],
+    ["6", "word"], ["7", "punct"], ["8", "classical"], ["9", "modern"], ["10", "classical"],
+    ["11", "chart"], ["12", "sound"], ["13", "modern"], ["14", "word"], ["15", "idiom"],
+    ["16", "poetry"], ["17", "word"], ["18", "classical"], ["19", "glyph"], ["20", "poetry"],
+    ["21", "classic"], ["22", "classical"], ["23", "classical"], ["24", "craft"], ["25", "chart"],
+    ["26", "chart"], ["27", "chart"], ["28", "modern"], ["29", "modern"], ["30", "modern"],
+    ["31", "modern"], ["32", "modern"], ["33", "modern"], ["34", "modern"], ["35", "craft"],
+    ["36", "modern"], ["37", "modern"], ["38", "modern"], ["39", "compare"], ["40", "compare"],
+    ["41", "classical"], ["42", "classical"],
+  ],
+  110: [
+    ["1", "grammar"], ["2", "modern"], ["3", "chart"], ["4", "sound"], ["5", "modern"],
+    ["6", "verse"], ["7", "modern"], ["8", "classical"], ["9", "poetry"], ["10", "modern"],
+    ["11", "classic"], ["12", "modern"], ["13", "glyph"], ["14", "modern"], ["15", "idiom"],
+    ["16", "chart"], ["17", "classical"], ["18", "modern"], ["19", "modern"], ["20", "modern"],
+    ["21", "idiom"], ["22", "modern"], ["23", "glyph"], ["24", "modern"], ["25", "poetry"],
+    ["26", "modern"], ["27", "classical"], ["28", "classical"], ["29", "classical"], ["30", "classical"],
+    ["31", "classical"], ["32", "classical"], ["33", "modern"], ["34", "modern"], ["35", "modern"],
+    ["36", "modern"], ["37", "modern"], ["38", "chart"], ["39", "modern"], ["40", "modern"],
+    ["41", "craft"], ["42", "modern"], ["43", "modern"], ["44", "classical"], ["45", "craft"],
+    ["46", "classical"], ["47", "compare"], ["48", "chart"],
+  ],
+  109: [
+    ["1", "chart"], ["2", "modern"], ["3", "modern"], ["4", "modern"], ["5", "modern"],
+    ["6", "word"], ["7", "chart"], ["8", "modern"], ["9", "punct"], ["10", "word"],
+    ["11", "poetry"], ["12", "modern"], ["13", "modern"], ["14", "modern"], ["15", "modern"],
+    ["16", "classical"], ["17", "classic"], ["18", "classical"], ["19", "modern"], ["20", "sound"],
+    ["21", "classic"], ["22", "classical"], ["23", "classical"], ["24", "modern"], ["25", "classical"],
+    ["26", "idiom"], ["27", "poetry"], ["28", "modern"], ["29", "idiom"], ["30", "classical"],
+    ["31", "glyph"], ["32", "classical"], ["33", "classical"], ["34", "classical"], ["35", "modern"],
+    ["36", "chart"], ["37", "modern"], ["38", "craft"], ["39", "modern"], ["40", "modern"],
+    ["41", "modern"], ["42", "modern"], ["43", "modern"], ["44", "rhetoric"], ["45", "classical"],
+    ["46", "classical"], ["47", "classical"], ["48", "classical"],
+  ],
+  108: [
+    ["1", "grammar"], ["2", "modern"], ["3", "craft"], ["4", "modern"], ["5", "idiom"],
+    ["6", "modern"], ["7", "sound"], ["8", "classical"], ["9", "punct"], ["10", "idiom"],
+    ["11", "modern"], ["12", "modern"], ["13", "glyph"], ["14", "modern"], ["15", "compare"],
+    ["16", "grammar"], ["17", "classic"], ["18", "classic"], ["19", "classical"], ["20", "chart"],
+    ["21", "word"], ["22", "classical"], ["23", "classical"], ["24", "classic"], ["25", "idiom"],
+    ["26", "modern"], ["27", "classical"], ["28", "classical"], ["29", "classical"], ["30", "modern"],
+    ["31", "modern"], ["32", "classical"], ["33", "modern"], ["34", "classical"], ["35", "modern"],
+    ["36", "modern"], ["37", "modern"], ["38", "craft"], ["39", "compare"], ["40", "modern"],
+    ["41", "modern"], ["42", "chart"], ["43", "verse"], ["44", "verse"], ["45", "poetry"],
+    ["46", "poetry"], ["47", "classical"], ["48", "compare"],
+  ],
+  107: [
+    ["1", "punct"], ["2", "grammar"], ["3", "classic"], ["4", "chart"], ["5", "modern"],
+    ["6", "sound"], ["7", "modern"], ["8", "modern"], ["9", "modern"], ["10", "classical"],
+    ["11", "word"], ["12", "idiom"], ["13", "glyph"], ["14", "modern"], ["15", "grammar"],
+    ["16", "compare"], ["17", "word"], ["18", "grammar"], ["19", "modern"], ["20", "poetry"],
+    ["21", "modern"], ["22", "classical"], ["23", "modern"], ["24", "classical"], ["25", "word"],
+    ["26", "modern"], ["27", "glyph"], ["28", "craft"], ["29", "classical"], ["30", "classical"],
+    ["31", "compare"], ["32", "classical"], ["33", "classical"], ["34", "modern"], ["35", "modern"],
+    ["36", "chart"], ["37", "chart"], ["38", "modern"], ["39", "classic"], ["40", "modern"],
+    ["41", "modern"], ["42", "modern"], ["43", "craft"], ["44", "classical"], ["45", "classical"],
+    ["46", "craft"], ["47", "classical"], ["48", "classical"],
+  ],
+  106: [
+    ["1", "modern"], ["2", "word"], ["3", "word"], ["4", "modern"], ["5", "classical"],
+    ["6", "classical"], ["7", "modern"], ["8", "grammar"], ["9", "classic"], ["10", "chart"],
+    ["11", "modern"], ["12", "modern"], ["13", "classical"], ["14", "modern"], ["15", "poetry"],
+    ["16", "rhetoric"], ["17", "classical"], ["18", "classical"], ["19", "punct"], ["20", "glyph"],
+    ["21", "modern"], ["22", "chart"], ["23", "classical"], ["24", "classic"], ["25", "word"],
+    ["26", "classical"], ["27", "grammar"], ["28", "sound"], ["29", "grammar"], ["30", "grammar"],
+    ["31", "modern"], ["32", "classical"], ["33", "modern"], ["34", "idiom"], ["35", "modern"],
+    ["36", "modern"], ["37", "modern"], ["38", "modern"], ["39", "modern"], ["40", "craft"],
+    ["41", "modern"], ["42", "craft"], ["43", "modern"], ["44", "modern"], ["45", "grammar"],
+    ["46", "classical"], ["47", "compare"], ["48", "craft"],
+  ],
+};
+
+export function chineseItemsByUnit(unit) {
+  return collectItems(CHINESE_ITEMS, unit);
+}
+
+export function chineseExamFocus() {
+  return buildExamFocus(CHINESE_ITEMS, CHINESE_UNITS, CHINESE_DOMAIN);
+}

@@ -13,6 +13,7 @@ import { recordVisit } from "./visits.js";
 import { PAPERS, SUBJECTS, driveFile, paperByYear, paperFile, subjectById } from "./papers.js";
 import { PAPER_ITEMS, TOPIC_DOMAIN, TOPIC_DOMAIN_ORDER, TOPIC_UNITS, examFocus, itemCaption, itemsByUnit } from "./paper-topics.js";
 import { NATURE_DOMAIN, NATURE_DOMAIN_ORDER, NATURE_ITEMS, NATURE_UNITS, natureExamFocus, natureItemsByUnit } from "./nature-topics.js";
+import { CHINESE_DOMAIN, CHINESE_DOMAIN_ORDER, CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus, chineseItemsByUnit } from "./chinese-topics.js";
 
 const STORAGE_KEY = "school-math-v1";
 const PDF_PAGE_W = 734;
@@ -192,6 +193,17 @@ function topicCatalog(subject = state.paperSubject) {
       examFocus: natureExamFocus,
       itemsByUnit: natureItemsByUnit,
       defaultUnit: "cell",
+    };
+  }
+  if (subject === "chinese") {
+    return {
+      items: CHINESE_ITEMS,
+      units: CHINESE_UNITS,
+      domainOrder: CHINESE_DOMAIN_ORDER,
+      domainOf: CHINESE_DOMAIN,
+      examFocus: chineseExamFocus,
+      itemsByUnit: chineseItemsByUnit,
+      defaultUnit: "modern",
     };
   }
   return null;
@@ -625,6 +637,10 @@ function renderFocusMast() {
     renderNatureFocusMast();
     return;
   }
+  if (state.paperSubject === "chinese") {
+    renderChineseFocusMast();
+    return;
+  }
   const focus = examFocus();
   const yearCount = focus.years.length;
   mastEl.replaceChildren();
@@ -669,19 +685,38 @@ function renderFocusMast() {
 
 function renderNatureFocusMast() {
   const focus = natureExamFocus();
+  renderBandFocus(
+    focus,
+    NATURE_DOMAIN_ORDER,
+    `${focus.years[0]}–${focus.years.at(-1)} 年自然科`,
+    `依每題的主要觀念計次，一題一個單元，一共 ${focus.total} 個題號。106–110 年每卷 54 題，111–115 年每卷 50 題，所以「每年都有」通常是幾題，不是整卷的一半。探究與實驗只計真正在考實驗設計的題。這不是心測中心的官方分類。`,
+  );
+}
+
+function renderChineseFocusMast() {
+  const focus = chineseExamFocus();
+  renderBandFocus(
+    focus,
+    CHINESE_DOMAIN_ORDER,
+    `${focus.years[0]}–${focus.years.at(-1)} 年國文科`,
+    `依每題的主要觀念計次，一題一個單元，一共 ${focus.total} 個題號。106–110 年每卷 48 題，111–115 年每卷 42 題，所以「每年都有」通常是幾題，不是整卷的一半。寫作測驗是另一科，不計在這裡。這不是心測中心的官方分類。`,
+  );
+}
+
+function renderBandFocus(focus, domainOrder, kickerText, blurbText) {
   const yearCount = focus.years.length;
   mastEl.replaceChildren();
   const kicker = document.createElement("p");
   kicker.className = "kicker";
-  kicker.textContent = `${focus.years[0]}–${focus.years.at(-1)} 年自然科`;
+  kicker.textContent = kickerText;
   const heading = document.createElement("h1");
   heading.textContent = "十年考試重點";
   const rule = document.createElement("hr");
   rule.className = "rule";
   const blurb = document.createElement("p");
   blurb.className = "blurb";
-  blurb.textContent = `依每題的主要觀念計次，一題一個單元，一共 ${focus.total} 個題號。106–110 年每卷 54 題，111–115 年每卷 50 題，所以「每年都有」通常是幾題，不是整卷的一半。探究與實驗只計真正在考實驗設計的題。這不是心測中心的官方分類。`;
-  const domains = NATURE_DOMAIN_ORDER
+  blurb.textContent = blurbText;
+  const domains = domainOrder
     .filter((name) => focus.domains[name])
     .map((name) => `${name} ${focus.domains[name]} 題`)
     .join("、");
@@ -692,7 +727,10 @@ function renderNatureFocusMast() {
   const mix = document.createElement("p");
   mix.className = "source";
   mix.textContent = domains;
-  mastEl.append(kicker, heading, rule, blurb, lead, mix);
+  const pieces = [kicker, heading, rule, blurb];
+  if (leaders.length) pieces.push(lead);
+  pieces.push(mix);
+  mastEl.append(...pieces);
   appendFocusTable(mastEl, "十年都有", "這十年每年都至少出現一次。點單元名稱可以看題號。", focus.rows.filter((row) => row.yearCount === yearCount), { showNon: false });
   const nine = focus.rows.filter((row) => row.yearCount === yearCount - 1);
   if (nine.length) appendFocusTable(mastEl, "九年有考", "只缺一年。", nine, { showNon: false });
@@ -1791,9 +1829,19 @@ function runSelftest() {
     document.querySelector("#nav-paper-chinese").click();
     assert(document.querySelector("h1").textContent === "109年國文科", "chinese heading");
     assert(!document.querySelector(".rail [data-track]"), "papers rail has no practice switch");
-    assert(!document.querySelector("[data-view='focus']"), "chinese has no focus");
+    assert(document.querySelector("[data-view='focus']"), "chinese has focus");
+    document.querySelector("[data-view='focus']").click();
+    assert(document.querySelector("h1").textContent === "十年考試重點", "chinese focus heading");
+    assert(document.querySelector(".kicker").textContent.includes("國文科"), "chinese focus kicker");
+    assert(document.querySelector(".blurb").textContent.includes("450"), "chinese total");
+    assert(document.querySelector(".focus-table [data-unit='modern']").closest("tr").textContent.includes("150"), "modern count");
+    assert(document.getElementById("paper-panel").hidden, "chinese focus hides pdf");
+    document.querySelector(".focus-table [data-unit='classical']").click();
+    assert(document.querySelector("h1").textContent === "文言文閱讀", "chinese unit heading");
+    assert(document.querySelectorAll("[data-action='paper-item']").length === 98, "classical items");
+    document.querySelector("[data-view='year']").click();
     document.querySelector("#nav-paper-nature").click();
-    assert(document.querySelector("h1").textContent === "109年自然科", "nature heading");
+    assert(document.querySelector("h1").textContent === "115年自然科", "nature heading");
     assert(document.querySelector("[data-view='focus']"), "nature has focus");
     document.querySelector("[data-view='focus']").click();
     assert(document.querySelector("h1").textContent === "十年考試重點", "nature focus heading");
