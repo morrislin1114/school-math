@@ -14,6 +14,7 @@ import { PAPERS, SUBJECTS, driveFile, paperByYear, paperFile, subjectById } from
 import { PAPER_ITEMS, TOPIC_DOMAIN, TOPIC_DOMAIN_ORDER, TOPIC_UNITS, examFocus, itemCaption, itemsByUnit } from "./paper-topics.js";
 import { NATURE_DOMAIN, NATURE_DOMAIN_ORDER, NATURE_ITEMS, NATURE_UNITS, natureExamFocus, natureItemsByUnit } from "./nature-topics.js";
 import { CHINESE_DOMAIN, CHINESE_DOMAIN_ORDER, CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus, chineseItemsByUnit } from "./chinese-topics.js";
+import { SOCIAL_DOMAIN, SOCIAL_DOMAIN_ORDER, SOCIAL_ITEMS, SOCIAL_UNITS, socialExamFocus, socialItemsByUnit } from "./social-topics.js";
 
 const STORAGE_KEY = "school-math-v1";
 const PDF_PAGE_W = 734;
@@ -204,6 +205,17 @@ function topicCatalog(subject = state.paperSubject) {
       examFocus: chineseExamFocus,
       itemsByUnit: chineseItemsByUnit,
       defaultUnit: "modern",
+    };
+  }
+  if (subject === "social") {
+    return {
+      items: SOCIAL_ITEMS,
+      units: SOCIAL_UNITS,
+      domainOrder: SOCIAL_DOMAIN_ORDER,
+      domainOf: SOCIAL_DOMAIN,
+      examFocus: socialExamFocus,
+      itemsByUnit: socialItemsByUnit,
+      defaultUnit: "law",
     };
   }
   return null;
@@ -641,6 +653,10 @@ function renderFocusMast() {
     renderChineseFocusMast();
     return;
   }
+  if (state.paperSubject === "social") {
+    renderSocialFocusMast();
+    return;
+  }
   const focus = examFocus();
   const yearCount = focus.years.length;
   mastEl.replaceChildren();
@@ -700,6 +716,16 @@ function renderChineseFocusMast() {
     CHINESE_DOMAIN_ORDER,
     `${focus.years[0]}–${focus.years.at(-1)} 年國文科`,
     `依每題的主要觀念計次，一題一個單元，一共 ${focus.total} 個題號。106–110 年每卷 48 題，111–115 年每卷 42 題，所以「每年都有」通常是幾題，不是整卷的一半。寫作測驗是另一科，不計在這裡。這不是心測中心的官方分類。`,
+  );
+}
+
+function renderSocialFocusMast() {
+  const focus = socialExamFocus();
+  renderBandFocus(
+    focus,
+    SOCIAL_DOMAIN_ORDER,
+    `${focus.years[0]}–${focus.years.at(-1)} 年社會科`,
+    `依每題的主要觀念計次，一題一個單元，一共 ${focus.total} 個題號。106–110 年每卷 63 題，111–115 年每卷 54 題，所以「每年都有」通常是幾題，不是整卷的一半。跨科或圖表題依主要考點歸到一個單元。這不是心測中心的官方分類。`,
   );
 }
 
@@ -1854,6 +1880,19 @@ function runSelftest() {
     assert(document.querySelectorAll("[data-action='paper-item']").length === 46, "force items");
     assert(document.querySelector("[data-action='paper-item']").textContent.includes("115年"), "force year");
     assert(!document.getElementById("paper-panel").hidden, "nature unit shows pdf");
+    document.querySelector("#nav-paper-social").click();
+    assert(document.querySelector("h1").textContent === "115年社會科", "social heading");
+    assert(document.querySelector("[data-view='focus']"), "social has focus");
+    document.querySelector("[data-view='focus']").click();
+    assert(document.querySelector("h1").textContent === "十年考試重點", "social focus heading");
+    assert(document.querySelector(".kicker").textContent.includes("社會科"), "social focus kicker");
+    assert(document.querySelector(".blurb").textContent.includes("585"), "social total");
+    assert(document.querySelectorAll(".focus-table tr").length === 31, "social focus rows");
+    assert(document.querySelector(".focus-table [data-unit='law']").closest("tr").textContent.includes("48"), "law count");
+    assert(document.getElementById("paper-panel").hidden, "social focus hides pdf");
+    document.querySelector(".focus-table [data-unit='law']").click();
+    assert(document.querySelector("h1").textContent === "法律責任與權利救濟", "social unit heading");
+    assert(document.querySelectorAll("[data-action='paper-item']").length === 48, "law items");
     document.querySelector("[data-track='drill']").click();
     assert(state.track === "drill", "back from papers");
     assert(document.querySelector(".diff").textContent === "基礎", "drill after papers");
