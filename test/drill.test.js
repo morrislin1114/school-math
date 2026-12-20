@@ -6,6 +6,7 @@ import { PAPERS, SUBJECTS, paperFile } from "../js/papers.js";
 import { PAPER_ITEMS, TOPIC_UNITS, examFocus, itemsByUnit } from "../js/paper-topics.js";
 import { NATURE_ITEMS, NATURE_UNITS, natureExamFocus } from "../js/nature-topics.js";
 import { CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus } from "../js/chinese-topics.js";
+import { SOCIAL_ITEMS, SOCIAL_UNITS, socialExamFocus } from "../js/social-topics.js";
 
 function radicalOf(input) {
   const answer = {
@@ -215,6 +216,38 @@ test("chinese past papers label one unit and the every-year chapters", () => {
   assert.equal(focus.rows.find((row) => row.id === "rhetoric").count, 2);
   assert.equal(focus.domains["閱讀"], 349);
   assert.equal(focus.domains["語文知識"], 101);
+});
+
+test("social past papers label one unit and the every-year chapters", () => {
+  const choiceCount = { 115: 54, 114: 54, 113: 54, 112: 54, 111: 54, 110: 63, 109: 63, 108: 63, 107: 63, 106: 63 };
+  const capIds = new Set(CAP_TRACK.map((unit) => unit.id));
+  const mathIds = new Set([...capIds, ...Object.keys(TOPIC_UNITS)]);
+  for (const id of Object.keys(SOCIAL_UNITS)) assert.equal(mathIds.has(id), false, id);
+  for (const year of Object.keys(choiceCount)) {
+    const items = SOCIAL_ITEMS[year];
+    assert.equal(items.length, choiceCount[year], year);
+    assert.equal(new Set(items.map(([label]) => label)).size, items.length, year);
+    assert.equal(items.some(([label]) => label.startsWith("非選")), false, year);
+    for (const [, unit] of items) {
+      assert.ok(SOCIAL_UNITS[unit], `${year} ${unit}`);
+      assert.equal(capIds.has(unit), false, `${year} ${unit}`);
+    }
+  }
+  const focus = socialExamFocus();
+  assert.equal(focus.total, 585);
+  const every = focus.rows.filter((row) => row.yearCount === 10);
+  assert.equal(every.length, 16);
+  assert.equal(every[0].id, "law");
+  assert.equal(every[0].count, 48);
+  assert.equal(every.find((row) => row.id === "econ").count, 47);
+  assert.equal(every.find((row) => row.id === "gov").count, 38);
+  const family = focus.rows.find((row) => row.id === "family");
+  assert.equal(family.yearCount, 9);
+  assert.deepEqual(family.missing, [109]);
+  assert.equal(focus.domains["歷史"], 196);
+  assert.equal(focus.domains["地理"], 199);
+  assert.equal(focus.domains["公民"], 190);
+  assert.equal(focus.domains["歷史"] + focus.domains["地理"] + focus.domains["公民"], focus.total);
 });
 
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {
