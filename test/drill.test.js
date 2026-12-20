@@ -6,6 +6,7 @@ import { PAPERS, SUBJECTS, paperFile } from "../js/papers.js";
 import { PAPER_ITEMS, TOPIC_UNITS, examFocus, itemsByUnit } from "../js/paper-topics.js";
 import { NATURE_ITEMS, NATURE_UNITS, natureExamFocus } from "../js/nature-topics.js";
 import { CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus } from "../js/chinese-topics.js";
+import { ENGLISH_ITEMS, ENGLISH_UNITS, englishExamFocus } from "../js/english-topics.js";
 import { SOCIAL_ITEMS, SOCIAL_UNITS, socialExamFocus } from "../js/social-topics.js";
 
 function radicalOf(input) {
@@ -216,6 +217,51 @@ test("chinese past papers label one unit and the every-year chapters", () => {
   assert.equal(focus.rows.find((row) => row.id === "rhetoric").count, 2);
   assert.equal(focus.domains["閱讀"], 349);
   assert.equal(focus.domains["語文知識"], 101);
+});
+
+test("english reading past papers label one unit and the every-year chapters", () => {
+  const choiceCount = { 115: 43, 114: 43, 113: 43, 112: 43, 111: 43, 110: 41, 109: 41, 108: 41, 107: 41, 106: 41 };
+  const capIds = new Set(CAP_TRACK.map((unit) => unit.id));
+  const taken = new Set([
+    ...capIds,
+    ...Object.keys(TOPIC_UNITS),
+    ...Object.keys(NATURE_UNITS),
+    ...Object.keys(CHINESE_UNITS),
+    ...Object.keys(SOCIAL_UNITS),
+  ]);
+  for (const id of Object.keys(ENGLISH_UNITS)) assert.equal(taken.has(id), false, id);
+  for (const year of Object.keys(choiceCount)) {
+    const items = ENGLISH_ITEMS[year];
+    assert.equal(items.length, choiceCount[year], year);
+    assert.deepEqual(items.map(([label]) => label), Array.from({ length: items.length }, (_, index) => String(index + 1)), year);
+    assert.equal(new Set(items.map(([label]) => label)).size, items.length, year);
+    assert.equal(items.some(([label]) => label.startsWith("非選")), false, year);
+    for (const [, unit] of items) {
+      assert.ok(ENGLISH_UNITS[unit], `${year} ${unit}`);
+      assert.equal(capIds.has(unit), false, `${year} ${unit}`);
+      assert.equal(taken.has(unit), false, `${year} ${unit}`);
+    }
+  }
+  const focus = englishExamFocus();
+  assert.equal(focus.total, 420);
+  const every = focus.rows.filter((row) => row.yearCount === 10);
+  assert.equal(every.length, 4);
+  assert.equal(every[0].id, "eread");
+  assert.equal(every[0].count, 107);
+  assert.equal(every.find((row) => row.id === "evword").count, 76);
+  assert.equal(every.find((row) => row.id === "ecloze").count, 54);
+  assert.equal(every.find((row) => row.id === "etense").count, 29);
+  const chart = focus.rows.find((row) => row.id === "echart");
+  assert.equal(chart.yearCount, 9);
+  assert.deepEqual(chart.missing, [109]);
+  const practical = focus.rows.find((row) => row.id === "euse");
+  assert.equal(practical.yearCount, 9);
+  assert.deepEqual(practical.missing, [114]);
+  assert.equal(focus.domains["字彙"], 80);
+  assert.equal(focus.domains["文法"], 96);
+  assert.equal(focus.domains["克漏字"], 54);
+  assert.equal(focus.domains["篇章"], 190);
+  assert.equal(focus.domains["字彙"] + focus.domains["文法"] + focus.domains["克漏字"] + focus.domains["篇章"], focus.total);
 });
 
 test("social past papers label one unit and the every-year chapters", () => {

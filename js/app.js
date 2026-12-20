@@ -14,6 +14,7 @@ import { PAPERS, SUBJECTS, driveFile, paperByYear, paperFile, subjectById } from
 import { PAPER_ITEMS, TOPIC_DOMAIN, TOPIC_DOMAIN_ORDER, TOPIC_UNITS, examFocus, itemCaption, itemsByUnit } from "./paper-topics.js";
 import { NATURE_DOMAIN, NATURE_DOMAIN_ORDER, NATURE_ITEMS, NATURE_UNITS, natureExamFocus, natureItemsByUnit } from "./nature-topics.js";
 import { CHINESE_DOMAIN, CHINESE_DOMAIN_ORDER, CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus, chineseItemsByUnit } from "./chinese-topics.js";
+import { ENGLISH_DOMAIN, ENGLISH_DOMAIN_ORDER, ENGLISH_ITEMS, ENGLISH_UNITS, englishExamFocus, englishItemsByUnit } from "./english-topics.js";
 import { SOCIAL_DOMAIN, SOCIAL_DOMAIN_ORDER, SOCIAL_ITEMS, SOCIAL_UNITS, socialExamFocus, socialItemsByUnit } from "./social-topics.js";
 
 const STORAGE_KEY = "school-math-v1";
@@ -207,6 +208,17 @@ function topicCatalog(subject = state.paperSubject) {
       defaultUnit: "modern",
     };
   }
+  if (subject === "english") {
+    return {
+      items: ENGLISH_ITEMS,
+      units: ENGLISH_UNITS,
+      domainOrder: ENGLISH_DOMAIN_ORDER,
+      domainOf: ENGLISH_DOMAIN,
+      examFocus: englishExamFocus,
+      itemsByUnit: englishItemsByUnit,
+      defaultUnit: "eread",
+    };
+  }
   if (subject === "social") {
     return {
       items: SOCIAL_ITEMS,
@@ -233,11 +245,19 @@ function applyPaperRoute() {
   state.paperView = catalog && (view === "unit" || view === "focus") ? view : "year";
   state.paperUnit = catalog?.units[params.get("unit")] ? params.get("unit") : (catalog?.defaultUnit || "angle");
   state.paperFocus = params.get("focus") || "";
+  preferEnglishReadingInUnit();
   normalizePaperDoc();
+}
+
+function preferEnglishReadingInUnit() {
+  if (state.paperSubject === "english" && state.paperView === "unit" && state.paperDoc === "listen") {
+    state.paperDoc = "exam";
+  }
 }
 
 function normalizePaperDoc() {
   if (!topicCatalog()) state.paperView = "year";
+  preferEnglishReadingInUnit();
   if (!currentFileId()) state.paperDoc = "exam";
 }
 
@@ -518,8 +538,8 @@ function ensurePaperFocus() {
 }
 
 function syncPaperUrl() {
-  if (SELFTEST) return;
   const next = new URLSearchParams();
+  if (SELFTEST) next.set("selftest", "1");
   next.set("track", "papers");
   if (state.paperSubject !== "math") next.set("subject", state.paperSubject);
   const catalog = topicCatalog();
@@ -657,6 +677,10 @@ function renderFocusMast() {
     renderSocialFocusMast();
     return;
   }
+  if (state.paperSubject === "english") {
+    renderEnglishFocusMast();
+    return;
+  }
   const focus = examFocus();
   const yearCount = focus.years.length;
   mastEl.replaceChildren();
@@ -726,6 +750,16 @@ function renderSocialFocusMast() {
     SOCIAL_DOMAIN_ORDER,
     `${focus.years[0]}–${focus.years.at(-1)} 年社會科`,
     `依每題的主要觀念計次，一題一個單元，一共 ${focus.total} 個題號。106–110 年每卷 63 題，111–115 年每卷 54 題，所以「每年都有」通常是幾題，不是整卷的一半。跨科或圖表題依主要考點歸到一個單元。這不是心測中心的官方分類。`,
+  );
+}
+
+function renderEnglishFocusMast() {
+  const focus = englishExamFocus();
+  renderBandFocus(
+    focus,
+    ENGLISH_DOMAIN_ORDER,
+    `${focus.years[0]}–${focus.years.at(-1)} 年英文閱讀`,
+    `依每題的主要觀念計次，一題一個單元，一共 ${focus.total} 個題號。111–115 年每卷 43 題，106–110 年每卷 41 題，所以「每年都有」通常是幾題，不是整卷的一半。英文聽力是另一份題本，不計在這裡。這不是心測中心的官方分類。`,
   );
 }
 
@@ -865,7 +899,8 @@ function renderPaperMast() {
   docs.className = "paper-switch";
   appendPaperActions(docs);
   const pieces = [kicker, heading, rule, blurb, source, docs];
-  if (topicCatalog()) pieces.push(renderTopics(paper.year));
+  const listening = state.paperSubject === "english" && state.paperDoc === "listen";
+  if (topicCatalog() && !listening) pieces.push(renderTopics(paper.year));
   mastEl.append(...pieces);
 }
 
@@ -999,7 +1034,7 @@ function paperBlurb(paper) {
 function appendPaperActions(container) {
   if (state.paperSubject === "english") {
     container.append(docButton("閱讀", "exam"));
-    if (paperByYear(state.paperYear).listen) container.append(docButton("聽力", "listen"));
+    if (state.paperView !== "unit" && paperByYear(state.paperYear).listen) container.append(docButton("聽力", "listen"));
   } else {
     container.append(docButton("試題", "exam"));
   }
@@ -1295,6 +1330,7 @@ function selectPaperView(view) {
   if (view !== "year" && view !== "unit" && view !== "focus") return;
   if (view !== "year" && !topicCatalog()) return;
   state.paperView = view;
+  preferEnglishReadingInUnit();
   renderPapers();
 }
 
@@ -1306,6 +1342,7 @@ function selectPaperUnit(unit) {
   const rows = catalog.itemsByUnit(unit);
   state.paperYear = rows[0]?.year || state.paperYear;
   state.paperFocus = rows[0]?.label || "";
+  preferEnglishReadingInUnit();
   renderPapers();
 }
 
@@ -1314,6 +1351,7 @@ function selectPaperItem(year, label) {
   state.paperView = "unit";
   state.paperYear = year;
   state.paperFocus = label;
+  preferEnglishReadingInUnit();
   renderPapers();
   document.getElementById("paper-panel")?.scrollIntoView({ block: "start" });
 }
@@ -1844,12 +1882,35 @@ function runSelftest() {
     assert(document.getElementById("paper-panel").hidden, "focus hides pdf");
     document.querySelector("#nav-paper-english").click();
     assert(document.getElementById("nav-paper-english").classList.contains("is-active"), "english active");
-    assert(!document.querySelector(".topic-board"), "english has no unit board");
+    assert(document.querySelector("[data-view='focus']"), "english has focus");
+    document.querySelector("[data-view='focus']").click();
+    assert(document.querySelector("h1").textContent === "十年考試重點", "english focus heading");
+    assert(document.querySelector(".kicker").textContent.includes("英文閱讀"), "english focus kicker");
+    assert(document.querySelector(".blurb").textContent.includes("420"), "english total");
+    assert(document.querySelector(".blurb").textContent.includes("聽力"), "english listening note");
+    assert(document.querySelectorAll(".focus-table tr").length === 18, "english focus rows");
+    assert(document.getElementById("paper-panel").hidden, "english focus hides pdf");
+    document.querySelector(".focus-table [data-unit='eread']").click();
+    assert(document.querySelector("h1").textContent === "篇章閱讀", "english unit heading");
+    assert(![...document.querySelectorAll("a")].some((node) => node.textContent.includes("練這個單元")), "english unit has no math drill link");
+    assert(document.querySelectorAll("[data-action='paper-item']").length === 107, "eread items");
+    assert(!document.getElementById("paper-panel").hidden, "english unit shows pdf");
+    document.querySelector("[data-view='year']").click();
     document.querySelector("[data-doc='exam']").click();
     assert(document.querySelector("h1").textContent === "115年英文閱讀", "english heading");
     assert(document.querySelector(".paper-frame").title.includes("閱讀"), "reading frame");
+    assert(document.querySelector(".topic-board"), "english year shows units");
     document.querySelector("[data-doc='listen']").click();
+    assert(document.querySelector("h1").textContent === "115年英文聽力", "english listen heading");
     assert(document.querySelector(".paper-frame").title.includes("聽力"), "listen frame");
+    assert(!document.querySelector(".topic-board"), "listen hides reading units");
+    assert(location.search.includes("doc=listen"), "listen url");
+    document.querySelector("[data-view='unit']").click();
+    assert(!location.search.includes("doc=listen"), "english unit drops listen");
+    assert(location.search.includes("view=unit"), "english unit url");
+    assert(!document.querySelector("[data-doc='listen']"), "english unit hides listen");
+    assert(document.querySelector(".paper-frame").title.includes("閱讀"), "english unit reading pdf");
+    document.querySelector("[data-view='year']").click();
     document.querySelector("[data-year='109']").click();
     assert(!document.querySelector("[data-doc='listen']"), "109 no listen");
     document.querySelector("#nav-paper-chinese").click();
