@@ -245,11 +245,19 @@ function applyPaperRoute() {
   state.paperView = catalog && (view === "unit" || view === "focus") ? view : "year";
   state.paperUnit = catalog?.units[params.get("unit")] ? params.get("unit") : (catalog?.defaultUnit || "angle");
   state.paperFocus = params.get("focus") || "";
+  preferEnglishReadingInUnit();
   normalizePaperDoc();
+}
+
+function preferEnglishReadingInUnit() {
+  if (state.paperSubject === "english" && state.paperView === "unit" && state.paperDoc === "listen") {
+    state.paperDoc = "exam";
+  }
 }
 
 function normalizePaperDoc() {
   if (!topicCatalog()) state.paperView = "year";
+  preferEnglishReadingInUnit();
   if (!currentFileId()) state.paperDoc = "exam";
 }
 
@@ -530,8 +538,8 @@ function ensurePaperFocus() {
 }
 
 function syncPaperUrl() {
-  if (SELFTEST) return;
   const next = new URLSearchParams();
+  if (SELFTEST) next.set("selftest", "1");
   next.set("track", "papers");
   if (state.paperSubject !== "math") next.set("subject", state.paperSubject);
   const catalog = topicCatalog();
@@ -891,7 +899,8 @@ function renderPaperMast() {
   docs.className = "paper-switch";
   appendPaperActions(docs);
   const pieces = [kicker, heading, rule, blurb, source, docs];
-  if (topicCatalog()) pieces.push(renderTopics(paper.year));
+  const listening = state.paperSubject === "english" && state.paperDoc === "listen";
+  if (topicCatalog() && !listening) pieces.push(renderTopics(paper.year));
   mastEl.append(...pieces);
 }
 
@@ -1025,7 +1034,7 @@ function paperBlurb(paper) {
 function appendPaperActions(container) {
   if (state.paperSubject === "english") {
     container.append(docButton("閱讀", "exam"));
-    if (paperByYear(state.paperYear).listen) container.append(docButton("聽力", "listen"));
+    if (state.paperView !== "unit" && paperByYear(state.paperYear).listen) container.append(docButton("聽力", "listen"));
   } else {
     container.append(docButton("試題", "exam"));
   }
@@ -1321,6 +1330,7 @@ function selectPaperView(view) {
   if (view !== "year" && view !== "unit" && view !== "focus") return;
   if (view !== "year" && !topicCatalog()) return;
   state.paperView = view;
+  preferEnglishReadingInUnit();
   renderPapers();
 }
 
@@ -1332,6 +1342,7 @@ function selectPaperUnit(unit) {
   const rows = catalog.itemsByUnit(unit);
   state.paperYear = rows[0]?.year || state.paperYear;
   state.paperFocus = rows[0]?.label || "";
+  preferEnglishReadingInUnit();
   renderPapers();
 }
 
@@ -1340,6 +1351,7 @@ function selectPaperItem(year, label) {
   state.paperView = "unit";
   state.paperYear = year;
   state.paperFocus = label;
+  preferEnglishReadingInUnit();
   renderPapers();
   document.getElementById("paper-panel")?.scrollIntoView({ block: "start" });
 }
@@ -1889,7 +1901,16 @@ function runSelftest() {
     assert(document.querySelector(".paper-frame").title.includes("閱讀"), "reading frame");
     assert(document.querySelector(".topic-board"), "english year shows units");
     document.querySelector("[data-doc='listen']").click();
+    assert(document.querySelector("h1").textContent === "115年英文聽力", "english listen heading");
     assert(document.querySelector(".paper-frame").title.includes("聽力"), "listen frame");
+    assert(!document.querySelector(".topic-board"), "listen hides reading units");
+    assert(location.search.includes("doc=listen"), "listen url");
+    document.querySelector("[data-view='unit']").click();
+    assert(!location.search.includes("doc=listen"), "english unit drops listen");
+    assert(location.search.includes("view=unit"), "english unit url");
+    assert(!document.querySelector("[data-doc='listen']"), "english unit hides listen");
+    assert(document.querySelector(".paper-frame").title.includes("閱讀"), "english unit reading pdf");
+    document.querySelector("[data-view='year']").click();
     document.querySelector("[data-year='109']").click();
     assert(!document.querySelector("[data-doc='listen']"), "109 no listen");
     document.querySelector("#nav-paper-chinese").click();
