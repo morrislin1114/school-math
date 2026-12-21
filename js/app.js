@@ -1355,7 +1355,7 @@ function stepList(problem, className, textClass, mathClass) {
     if (step.t) {
       const text = document.createElement("p");
       text.className = textClass;
-      text.textContent = step.t;
+      typesetRich(text, step.t);
       steps.append(text);
     } else if (step.m) {
       const math = document.createElement("div");

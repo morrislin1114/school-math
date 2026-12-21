@@ -425,6 +425,34 @@ test("cap year filters keep drafts and revealed solutions apart", () => {
   assert.equal(store.open[year115], undefined);
 });
 
+function assertRichMath(source, where) {
+  const marks = source.match(/(?<!\\)\$/g) || [];
+  assert.equal(marks.length % 2, 0, `${where} unpaired $`);
+  assert.equal(source.includes("$$"), false, `${where} display dollars`);
+  for (const part of source.split(/(\$[^$]+\$)/g)) {
+    if (!part.startsWith("$") || !part.endsWith("$")) continue;
+    const math = part.slice(1, -1);
+    assert.equal(math.trim().length > 0, true, `${where} empty math`);
+    assert.equal((math.match(/\{/g) || []).length, (math.match(/\}/g) || []).length, `${where} ${math}`);
+  }
+}
+
+test("cap explanations keep inline math paired for katex", () => {
+  for (const item of CAP_BANK) {
+    const id = `${item.year}-${item.number}`;
+    assertRichMath(item.stem, `${id} stem`);
+    assertRichMath(item.passage || "", `${id} passage`);
+    for (const letter of ["A", "B", "C", "D"]) assertRichMath(item.options[letter], `${id} ${letter}`);
+    item.steps.forEach((step, index) => {
+      if (step.t) assertRichMath(step.t, `${id} step ${index}`);
+      if (step.m) {
+        assert.equal(step.m.includes("$"), false, `${id} step ${index} display`);
+        assert.equal((step.m.match(/\{/g) || []).length, (step.m.match(/\}/g) || []).length, `${id} step ${index}`);
+      }
+    });
+  }
+});
+
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {
   const prob = CAP_TRACK.find((unit) => unit.id === "prob");
   const angle = CAP_TRACK.find((unit) => unit.id === "angle");
