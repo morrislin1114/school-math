@@ -9,6 +9,8 @@ import {
   unitForDate,
   unitsFor,
 } from "./units.js";
+import { capPool, capRailUnits, capSeed, sampleCapSet, toProblem } from "./cap-bank.js";
+import { CAP_SOURCE_NOTE } from "./cap-format.js";
 import { recordVisit } from "./visits.js";
 import { PAPERS, SUBJECTS, driveFile, paperByYear, paperFile, subjectById } from "./papers.js";
 import { PAPER_ITEMS, TOPIC_DOMAIN, TOPIC_DOMAIN_ORDER, TOPIC_UNITS, examFocus, itemCaption, itemsByUnit } from "./paper-topics.js";
@@ -42,6 +44,7 @@ const state = {
   paperView: "year",
   paperUnit: "angle",
   paperFocus: "",
+  capYear: 0,
 };
 let store = loadStore();
 
@@ -81,6 +84,7 @@ function storageKey() {
 }
 
 function units() {
+  if (isCap()) return capRailUnits();
   return unitsFor(state.track);
 }
 
@@ -167,7 +171,8 @@ function draftKey() {
 }
 
 function variantKey() {
-  return `${state.date}|${state.unitId}`;
+  const year = isCap() && state.capYear ? `|${state.capYear}` : "";
+  return `${state.date}|${state.unitId}${year}`;
 }
 
 function currentUnit() {
@@ -280,6 +285,8 @@ function syncNavHeight() {
 
 function applyInitialRoute() {
   state.date = validDate(params.get("date")) || todayIso();
+  const year = Number(params.get("year"));
+  state.capYear = isCap() && year >= 106 && year <= 115 ? year : 0;
   const requested = units().find((unit) => unit.id === params.get("unit"));
   state.unitId = (requested || dayUnit()).id;
   const fromUrl = Number(params.get("variant"));
@@ -290,7 +297,10 @@ function applyInitialRoute() {
 function syncUrl() {
   if (SELFTEST) return;
   const next = new URLSearchParams();
-  if (isCap()) next.set("track", "cap");
+  if (isCap()) {
+    next.set("track", "cap");
+    if (state.capYear) next.set("year", String(state.capYear));
+  }
   next.set("date", state.date);
   if (state.unitId !== dayUnit().id) next.set("unit", state.unitId);
   if (state.variant) next.set("variant", String(state.variant));
@@ -301,8 +311,14 @@ function syncUrl() {
 function loadProblems() {
   const unit = currentUnit();
   try {
-    state.problems = buildSet(unit, seedFor(state.date, unit.id, state.variant), planFor(state.track));
-    state.error = "";
+    if (isCap()) {
+      const picked = sampleCapSet(state.unitId, capSeed(state.date, state.unitId, state.variant, state.capYear), state.capYear);
+      state.problems = picked.map(toProblem);
+      state.error = state.problems.length ? "" : "這個範圍沒有歷屆選擇題。";
+    } else {
+      state.problems = buildSet(unit, seedFor(state.date, unit.id, state.variant), planFor(state.track));
+      state.error = "";
+    }
   } catch (error) {
     state.problems = [];
     state.error = "這組題目組不出來，請換一組。";
@@ -421,9 +437,7 @@ function renderMast() {
 
   const mix = document.createElement("p");
   mix.className = "mix";
-  mix.textContent = isCap()
-    ? "基本 6 題、進階 4 題。基本題是單一觀念，進階題要多判斷一步。"
-    : "基礎 2 題、中等 6 題、進階 2 題。只練計算，沒有應用題。";
+  mix.textContent = isCap() ? capMixText() : "基礎 2 題、中等 6 題、進階 2 題。只練計算，沒有應用題。";
 
   const toolbar = document.createElement("div");
   toolbar.className = "toolbar no-print";
@@ -451,7 +465,7 @@ function renderMast() {
   const help = document.createElement("p");
   help.className = "help no-print";
   help.textContent = isCap()
-    ? "分數寫 a/b，根號寫 sqrt(3)，次方寫 ^，科學記號寫 3.2×10^5。沒有解寫「無解」。度數直接寫數字。體積若是 kπ，只寫 k。"
+    ? "點 A、B、C、D 後按核對。看詳解會展開這題的步驟。換一組會換另一批歷屆題。"
     : "分數寫 a/b，根號寫 sqrt(3)，次方寫 ^，科學記號寫 3.2×10^5。沒有解寫「無解」。";
 
   const scoreline = document.createElement("div");
@@ -465,21 +479,44 @@ function renderMast() {
   scoreline.append(score, streak);
 
   const pieces = [kicker, heading, rule, meta, blurb, mix];
-  if (isCap()) pieces.push(capSource());
+  if (isCap()) pieces.push(capYearSwitch(), capSource());
   pieces.push(toolbar, pdfStatus, help, scoreline);
   mastEl.append(...pieces);
+}
+
+function capMixText() {
+  const pool = capPool(state.unitId, state.capYear).length;
+  const total = state.problems.length;
+  if (!total) return "這個範圍沒有歷屆選擇題。";
+  if (pool <= 10) return `這個範圍共 ${pool} 題歷屆選擇題，全部列在下面。`;
+  const bands = { basic: 0, advanced: 0 };
+  for (const problem of state.problems) bands[bandOf(problem.difficulty)] += 1;
+  return `基本 ${bands.basic} 題、進階 ${bands.advanced} 題。同一天同一組不變，按換一組才換。`;
+}
+
+function capYearSwitch() {
+  const wrap = document.createElement("div");
+  wrap.className = "year-switch";
+  const years = [0, 115, 114, 113, 112, 111, 110, 109, 108, 107, 106];
+  for (const year of years) {
+    const node = document.createElement("button");
+    node.type = "button";
+    node.className = "track-btn";
+    node.dataset.action = "cap-year";
+    node.dataset.year = String(year);
+    node.textContent = year ? `${year}年` : "各年";
+    const active = state.capYear === year;
+    node.classList.toggle("is-active", active);
+    node.setAttribute("aria-pressed", active ? "true" : "false");
+    wrap.append(node);
+  }
+  return wrap;
 }
 
 function capSource() {
   const source = document.createElement("p");
   source.className = "source";
-  source.append("依 106–115 年會考主題現編，不是試題原文。歷屆試題：");
-  const sourceLink = document.createElement("a");
-  sourceLink.href = "https://cap.rcpet.edu.tw/examination.html";
-  sourceLink.target = "_blank";
-  sourceLink.rel = "noreferrer";
-  sourceLink.textContent = "心測中心";
-  source.append(sourceLink);
+  source.textContent = CAP_SOURCE_NOTE;
   return source;
 }
 
@@ -1149,35 +1186,44 @@ function renderProblems() {
     prompt.textContent = problem.prompt;
     top.append(num, diff, prompt);
 
-    const stem = document.createElement("div");
-    stem.className = "stem";
-    typeset(stem, problem.stem, true);
+    const choice = problem.answer?.kind === "choice";
+    const selected = choice ? (drafts[index] || "") : "";
+    if (choice && selected) card.dataset.choice = selected;
+    const body = document.createElement("div");
+    body.className = "card-body";
+    appendQuestionBody(body, problem, true);
 
     const row = document.createElement("div");
     row.className = "answer-row";
-    const label = document.createElement("label");
-    const sr = document.createElement("span");
-    sr.className = "sr";
-    sr.textContent = `第 ${index + 1} 題答案`;
-    const ans = document.createElement("span");
-    ans.className = "ans-label";
-    ans.setAttribute("aria-hidden", "true");
-    ans.textContent = "答";
-    const input = document.createElement("input");
-    input.type = "text";
-    input.autocomplete = "off";
-    input.spellcheck = false;
-    input.autocapitalize = "off";
-    input.placeholder = unit.hint;
-    input.setAttribute("aria-label", `第 ${index + 1} 題答案`);
-    input.value = drafts[index] || "";
-    label.append(sr, ans, input);
+    let input = null;
+    if (choice) {
+      row.append(choiceButtons(problem, selected));
+    } else {
+      const label = document.createElement("label");
+      const sr = document.createElement("span");
+      sr.className = "sr";
+      sr.textContent = `第 ${index + 1} 題答案`;
+      const ans = document.createElement("span");
+      ans.className = "ans-label";
+      ans.setAttribute("aria-hidden", "true");
+      ans.textContent = "答";
+      input = document.createElement("input");
+      input.type = "text";
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      input.autocapitalize = "off";
+      input.placeholder = unit.hint;
+      input.setAttribute("aria-label", `第 ${index + 1} 題答案`);
+      input.value = drafts[index] || "";
+      label.append(sr, ans, input);
+      row.append(label);
+    }
     const check = document.createElement("button");
     check.type = "button";
     check.className = "btn";
     check.dataset.action = "check";
     check.textContent = "核對";
-    row.append(label, check);
+    row.append(check);
 
     const write = document.createElement("div");
     write.className = "write-line";
@@ -1201,29 +1247,117 @@ function renderProblems() {
     solutionLabel.textContent = "解答";
     const answer = document.createElement("div");
     answer.className = "answer-tex";
-    typeset(answer, problem.answer.latex, true);
-    const steps = document.createElement("div");
-    steps.className = "steps";
-    for (const step of problem.steps) {
-      if (step.t) {
-        const text = document.createElement("p");
-        text.className = "step-text";
-        text.textContent = step.t;
-        steps.append(text);
-      } else if (step.m) {
-        const math = document.createElement("div");
-        math.className = "step-math";
-        typeset(math, step.m, true);
-        steps.append(math);
-      }
-    }
-    solution.append(solutionLabel, answer, steps);
-    card.append(top, stem, row, write, feedback, reveal, solution);
-    if (problem.lead) card.insertBefore(leadLine(problem), stem);
+    if (choice) typesetRich(answer, `(${problem.answer.letter}) ${problem.options[problem.answer.letter]}`);
+    else typeset(answer, problem.answer.latex, true);
+    solution.append(solutionLabel, answer, stepList(problem, "steps", "step-text", "step-math"));
+    const nodes = [top, body, row];
+    if (!choice) nodes.push(write);
+    nodes.push(feedback, reveal, solution);
+    card.append(...nodes);
+    if (problem.lead) card.insertBefore(leadLine(problem), body);
     problemsEl.append(card);
-    if (input.value.trim()) applyCheck(card, problem, input.value, false);
+    const drafted = choice ? selected : input.value.trim();
+    if (drafted) applyCheck(card, problem, drafted, false);
   });
   paintProgress();
+}
+
+function choiceButtons(problem, selected) {
+  const wrap = document.createElement("div");
+  wrap.className = "choice-row";
+  for (const letter of ["A", "B", "C", "D"]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "choice";
+    button.dataset.action = "choose";
+    button.dataset.choice = letter;
+    const pressed = selected === letter;
+    button.setAttribute("aria-pressed", pressed ? "true" : "false");
+    if (pressed) button.classList.add("is-selected");
+    const mark = document.createElement("span");
+    mark.className = "choice-letter";
+    mark.textContent = letter;
+    const text = document.createElement("span");
+    text.className = "choice-body";
+    typesetRich(text, problem.options[letter]);
+    button.append(mark, text);
+    wrap.append(button);
+  }
+  return wrap;
+}
+
+function appendQuestionBody(parent, problem, display) {
+  if (problem.answer?.kind !== "choice") {
+    const stem = document.createElement("div");
+    stem.className = "stem";
+    typeset(stem, problem.stem, display);
+    parent.append(stem);
+    return;
+  }
+  if (problem.passage) {
+    const passage = document.createElement("div");
+    passage.className = "passage";
+    typesetRich(passage, problem.passage);
+    parent.append(passage);
+  }
+  const stem = document.createElement("div");
+  stem.className = "stem";
+  typesetRich(stem, problem.stem);
+  const cite = document.createElement("span");
+  cite.className = "citation";
+  cite.textContent = problem.citation;
+  stem.append(cite);
+  parent.append(stem);
+  if (problem.figures?.length) parent.append(figureBlock(problem));
+}
+
+function figureBlock(problem) {
+  const wrap = document.createElement("div");
+  wrap.className = "figures";
+  for (const figure of problem.figures) {
+    const image = document.createElement("img");
+    image.className = "figure";
+    image.src = figure.src;
+    image.alt = figure.alt || "";
+    wrap.append(image);
+  }
+  return wrap;
+}
+
+function optionList(problem, reveal) {
+  const list = document.createElement("div");
+  list.className = "pdf-options";
+  for (const letter of ["A", "B", "C", "D"]) {
+    const row = document.createElement("p");
+    row.className = "pdf-option";
+    if (reveal && letter === problem.answer.letter) row.classList.add("is-key");
+    const label = document.createElement("span");
+    label.textContent = `(${letter}) `;
+    const text = document.createElement("span");
+    typesetRich(text, problem.options[letter]);
+    row.append(label, text);
+    list.append(row);
+  }
+  return list;
+}
+
+function stepList(problem, className, textClass, mathClass) {
+  const steps = document.createElement("div");
+  steps.className = className;
+  for (const step of problem.steps) {
+    if (step.t) {
+      const text = document.createElement("p");
+      text.className = textClass;
+      text.textContent = step.t;
+      steps.append(text);
+    } else if (step.m) {
+      const math = document.createElement("div");
+      math.className = mathClass;
+      typeset(math, step.m, true);
+      steps.append(math);
+    }
+  }
+  return steps;
 }
 
 function typeset(node, latex, display) {
@@ -1241,6 +1375,23 @@ function typeset(node, latex, display) {
     });
   } catch {
     node.textContent = latex;
+  }
+}
+
+function typesetRich(node, source) {
+  node.replaceChildren();
+  const text = String(source || "");
+  if (!text) return;
+  const parts = text.split(/(\$[^$]+\$)/g);
+  for (const part of parts) {
+    if (part.startsWith("$") && part.endsWith("$") && part.length > 2) {
+      const math = document.createElement("span");
+      math.className = "rich-math";
+      typeset(math, part.slice(1, -1), false);
+      node.append(math);
+    } else if (part) {
+      node.append(document.createTextNode(part));
+    }
   }
 }
 
@@ -1263,6 +1414,8 @@ function onClick(event) {
   else if (action === "today") goToday();
   else if (action === "reshuffle") shiftVariant(1);
   else if (action === "prev-set") shiftVariant(-1);
+  else if (action === "cap-year") selectCapYear(Number(trigger.dataset.year));
+  else if (action === "choose") chooseOption(trigger);
   else if (action === "check-all") checkAll();
   else if (action === "check") checkCard(trigger.closest(".card"));
   else if (action === "reveal") toggleReveal(trigger.closest(".card"));
@@ -1363,6 +1516,30 @@ function selectUnit(unitId) {
   renderAll();
 }
 
+function selectCapYear(year) {
+  if (!isCap()) return;
+  state.capYear = year >= 106 && year <= 115 ? year : 0;
+  state.variant = store.variant[variantKey()] || 0;
+  renderAll();
+}
+
+function chooseOption(trigger) {
+  const card = trigger.closest(".card");
+  if (!card) return;
+  const letter = trigger.dataset.choice;
+  card.dataset.choice = letter;
+  card.dataset.status = "";
+  card.querySelector(".feedback").textContent = "";
+  for (const button of card.querySelectorAll(".choice")) {
+    const selected = button.dataset.choice === letter;
+    button.classList.toggle("is-selected", selected);
+    button.classList.remove("is-wrong", "is-key");
+    button.setAttribute("aria-pressed", selected ? "true" : "false");
+  }
+  saveDrafts();
+  paintProgress();
+}
+
 function shiftDate(amount) {
   const next = addDays(state.date, amount);
   if (amount > 0 && next > todayIso()) return;
@@ -1384,18 +1561,44 @@ function shiftVariant(amount) {
   renderAll();
 }
 
+function cardAnswerValue(card) {
+  if (card.dataset.choice) return card.dataset.choice;
+  const input = card.querySelector("input");
+  return input ? input.value : "";
+}
+
 function checkCard(card) {
   if (!card) return null;
   const index = Number(card.dataset.index);
   const problem = state.problems[index];
-  const value = card.querySelector("input").value;
-  return applyCheck(card, problem, value, true);
+  return applyCheck(card, problem, cardAnswerValue(card), true);
+}
+
+function judgeAnswer(problem, value) {
+  if (problem.answer?.kind === "choice") {
+    if (!value) return { ok: false, feedback: "先選一個選項。" };
+    const ok = String(value).trim().toUpperCase() === problem.answer.letter;
+    return { ok, feedback: ok ? "" : "不是這個選項。" };
+  }
+  return checkAnswer(problem.answer, value);
 }
 
 function applyCheck(card, problem, value, persist) {
-  const result = checkAnswer(problem.answer, value);
+  const result = judgeAnswer(problem, value);
+  if (problem.answer?.kind === "choice" && !value) {
+    card.dataset.status = "";
+    card.querySelector(".feedback").textContent = result.feedback;
+    return result;
+  }
   card.dataset.status = result.ok ? "ok" : "bad";
   card.querySelector(".feedback").textContent = result.ok ? "答對了。" : result.feedback;
+  if (problem.answer?.kind === "choice") {
+    for (const button of card.querySelectorAll(".choice")) {
+      const letter = button.dataset.choice;
+      button.classList.toggle("is-key", result.ok && letter === problem.answer.letter);
+      button.classList.toggle("is-wrong", !result.ok && letter === value);
+    }
+  }
   if (persist) {
     saveDrafts();
     paintProgress();
@@ -1420,7 +1623,7 @@ function toggleReveal(card) {
 }
 
 function saveDrafts() {
-  const values = [...problemsEl.querySelectorAll(".card input")].map((input) => input.value);
+  const values = [...problemsEl.querySelectorAll(".card")].map((card) => cardAnswerValue(card));
   store.drafts[draftKey()] = values;
   saveStore();
 }
@@ -1436,16 +1639,23 @@ function paintProgress() {
   if (!score || !streak) return;
   const cards = [...problemsEl.querySelectorAll(".card")];
   const correct = cards.filter((card) => card.dataset.status === "ok").length;
+  const total = cards.length;
   const scheduled = dayUnit().id === state.unitId;
-  if (scheduled && cards.length === 10 && correct === 10) store.done[state.date] = true;
+  const daily = scheduled && !(isCap() && state.capYear);
+  if (daily && total > 0 && correct === total) store.done[state.date] = true;
   saveStore();
-  if (!cards.length) score.textContent = "";
-  else if (correct === 10 && scheduled) {
+  if (!total) score.textContent = "";
+  else if (correct === total && daily && total === 10) {
     score.textContent = state.date === todayIso()
-      ? "十題都對了。今天的單元完成。"
-      : "十題都對了。這一天的單元完成。";
-  } else if (correct === 10) score.textContent = "這組十題都對了。";
-  else score.textContent = `答對 ${correct}／10`;
+      ? (isCap() ? "十題都對了。今天的主題完成。" : "十題都對了。今天的單元完成。")
+      : (isCap() ? "十題都對了。這一天的主題完成。" : "十題都對了。這一天的單元完成。");
+  } else if (correct === total && daily) {
+    score.textContent = state.date === todayIso()
+      ? `${total} 題都對了。今天的主題完成。`
+      : `${total} 題都對了。這一天的主題完成。`;
+  } else if (correct === total && total === 10) score.textContent = "這組十題都對了。";
+  else if (correct === total) score.textContent = `這 ${total} 題都對了。`;
+  else score.textContent = `答對 ${correct}／${total}`;
   streak.textContent = streakText();
 }
 
@@ -1553,10 +1763,17 @@ function questionItem(problem, index) {
   const top = document.createElement("p");
   top.className = "pdf-q-top";
   top.textContent = itemLabel(problem, index);
+  main.append(top);
+  if (problem.answer?.kind === "choice") {
+    appendQuestionBody(main, problem, true);
+    main.append(optionList(problem, false));
+    item.append(main);
+    return item;
+  }
   const stem = document.createElement("div");
   stem.className = "stem";
   typeset(stem, problem.stem, true);
-  main.append(top, stem);
+  main.append(stem);
   if (problem.lead) main.insertBefore(leadLine(problem), stem);
   const write = document.createElement("div");
   write.className = "write-line";
@@ -1571,30 +1788,23 @@ function answerItem(problem, index) {
   const top = document.createElement("p");
   top.className = "pdf-q-top";
   top.textContent = itemLabel(problem, index);
-  const stem = document.createElement("div");
-  stem.className = "stem";
-  typeset(stem, problem.stem, false);
   const label = document.createElement("p");
   label.className = "pdf-answer-label";
   label.textContent = "答案";
   const answer = document.createElement("div");
   answer.className = "pdf-answer";
-  typeset(answer, problem.answer.latex, true);
-  const steps = document.createElement("div");
-  steps.className = "pdf-steps";
-  for (const step of problem.steps) {
-    if (step.t) {
-      const text = document.createElement("p");
-      text.className = "pdf-step-text";
-      text.textContent = step.t;
-      steps.append(text);
-    } else if (step.m) {
-      const math = document.createElement("div");
-      math.className = "pdf-step-math";
-      typeset(math, step.m, true);
-      steps.append(math);
-    }
+  const steps = stepList(problem, "pdf-steps", "pdf-step-text", "pdf-step-math");
+  if (problem.answer?.kind === "choice") {
+    const body = document.createElement("div");
+    appendQuestionBody(body, problem, false);
+    typesetRich(answer, `(${problem.answer.letter}) ${problem.options[problem.answer.letter]}`);
+    item.append(top, body, optionList(problem, true), label, answer, steps);
+    return item;
   }
+  const stem = document.createElement("div");
+  stem.className = "stem";
+  typeset(stem, problem.stem, false);
+  typeset(answer, problem.answer.latex, true);
   const nodes = [top];
   if (problem.lead) nodes.push(leadLine(problem));
   nodes.push(stem, label, answer, steps);
@@ -1632,7 +1842,13 @@ function buildQuestionSheet() {
   page.className = "pdf-page pdf-questions";
   page.append(pdfBanner("questions"));
   state.problems.forEach((problem, index) => page.append(questionItem(problem, index)));
-  page.append(pdfFooter("題目　共 10 題　解答從下一頁開始"));
+  if (isCap()) {
+    const note = document.createElement("p");
+    note.className = "pdf-source";
+    note.textContent = CAP_SOURCE_NOTE;
+    page.append(note);
+  }
+  page.append(pdfFooter(`題目　共 ${state.problems.length} 題　解答從下一頁開始`));
   return page;
 }
 
@@ -1714,6 +1930,17 @@ async function addPdfPage(pdf, page, isFirst) {
   );
 }
 
+function waitForImages(root) {
+  const images = [...root.querySelectorAll("img")];
+  return Promise.all(images.map((image) => {
+    if (image.complete) return Promise.resolve();
+    return new Promise((resolve) => {
+      image.addEventListener("load", resolve, { once: true });
+      image.addEventListener("error", resolve, { once: true });
+    });
+  }));
+}
+
 async function renderWorksheetPdf() {
   await document.fonts.ready;
   const root = document.createElement("div");
@@ -1725,6 +1952,7 @@ async function renderWorksheetPdf() {
     root.append(question);
     const answers = buildAnswerPages(root);
     for (const page of answers) root.append(page);
+    await waitForImages(root);
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
     await addPdfPage(pdf, question, true);
@@ -1847,10 +2075,27 @@ function runSelftest() {
     assert(document.getElementById("nav-cap").textContent === "會考", "nav cap");
     assert(document.getElementById("nav-cap").classList.contains("is-active"), "nav cap active");
     assert(document.querySelector(".kicker").textContent === "國中會考數學", "cap heading");
-    assert(problemsEl.querySelectorAll(".card").length === 10, "cap cards");
-    const capLabels = [...problemsEl.querySelectorAll(".diff")].map((node) => node.textContent).join(",");
-    assert(capLabels === "基本,基本,基本,基本,基本,基本,進階,進階,進階,進階", `cap ${capLabels}`);
+    const capCards = [...problemsEl.querySelectorAll(".card")];
+    assert(capCards.length >= 1 && capCards.length <= 10, "cap cards");
+    const capLabels = capCards.map((card) => card.querySelector(".diff").textContent);
+    assert(capLabels.every((label) => label === "基本" || label === "進階"), `cap ${capLabels.join(",")}`);
+    if (capCards.length === 10) {
+      const basic = capLabels.filter((label) => label === "基本").length;
+      const advanced = capLabels.filter((label) => label === "進階").length;
+      assert(basic === 6 && advanced === 4, `cap mix ${capLabels.join(",")}`);
+    }
     assert(document.querySelectorAll(".rail-domain").length === 4, "cap domains");
+    assert(document.querySelector(".source").textContent.includes("心測中心"), "cap source");
+    assert(document.querySelector(".source").textContent.includes("僅供個人學習練習使用"), "cap use");
+    const citation = document.querySelector(".citation").textContent;
+    assert(/^\(\d{3}年，第[一二三四五六七八九十]+題\)$/.test(citation), `citation ${citation}`);
+    assert(!citation.includes("一十"), "citation tens");
+    assert(document.querySelectorAll(".choice").length >= 4, "cap choices");
+    const capCard = capCards[0];
+    const capLetter = state.problems[0].answer.letter;
+    capCard.querySelector(`[data-choice='${capLetter}']`).click();
+    capCard.querySelector("[data-action='check']").click();
+    assert(capCard.dataset.status === "ok", "cap correct");
     document.querySelector("[data-track='drill']").click();
     assert(state.track === "drill", "back to drill");
     assert(document.getElementById("nav-drill").classList.contains("is-active"), "nav drill active");

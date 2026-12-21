@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { existsSync, statSync } from "node:fs";
 import test from "node:test";
 import { Frac, Radical, checkAnswer, simplifyRational, Poly } from "../js/engine.js";
 import { CAP_PLAN, CAP_TRACK, DRILL_PLAN, DRILL_UNITS, bandOf, buildSet, sample, unitForDate } from "../js/units.js";
 import { PAPERS, SUBJECTS, paperFile } from "../js/papers.js";
+import { chineseNumber, formatCitation } from "../js/cap-format.js";
+import { CAP_BANK, capPool, sampleCapSet } from "../js/cap-bank.js";
 import { PAPER_ITEMS, TOPIC_UNITS, examFocus, itemsByUnit } from "../js/paper-topics.js";
 import { NATURE_ITEMS, NATURE_UNITS, natureExamFocus } from "../js/nature-topics.js";
 import { CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus } from "../js/chinese-topics.js";
@@ -294,6 +297,86 @@ test("social past papers label one unit and the every-year chapters", () => {
   assert.equal(focus.domains["地理"], 199);
   assert.equal(focus.domains["公民"], 190);
   assert.equal(focus.domains["歷史"] + focus.domains["地理"] + focus.domains["公民"], focus.total);
+});
+
+test("cap citations use chinese numerals without 一十", () => {
+  const expected = {
+    1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六", 7: "七", 8: "八", 9: "九",
+    10: "十", 11: "十一", 12: "十二", 13: "十三", 14: "十四", 15: "十五",
+    16: "十六", 17: "十七", 18: "十八", 19: "十九", 20: "二十",
+    21: "二十一", 22: "二十二", 23: "二十三", 24: "二十四", 25: "二十五", 26: "二十六",
+  };
+  for (let number = 1; number <= 26; number += 1) {
+    const text = chineseNumber(number);
+    assert.equal(text, expected[number], String(number));
+    assert.equal(text.includes("一十"), false, text);
+  }
+  assert.equal(formatCitation(106, 1), "(106年，第一題)");
+  assert.equal(formatCitation(107, 10), "(107年，第十題)");
+  assert.equal(formatCitation(110, 11), "(110年，第十一題)");
+  assert.equal(formatCitation(110, 19), "(110年，第十九題)");
+  assert.equal(formatCitation(110, 20), "(110年，第二十題)");
+  assert.equal(formatCitation(112, 21), "(112年，第二十一題)");
+  assert.equal(formatCitation(112, 25), "(112年，第二十五題)");
+  assert.equal(formatCitation(110, 26), "(110年，第二十六題)");
+});
+
+const OFFICIAL_MATH_ANSWERS = {
+  106: "CAADCBCADCCADCBDDBDCBAABBD",
+  107: "DBBDACADCCCBCADCBDABADBDCA",
+  108: "AADCBCDAADCDDDCBDBDAACCBAB",
+  109: "CCCBAADBADBCBCDCDABACBDDBA",
+  110: "ABDCDCBCCDDBBCBBDADBACACAA",
+  111: "ADCBADDACCCBDCBAABBCBADDD",
+  112: "ACBCBAACBDDAABDCDBBCDCBDA",
+  113: "AACDBDDCCCACBCBBAABDDABDB",
+  114: "CBCBCAACAABDACBDDBCADBDDB",
+  115: "CDCBCBACBDABDBCAABDCDCBBD",
+};
+
+test("cap bank matches the 255 official choice items", () => {
+  assert.equal(CAP_BANK.length, 255);
+  const counts = {};
+  const seen = new Set();
+  for (const year of Object.keys(OFFICIAL_MATH_ANSWERS).map(Number)) {
+    const official = PAPER_ITEMS[year].filter(([label]) => /^\d+$/.test(label));
+    const rows = CAP_BANK.filter((item) => item.year === year).sort((left, right) => left.number - right.number);
+    counts[year] = rows.length;
+    assert.equal(rows.length, official.length, String(year));
+    assert.equal(rows.map((item) => item.answer).join(""), OFFICIAL_MATH_ANSWERS[year], String(year));
+    rows.forEach((item, index) => {
+      const [label, unit] = official[index];
+      const key = `${item.year}-${item.number}`;
+      assert.equal(seen.has(key), false, key);
+      seen.add(key);
+      assert.equal(item.number, Number(label), key);
+      assert.equal(item.unit, unit, key);
+      assert.ok(TOPIC_UNITS[item.unit], key);
+      assert.equal(item.stem.trim().length > 0, true, key);
+      assert.deepEqual(Object.keys(item.options).sort(), ["A", "B", "C", "D"]);
+      for (const letter of ["A", "B", "C", "D"]) assert.equal(item.options[letter].trim().length > 0, true, `${key} ${letter}`);
+      assert.match(item.answer, /^[ABCD]$/, key);
+      assert.equal(item.steps.length > 0, true, key);
+      const citation = formatCitation(item.year, item.number);
+      assert.match(citation, /^\(\d{3}年，第[一二三四五六七八九十]+題\)$/, citation);
+      assert.equal(citation.includes("一十"), false, citation);
+      for (const figure of item.figures) {
+        assert.equal(figure.src.startsWith(`assets/cap-figures/${item.year}/`), true, figure.src);
+        assert.equal(existsSync(figure.src), true, figure.src);
+        assert.equal(statSync(figure.src).size > 0, true, figure.src);
+      }
+    });
+  }
+  assert.deepEqual(counts, { 106: 26, 107: 26, 108: 26, 109: 26, 110: 26, 111: 25, 112: 25, 113: 25, 114: 25, 115: 25 });
+  const angle = capPool("angle");
+  assert.equal(angle.length > 0, true);
+  const day = sampleCapSet("linear", 20261112, 0);
+  assert.equal(day.length, 10);
+  assert.deepEqual(day.map((item) => item.difficulty), ["basic", "basic", "basic", "basic", "basic", "basic", "advanced", "advanced", "advanced", "advanced"]);
+  assert.deepEqual(sampleCapSet("linear", 20261112, 0).map((item) => `${item.year}-${item.number}`), day.map((item) => `${item.year}-${item.number}`));
+  const small = capPool("approx");
+  assert.equal(sampleCapSet("approx", 7).length, small.length);
+  assert.equal(small.length < 10, true);
 });
 
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {
