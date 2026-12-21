@@ -9,7 +9,7 @@ import {
   unitForDate,
   unitsFor,
 } from "./units.js";
-import { capPool, capRailUnits, capSeed, sampleCapSet, toProblem } from "./cap-bank.js";
+import { capDraftKey, capPool, capRailUnits, capSeed, capUnitForDate, sampleCapSet, toProblem } from "./cap-bank.js";
 import { CAP_SOURCE_NOTE } from "./cap-format.js";
 import { recordVisit } from "./visits.js";
 import { PAPERS, SUBJECTS, driveFile, paperByYear, paperFile, subjectById } from "./papers.js";
@@ -80,7 +80,7 @@ try {
 }
 
 function storageKey() {
-  return state.track === "cap" ? "school-math-cap-v1" : STORAGE_KEY;
+  return state.track === "cap" ? "school-math-cap-v2" : STORAGE_KEY;
 }
 
 function units() {
@@ -89,6 +89,7 @@ function units() {
 }
 
 function dayUnit(date = state.date) {
+  if (isCap()) return capUnitForDate(date);
   return unitForDate(date, state.track);
 }
 
@@ -167,12 +168,13 @@ function formatDate(iso) {
 }
 
 function draftKey() {
+  if (isCap()) return capDraftKey(state.date, state.unitId, state.variant, state.capYear);
   return `${state.date}|${state.unitId}|${state.variant}`;
 }
 
 function variantKey() {
-  const year = isCap() && state.capYear ? `|${state.capYear}` : "";
-  return `${state.date}|${state.unitId}${year}`;
+  if (isCap()) return `${state.date}|${state.unitId}|${state.capYear || 0}`;
+  return `${state.date}|${state.unitId}`;
 }
 
 function currentUnit() {
@@ -450,8 +452,11 @@ function renderMast() {
   );
   const actions = document.createElement("div");
   actions.className = "cluster";
-  if (state.variant > 0) actions.append(button("上一組", "prev-set", "ghost"));
-  actions.append(button("換一組", "reshuffle", "ghost"), button("全部核對", "check-all", "primary"));
+  const oneSet = isCap() && capPool(state.unitId, state.capYear).length <= 10;
+  if (state.variant > 0 && !oneSet) actions.append(button("上一組", "prev-set", "ghost"));
+  const reshuffle = button("換一組", "reshuffle", "ghost", oneSet);
+  if (oneSet) reshuffle.title = "這個範圍只有一組，題目不會再換";
+  actions.append(reshuffle, button("全部核對", "check-all", "primary"));
   const prints = document.createElement("div");
   prints.className = "cluster";
   prints.append(button("下載題目及答案", "download-pdf", "ghost"));
@@ -465,7 +470,9 @@ function renderMast() {
   const help = document.createElement("p");
   help.className = "help no-print";
   help.textContent = isCap()
-    ? "點 A、B、C、D 後按核對。看詳解會展開這題的步驟。換一組會換另一批歷屆題。"
+    ? (oneSet
+      ? "點 A、B、C、D 後按核對。看詳解會展開這題的步驟。這個範圍的歷屆題都列在下面。"
+      : "點 A、B、C、D 後按核對。看詳解會展開這題的步驟。換一組會換另一批歷屆題。")
     : "分數寫 a/b，根號寫 sqrt(3)，次方寫 ^，科學記號寫 3.2×10^5。沒有解寫「無解」。";
 
   const scoreline = document.createElement("div");
@@ -1557,6 +1564,7 @@ function goToday() {
 }
 
 function shiftVariant(amount) {
+  if (isCap() && amount > 0 && capPool(state.unitId, state.capYear).length <= 10) return;
   state.variant = Math.max(0, state.variant + amount);
   renderAll();
 }
@@ -1837,19 +1845,41 @@ function packPdfPages(heights, headerHeight, runHeight, footerHeight) {
   return pages;
 }
 
-function buildQuestionSheet() {
-  const page = document.createElement("div");
-  page.className = "pdf-page pdf-questions";
-  page.append(pdfBanner("questions"));
-  state.problems.forEach((problem, index) => page.append(questionItem(problem, index)));
+function buildQuestionPages(root) {
+  const gauge = document.createElement("div");
+  gauge.className = "pdf-page pdf-questions";
+  root.append(gauge);
+  const banner = pdfBanner("questions");
+  const running = document.createElement("p");
+  running.className = "pdf-run";
+  running.textContent = `${currentUnit().name}　題目　續`;
+  const footer = pdfFooter("題目");
+  const cards = state.problems.map((problem, index) => questionItem(problem, index));
+  let source = null;
   if (isCap()) {
-    const note = document.createElement("p");
-    note.className = "pdf-source";
-    note.textContent = CAP_SOURCE_NOTE;
-    page.append(note);
+    source = document.createElement("p");
+    source.className = "pdf-source";
+    source.textContent = CAP_SOURCE_NOTE;
   }
-  page.append(pdfFooter(`題目　共 ${state.problems.length} 題　解答從下一頁開始`));
-  return page;
+  const bannerHeight = blockHeight(banner, gauge);
+  const runHeight = blockHeight(running, gauge);
+  const footerHeight = blockHeight(footer, gauge) + (source ? blockHeight(source, gauge) : 0);
+  const heights = cards.map((card) => blockHeight(card, gauge));
+  gauge.remove();
+  const groups = packPdfPages(heights, bannerHeight, runHeight, footerHeight);
+  const total = state.problems.length;
+  return groups.map((indexes, pageIndex) => {
+    const page = document.createElement("div");
+    page.className = "pdf-page pdf-questions";
+    page.append(pageIndex === 0 ? banner : running.cloneNode(true));
+    for (const index of indexes) page.append(cards[index]);
+    const last = pageIndex === groups.length - 1;
+    if (last && source) page.append(source);
+    page.append(pdfFooter(last
+      ? `題目　共 ${total} 題　${pageIndex + 1}／${groups.length}　解答從下一頁開始`
+      : `題目　${pageIndex + 1}／${groups.length}`));
+    return page;
+  });
 }
 
 function buildAnswerPages(root) {
@@ -1932,13 +1962,35 @@ async function addPdfPage(pdf, page, isFirst) {
 
 function waitForImages(root) {
   const images = [...root.querySelectorAll("img")];
-  return Promise.all(images.map((image) => {
-    if (image.complete) return Promise.resolve();
-    return new Promise((resolve) => {
-      image.addEventListener("load", resolve, { once: true });
-      image.addEventListener("error", resolve, { once: true });
-    });
-  }));
+  return Promise.all(images.map((image) => new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    const timer = setTimeout(finish, 4000);
+    const ready = () => {
+      clearTimeout(timer);
+      if (typeof image.decode === "function" && image.naturalWidth > 0) {
+        image.decode().then(finish, finish);
+        return;
+      }
+      finish();
+    };
+    if (image.complete && image.naturalWidth > 0) {
+      ready();
+      return;
+    }
+    image.addEventListener("load", () => {
+      if (image.naturalWidth > 0) ready();
+      else finish();
+    }, { once: true });
+    image.addEventListener("error", () => {
+      clearTimeout(timer);
+      finish();
+    }, { once: true });
+  })));
 }
 
 async function renderWorksheetPdf() {
@@ -1948,14 +2000,18 @@ async function renderWorksheetPdf() {
   root.setAttribute("aria-hidden", "true");
   document.body.append(root);
   try {
-    const question = buildQuestionSheet();
-    root.append(question);
+    const questions = buildQuestionPages(root);
+    for (const page of questions) root.append(page);
     const answers = buildAnswerPages(root);
     for (const page of answers) root.append(page);
     await waitForImages(root);
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
-    await addPdfPage(pdf, question, true);
+    let first = true;
+    for (const page of questions) {
+      await addPdfPage(pdf, page, first);
+      first = false;
+    }
     for (const page of answers) await addPdfPage(pdf, page, false);
     return pdf.output("blob");
   } finally {

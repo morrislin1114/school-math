@@ -273,6 +273,7 @@ html:not([data-track="cap"]):not([data-track="papers"]) #nav-drill,
   border-left: 3px solid var(--rule);
   font-size: 1.02rem;
   line-height: 1.65;
+  white-space: pre-wrap;
 }
 
 .citation {
@@ -347,7 +348,13 @@ html:not([data-track="cap"]):not([data-track="papers"]) #nav-drill,
 }
 
 .pdf-questions .figure,
-.pdf-answers .figure { max-width: 240px; }
+.pdf-answers .figure {
+  max-width: 340px;
+  max-height: 260px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
 
 .pdf-questions .passage,
 .pdf-answers .passage {

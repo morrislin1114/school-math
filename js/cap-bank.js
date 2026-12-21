@@ -59,6 +59,20 @@ export function sampleCapSet(unitId, seed, year = 0, limit = 10) {
   return orderBand(picked).slice(0, limit);
 }
 
+export function capUnitForDate(dateStr) {
+  const units = capRailUnits();
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const utc = Date.UTC(year, month - 1, day);
+  const epoch = Date.UTC(2026, 0, 1);
+  const diff = Math.floor((utc - epoch) / 86400000);
+  const index = ((diff % units.length) + units.length) % units.length;
+  return units[index];
+}
+
+export function capDraftKey(date, unitId, variant, year = 0) {
+  return `${date}|${unitId}|${variant}|${Number(year) || 0}`;
+}
+
 export function capRailUnits() {
   const present = new Set(CAP_BANK.map((item) => item.unit));
   const generated = new Map(CAP_TRACK.map((unit) => [unit.id, unit]));

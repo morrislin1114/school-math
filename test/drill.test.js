@@ -5,7 +5,7 @@ import { Frac, Radical, checkAnswer, simplifyRational, Poly } from "../js/engine
 import { CAP_PLAN, CAP_TRACK, DRILL_PLAN, DRILL_UNITS, bandOf, buildSet, sample, unitForDate } from "../js/units.js";
 import { PAPERS, SUBJECTS, paperFile } from "../js/papers.js";
 import { chineseNumber, formatCitation } from "../js/cap-format.js";
-import { CAP_BANK, capPool, sampleCapSet } from "../js/cap-bank.js";
+import { CAP_BANK, capDraftKey, capPool, capRailUnits, capUnitForDate, sampleCapSet } from "../js/cap-bank.js";
 import { PAPER_ITEMS, TOPIC_UNITS, examFocus, itemsByUnit } from "../js/paper-topics.js";
 import { NATURE_ITEMS, NATURE_UNITS, natureExamFocus } from "../js/nature-topics.js";
 import { CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus } from "../js/chinese-topics.js";
@@ -377,6 +377,52 @@ test("cap bank matches the 255 official choice items", () => {
   const small = capPool("approx");
   assert.equal(sampleCapSet("approx", 7).length, small.length);
   assert.equal(small.length < 10, true);
+});
+
+test("every 2026 cap day uses a unit that has real items", () => {
+  const rail = capRailUnits();
+  assert.equal(rail.some((unit) => unit.id === "rational"), false);
+  assert.equal(rail.length >= 30, true);
+  let days = 0;
+  for (let month = 1; month <= 12; month += 1) {
+    const last = new Date(2026, month, 0).getDate();
+    for (let day = 1; day <= last; day += 1) {
+      const iso = `2026-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const unit = capUnitForDate(iso);
+      assert.equal(rail.some((item) => item.id === unit.id), true, iso);
+      assert.equal(capPool(unit.id).length > 0, true, `${iso} ${unit.id}`);
+      days += 1;
+    }
+  }
+  assert.equal(days, 365);
+  const january15 = capUnitForDate("2026-01-15");
+  assert.notEqual(january15.id, "rational");
+  assert.equal(capPool(january15.id).length > 0, true);
+});
+
+test("cap year filters keep drafts and revealed solutions apart", () => {
+  const date = "2026-03-01";
+  const unitId = "similar";
+  const allYears = capDraftKey(date, unitId, 0, 0);
+  const year114 = capDraftKey(date, unitId, 0, 114);
+  const year115 = capDraftKey(date, unitId, 0, 115);
+  assert.notEqual(allYears, year114);
+  assert.notEqual(year114, year115);
+  const store = { drafts: {}, open: {}, status: {} };
+  store.drafts[allYears] = ["A", "B"];
+  store.open[allYears] = [true, false];
+  store.status[allYears] = ["ok", ""];
+  store.drafts[year114] = ["C"];
+  store.open[year114] = [false];
+  store.status[year114] = ["bad"];
+  assert.deepEqual(store.drafts[allYears], ["A", "B"]);
+  assert.deepEqual(store.open[allYears], [true, false]);
+  assert.deepEqual(store.status[allYears], ["ok", ""]);
+  assert.deepEqual(store.drafts[year114], ["C"]);
+  assert.deepEqual(store.open[year114], [false]);
+  assert.deepEqual(store.status[year114], ["bad"]);
+  assert.equal(store.drafts[year115], undefined);
+  assert.equal(store.open[year115], undefined);
 });
 
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {

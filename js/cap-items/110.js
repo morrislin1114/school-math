@@ -15,7 +15,7 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-figures/110/fig-q01-1.png",
-        "alt": "坐標平面裁切圖：看得到 x 軸、y 軸、原點 O 與點 B，A 只剩上緣的點，C 與 D 的點被裁掉"
+        "alt": "坐標平面：原點 O，A 在第二象限，B 在第三象限，C 在負 y 軸上，D 在第四象限。"
       }
     ],
     "steps": [
@@ -187,7 +187,7 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-figures/110/fig-q07-1.png",
-        "alt": "纜車海拔折線圖裁切：縱軸數字被切掉百位數，橫軸標題也裁壞，無法讀出高度"
+        "alt": "纜車海拔折線圖：縱軸 0 到 350 公尺，橫軸行駛時間 0 到 8 分鐘。起點約 50 公尺，第 2 分鐘約 200 公尺，第 4 分鐘略降，終點 350 公尺。"
       }
     ],
     "steps": [

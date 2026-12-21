@@ -351,7 +351,7 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-figures/109/fig-q11-1.png",
-        "alt": "裁切後只剩坐標原點 O、正 x 軸上的點 D，以及 C 的下緣；A、B 與 y 軸上半部不在圖內。"
+        "alt": "坐標平面：A 在第一象限靠近 y 軸且較高，C 在 A 的右下方，D 在正 x 軸上，B 在 C 右側、仍在 x 軸上方。"
       }
     ],
     "steps": [
@@ -382,7 +382,7 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-figures/109/fig-q12-1.png",
-        "alt": "裁切後只見水平直線 L 與線上的點 B，A 點不在圖內。"
+        "alt": "水平直線 L，點 B 在直線上，點 A 在直線上方。"
       }
     ],
     "steps": [
