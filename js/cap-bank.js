@@ -70,7 +70,7 @@ export function capUnitForDate(dateStr) {
 }
 
 export function capDraftKey(date, unitId, variant, year = 0) {
-  return `${date}|${unitId}|${variant}|${Number(year) || 0}`;
+  return `math|${date}|${unitId}|${variant}|${Number(year) || 0}`;
 }
 
 export function capRailUnits() {

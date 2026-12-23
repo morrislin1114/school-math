@@ -7,7 +7,7 @@
   <title>國中數學・每日十題</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="css/app.css?v=20261221c">
+  <link rel="stylesheet" href="css/app.css?v=20261223a">
   <script>
     const params = new URLSearchParams(location.search);
     const track = params.get("track");
@@ -16,6 +16,9 @@
       const allowed = ["math", "chinese", "english", "social", "nature", "writing"];
       const subject = params.get("subject");
       document.documentElement.dataset.subject = allowed.includes(subject) ? subject : "math";
+    }
+    if (track === "cap") {
+      document.documentElement.dataset.subject = params.get("subject") === "nature" ? "nature" : "math";
     }
   </script>
 </head>
@@ -42,6 +45,6 @@
   <p id="selftest" class="selftest" hidden></p>
   <noscript><p class="noscript">這個練習需要開啟 JavaScript。</p></noscript>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script type="module" src="js/app.js?v=20261221c"></script>
+  <script type="module" src="js/app.js?v=20261223a"></script>
 </body>
 </html>
