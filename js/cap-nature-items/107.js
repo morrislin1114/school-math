@@ -14,7 +14,11 @@ export const ITEMS = [
     "answer": "A",
     "figures": [
       {
-        "src": "assets/cap-nature-figures/107/fig-q01-band.png",
+        "src": "assets/cap-nature-figures/107/fig-q01-1.png",
+        "alt": "107年第1題附圖"
+      },
+      {
+        "src": "assets/cap-nature-figures/107/fig-q01-2.png",
         "alt": "107年第1題附圖"
       }
     ],
@@ -48,7 +52,7 @@ export const ITEMS = [
     "answer": "A",
     "figures": [
       {
-        "src": "assets/cap-nature-figures/107/fig-q02-band.png",
+        "src": "assets/cap-nature-figures/107/fig-q02-1.png",
         "alt": "107年第2題附圖"
       }
     ],
@@ -71,7 +75,7 @@ export const ITEMS = [
     "year": 107,
     "number": 3,
     "unit": "plate",
-    "stem": "某次地震發生後，測站甲、乙、丙、丁測得的震度如表(一)所示。已知測站與震央距離的大小關係為丁＞丙＞乙＞甲，若將此次地震的震央位置以 表示，甲、乙、丙、丁代表其測站位置，下列有關此次地震的震度分布及測站的位置圖，何者最合理？",
+    "stem": "某次地震發生後，測站甲、乙、丙、丁測得的震度如表(一)所示。已知測站與震央距離的大小關係為丁＞丙＞乙＞甲，若將此次地震的震央位置以☆表示，甲、乙、丙、丁代表其測站位置，下列有關此次地震的震度分布及測站的位置圖，何者最合理？",
     "passage": "",
     "options": {
       "A": "見附圖（A）",
@@ -138,7 +142,7 @@ export const ITEMS = [
     "year": 107,
     "number": 5,
     "unit": "matter",
-    "stem": "「在常溫常壓下，①番茄紅素為紅色固體，是番茄、木瓜等蔬果中富含的色素，②為天然的抗氧化劑」，上述畫底線所提到番茄紅素的性質，屬於下列何者？",
+    "stem": "「在常溫常壓下，①番茄紅素為紅色固體，是番茄、木瓜等蔬果中富含的色素，②為天然的抗氧化劑……」，上述畫底線所提到番茄紅素的性質，屬於下列何者？",
     "passage": "",
     "options": {
       "A": "均為物理性質",
@@ -147,12 +151,7 @@ export const ITEMS = [
       "D": "①為化學性質、②為物理性質"
     },
     "answer": "C",
-    "figures": [
-      {
-        "src": "assets/cap-nature-figures/107/fig-q05-band.png",
-        "alt": "107年第5題附圖"
-      }
-    ],
+    "figures": [],
     "steps": [
       {
         "t": "物理性質是不必發生化學變化就能觀察到的性質，例如顏色、狀態。化學性質則要在化學變化中才表現出來。"
@@ -206,11 +205,11 @@ export const ITEMS = [
     "year": 107,
     "number": 7,
     "unit": "force",
-    "stem": "阿泉分別進行下列四種不同的運動，在哪一種運動過程中，阿泉由圖中狀態→狀態，他身體的重力位能變化最大？",
+    "stem": "阿泉分別進行下列四種不同的運動，在哪一種運動過程中，阿泉由圖中狀態Ⅰ→狀態Ⅱ，他身體的重力位能變化最大？",
     "passage": "",
     "options": {
       "A": "舉重",
-      "B": "射箭I",
+      "B": "射箭",
       "C": "百米賽跑",
       "D": "高臺跳水"
     },
@@ -218,30 +217,6 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/107/fig-q07-1.png",
-        "alt": "107年第7題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-q07-2.png",
-        "alt": "107年第7題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-q07-3.png",
-        "alt": "107年第7題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-q07-4.png",
-        "alt": "107年第7題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-q07-5.png",
-        "alt": "107年第7題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-q07-6.png",
-        "alt": "107年第7題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-q07-7.png",
         "alt": "107年第7題附圖"
       }
     ],
@@ -277,18 +252,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/107/fig-q08-1.png",
         "alt": "107年第8題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-q08-2.png",
-        "alt": "107年第8題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-q08-3.png",
-        "alt": "107年第8題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-q08-4.png",
-        "alt": "107年第8題附圖"
       }
     ],
     "steps": [
@@ -310,12 +273,12 @@ export const ITEMS = [
     "year": 107,
     "number": 9,
     "unit": "astro",
-    "stem": "有一座四面環海的島嶼，其陸地面積隨時間變化 0.5的關係簡圖如圖(四)所示。根據圖中資料推測， 0.4下列何者可能是造成該島嶼一天中陸地面積會有 0.3變化的最主要原因？ 0.2",
+    "stem": "有一座四面環海的島嶼，其陸地面積隨時間變化的關係簡圖如圖(四)所示。根據圖中資料推測，下列何者可能是造成該島嶼一天中陸地面積會有變化的最主要原因？",
     "passage": "",
     "options": {
-      "A": "全球暖化造成海平面的起伏 km20.1",
-      "B": "海水漲退潮使水位高度改變 01 2 3 4 5",
-      "C": "海水因日照而熱脹冷縮導致 ()",
+      "A": "全球暖化造成海平面的起伏",
+      "B": "海水漲退潮使水位高度改變",
+      "C": "海水因日照而熱脹冷縮導致",
       "D": "海陸風轉換使海水流向改變"
     },
     "answer": "B",
@@ -387,10 +350,6 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/107/fig-q11-1.png",
-        "alt": "107年第11題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-q11-2.png",
         "alt": "107年第11題附圖"
       }
     ],
@@ -489,10 +448,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/107/fig-q14-1.png",
         "alt": "107年第14題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-q14-2.png",
-        "alt": "107年第14題附圖"
       }
     ],
     "steps": [
@@ -589,6 +544,10 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/107/fig-q17-1.png",
+        "alt": "107年第17題附圖"
+      },
+      {
+        "src": "assets/cap-nature-figures/107/fig-q17-2.png",
         "alt": "107年第17題附圖"
       }
     ],
@@ -782,7 +741,7 @@ export const ITEMS = [
     "year": 107,
     "number": 23,
     "unit": "solution",
-    "stem": "實驗課時，阿文一組四人取分別充滿 1 大氣壓甲、乙、丙氣體的三支試管，倒插入盛有 100 mL 水的相同燒杯中，拔開橡皮塞，經一段時間後觀察試管的情況，如圖(十五)所示。若不考慮水的蒸發，則表(二)內四人對於甲、乙、丙三種氣體在水中溶解度的比較，與收集氣體方法的判斷，何者正確？ 100 mL 表(二)",
+    "stem": "實驗課時，阿文一組四人取分別充滿 1 大氣壓甲、乙、丙氣體的三支試管，倒插入盛有 100 mL 水的相同燒杯中，拔開橡皮塞，經一段時間後觀察試管的情況，如圖(十五)所示。若不考慮水的蒸發，則表(二)內四人對於甲、乙、丙三種氣體在水中溶解度的比較，與收集氣體方法的判斷，何者正確？",
     "passage": "",
     "options": {
       "A": "阿文",
@@ -798,10 +757,6 @@ export const ITEMS = [
       },
       {
         "src": "assets/cap-nature-figures/107/fig-q23-2.png",
-        "alt": "107年第23題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-q23-3.png",
         "alt": "107年第23題附圖"
       }
     ],
@@ -866,6 +821,10 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/107/fig-q25-1.png",
         "alt": "107年第25題附圖"
+      },
+      {
+        "src": "assets/cap-nature-figures/107/fig-q25-2.png",
+        "alt": "107年第25題附圖"
       }
     ],
     "steps": [
@@ -921,7 +880,7 @@ export const ITEMS = [
     "year": 107,
     "number": 27,
     "unit": "history",
-    "stem": "大瀚在整理野外記錄的地質資料，圖(十九)是根據資料用鉛筆初步繪製但尚未完成的地層剖面示意圖。此外，資料上還記載著該地層同時存在斷層與岩脈，且由斷層與岩脈的關係可知剖面中的岩脈是在斷層活動之後才形成。若岩脈以灰色表示，斷層以粗黑實線表示，則完成後的示意圖最接近下列何者？ 圖(十九)",
+    "stem": "大瀚在整理野外記錄的地質資料，圖(十九)是根據資料用鉛筆初步繪製但尚未完成的地層剖面示意圖。此外，資料上還記載著該地層同時存在斷層與岩脈，且由斷層與岩脈的關係可知剖面中的岩脈是在斷層活動之後才形成。若岩脈以灰色表示，斷層以粗黑實線表示，則完成後的示意圖最接近下列何者？",
     "passage": "",
     "options": {
       "A": "見附圖（A）",
@@ -993,7 +952,7 @@ export const ITEMS = [
     "year": 107,
     "number": 29,
     "unit": "pressure",
-    "stem": "有一個裝水的玻璃魚缸，內部的水保持靜止，魚缸內有一點 X，其位置如圖(二十一)所示。若 X 點所受來自上、下、左、右四個方向的液體壓力分別為 P 上P 下P 左P 右 ，則其關係應為下列何者？",
+    "stem": "有一個裝水的玻璃魚缸，內部的水保持靜止，魚缸內有一點 X，其位置如圖(二十一)所示。若 X 點所受來自上、下、左、右四個方向的液體壓力分別為 P 上、P 下、P 左、P 右 ，則其關係應為下列何者？",
     "passage": "",
     "options": {
       "A": "P 上 ＝P 下 ＝P 左 ＝P 右",
@@ -1053,7 +1012,7 @@ export const ITEMS = [
     "year": 107,
     "number": 31,
     "unit": "acid",
-    "stem": "圖(二十二)為小玟進行水溶液混合實驗的步驟示意圖：以 pH 計測量甲、乙二 把乙杯溶液都 混合後 溶液溫度回到 25℃杯溫度都為 25℃ 溶液 倒入甲杯中 立刻測量 後，以 pH 計測量混的 pH 值 溶液溫度 合後溶液的 pH 值她在步驟三和步驟四所測得數據，依序應為下列何者才合理？",
+    "stem": "圖(二十二)為小玟進行水溶液混合實驗的步驟示意圖：她在步驟三和步驟四所測得數據，依序應為下列何者才合理？",
     "passage": "",
     "options": {
       "A": "小於 25℃；大於 10.6 或小於 0.8",
@@ -1065,10 +1024,6 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/107/fig-q31-1.png",
-        "alt": "107年第31題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-q31-2.png",
         "alt": "107年第31題附圖"
       }
     ],
@@ -1271,7 +1226,7 @@ export const ITEMS = [
     "answer": "A",
     "figures": [
       {
-        "src": "assets/cap-nature-figures/107/fig-q36-2.png",
+        "src": "assets/cap-nature-figures/107/fig-q37-1.png",
         "alt": "107年第37題附圖"
       }
     ],
@@ -1294,7 +1249,7 @@ export const ITEMS = [
     "year": 107,
     "number": 38,
     "unit": "force",
-    "stem": "甲、乙兩個質量同為 1 kg 的木塊靜置於水平桌面上，兩木塊分別受水平外力作直線運動，其速度(v)與時間(t)的關係如圖(二十八)所示。若 t＝25 s 時，甲、乙兩木塊所受的合力分別為 F甲、F乙，則 F甲：F乙 應為下列何者？",
+    "stem": "甲、乙兩個質量同為 1 kg 的木塊靜置於水平桌面上，兩木塊分別受水平外力作直線運動，其速度(v)與時間(t)的關係如圖(二十八)所示。若 t＝25 s 時，甲、乙兩木塊所受的合力分別為 F甲、F乙，則 F甲：F乙應為下列何者？",
     "passage": "",
     "options": {
       "A": "1：1",
@@ -1427,7 +1382,7 @@ export const ITEMS = [
     "year": 107,
     "number": 42,
     "unit": "reaction",
-    "stem": "圖(三十二)為小樺與媽媽某一天在牛排館用餐的對話：......圖中小樺的敘述「」最可能是下列何者？",
+    "stem": "圖(三十二)為小樺與媽媽某一天在牛排館用餐的對話：圖中小樺的敘述「……」最可能是下列何者？",
     "passage": "",
     "options": {
       "A": "酸鹼中和實驗中會加入『酚酞』",
@@ -1495,18 +1450,22 @@ export const ITEMS = [
     "year": 107,
     "number": 44,
     "unit": "weather",
-    "stem": "東太平洋赤道附近的祕魯漁民，因應表層海水溫度的變化，發展出不同時間區段的不同生活型態，如圖(三十四)與圖(三十五)所示。圖(三十四) 圖(三十五)根據漫畫中的內容判斷，下列關於二者海水溫度變化的敘述，何者正確？",
+    "stem": "東太平洋赤道附近的祕魯漁民，因應表層海水溫度的變化，發展出不同時間區段的不同生活型態，如圖(三十四)與圖(三十五)所示。根據漫畫中的內容判斷，下列關於二者海水溫度變化的敘述，何者正確？",
     "passage": "",
     "options": {
-      "A": "的沿岸湧升流增強，導致表層海水溫度上升",
-      "B": "的沿岸湧升流減弱，導致表層海水溫度下降",
-      "C": "的沿岸湧升流增強，導致表層海水溫度下降",
-      "D": "的沿岸湧升流減弱，導致表層海水溫度上升"
+      "A": "圖(三十四)的沿岸湧升流增強，導致表層海水溫度上升",
+      "B": "圖(三十四)的沿岸湧升流減弱，導致表層海水溫度下降",
+      "C": "圖(三十五)的沿岸湧升流增強，導致表層海水溫度下降",
+      "D": "圖(三十五)的沿岸湧升流減弱，導致表層海水溫度上升"
     },
     "answer": "C",
     "figures": [
       {
         "src": "assets/cap-nature-figures/107/fig-q44-1.png",
+        "alt": "107年第44題附圖"
+      },
+      {
+        "src": "assets/cap-nature-figures/107/fig-q44-2.png",
         "alt": "107年第44題附圖"
       }
     ],
@@ -1558,13 +1517,13 @@ export const ITEMS = [
     "year": 107,
     "number": 46,
     "unit": "coord",
-    "stem": "將種有植株的兩相同盆栽，分別放在甲、乙兩個獨立的黑暗房間內，且將光源擺放在不同位置照射植株，經一段時間後，其生長狀況如圖(三十六)所示。若此時把光源移開，再經一段時間後，觀察莖的生長方向。若圖(三十七)為預測莖生長方向的示意圖，則下列有關甲、乙兩處的莖生長之敘述，何者最合理？圖(三十六) 圖(三十七)",
+    "stem": "將種有植株的兩相同盆栽，分別放在甲、乙兩個獨立的黑暗房間內，且將光源擺放在不同位置照射植株，經一段時間後，其生長狀況如圖(三十六)所示。若此時把光源移開，再經一段時間後，觀察莖的生長方向。若圖(三十七)為預測莖生長方向的示意圖，則下列有關甲、乙兩處的莖生長之敘述，何者最合理？",
     "passage": "",
     "options": {
-      "A": "兩處的莖皆如 生長",
-      "B": "兩處的莖皆如 生長",
-      "C": "甲處的莖如 生長；乙處的莖如 生長",
-      "D": "甲處的莖如 生長；乙處的莖如 生長"
+      "A": "兩處的莖皆如①生長",
+      "B": "兩處的莖皆如②生長",
+      "C": "甲處的莖如①生長；乙處的莖如③生長",
+      "D": "甲處的莖如③生長；乙處的莖如①生長"
     },
     "answer": "A",
     "figures": [
@@ -1625,7 +1584,7 @@ export const ITEMS = [
     "year": 107,
     "number": 48,
     "unit": "solution",
-    "stem": "曉萱進行滲透作用的實驗，其步驟和說明如圖(三十八)所示：甲、乙和丙為三種不同濃度的蔗糖水溶液。 將丙小袋分別放入甲、甲杯：體積莫耳濃度0.5 M， 乙二杯水溶液中，觀察乙杯：重量百分濃度0.5%， 變化並記錄結果。丙小袋×2：以薄膜製成的小袋，袋內裝有相同但未知濃度的蔗糖水溶液。已知水可以自由進出丙小袋的薄膜而蔗糖不行，結果其中一杯內的小袋保持原形狀且體積幾乎不變，另一杯內的小袋形狀萎縮且體積變小。若各溶液的密度均約為 1 g/cm 3，則步驟一中甲、乙和丙三種溶液濃度的關係，應為下列何者？(1莫耳的蔗糖質量為 342 g)",
+    "stem": "曉萱進行滲透作用的實驗，其步驟和說明如圖(三十八)所示：已知水可以自由進出丙小袋的薄膜而蔗糖不行，結果其中一杯內的小袋保持原形狀且體積幾乎不變，另一杯內的小袋形狀萎縮且體積變小。若各溶液的密度均約為 1 g/cm3，則步驟一中甲、乙和丙三種溶液濃度的關係，應為下列何者？(1莫耳的蔗糖質量為 342 g)",
     "passage": "",
     "options": {
       "A": "乙最小，甲與丙相近",
@@ -1637,10 +1596,6 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/107/fig-q48-1.png",
-        "alt": "107年第48題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-q48-2.png",
         "alt": "107年第48題附圖"
       }
     ],
@@ -1812,14 +1767,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/107/fig-p53-1.png",
         "alt": "107年第53題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-p53-2.png",
-        "alt": "107年第53題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-p53-3.png",
-        "alt": "107年第53題附圖"
       }
     ],
     "steps": [
@@ -1853,14 +1800,6 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/107/fig-p53-1.png",
-        "alt": "107年第54題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-p53-2.png",
-        "alt": "107年第54題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/107/fig-p53-3.png",
         "alt": "107年第54題附圖"
       }
     ],

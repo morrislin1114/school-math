@@ -576,6 +576,81 @@ test("nature and math coord drafts stay isolated across subjects and years", () 
   assert.equal(store.open[nature115], undefined);
 });
 
+test("nature stems and options stay answerable across all 520 items", () => {
+  const simplified = /[横气体电压温图]/;
+  const referenced = new Set();
+  for (const item of CAP_NATURE_BANK) {
+    const id = `${item.year}-${item.number}`;
+    const fields = [item.stem, item.passage || "", item.options.A, item.options.B, item.options.C, item.options.D];
+    for (const text of fields) {
+      assert.equal(simplified.test(text), false, `${id} simplified ${text}`);
+      assert.equal(text.includes("「」"), false, `${id} empty bracket`);
+    }
+    const normalized = ["A", "B", "C", "D"].map((letter) => item.options[letter].replace(/\s+/g, ""));
+    assert.equal(new Set(normalized).size, 4, `${id} duplicate options`);
+    for (const letter of ["A", "B", "C", "D"]) {
+      const option = item.options[letter].trim();
+      assert.equal(option.length > 0, true, `${id} ${letter} empty`);
+      assert.equal(/[:：]$/.test(option), false, `${id} ${letter} trailing colon`);
+      assert.equal(/[+\-=＋－＝]$/.test(option), false, `${id} ${letter} truncated`);
+      assert.equal(option.startsWith("的"), false, `${id} ${letter} missing figure label`);
+      assert.equal(/\(\s*\)|（\s*）/.test(option), false, `${id} ${letter} empty paren`);
+      assert.equal(/抽拉成細絲|紀為代之下|km20\.1|\(\d+%\)/.test(option), false, `${id} ${letter} figure leak`);
+      assert.equal(/[\u4e00-\u9fff]\s+[A-Z]$/.test(option), false, `${id} ${letter} figure label leak`);
+    }
+    const blob = fields.join(" ");
+    assert.equal(blob.includes("++"), false, `${id} leftover plus`);
+    assert.equal(/U甲U乙|U乙U丙|U丙U甲/.test(blob), false, `${id} missing minus`);
+    assert.equal(/F 2F 5F 7|A 1A 2|S 1S 2|t 1t 2t 3/.test(blob), false, `${id} missing separator`);
+    for (const figure of item.figures) referenced.add(figure.src);
+    const cited = /[圖表]\([一二三四五六七八九十]+\)/.test(`${item.stem} ${item.passage || ""}`);
+    if (cited) assert.equal(item.figures.length > 0, true, `${id} cited figure missing`);
+    for (const letter of ["A", "B", "C", "D"]) {
+      assert.equal(/亦稱|溶解於水中/.test(item.options[letter]), false, `${id} ${letter} glossary leak`);
+    }
+  }
+  const root = "assets/cap-nature-figures";
+  const files = [];
+  for (const year of readdirSync(root)) {
+    for (const name of readdirSync(join(root, year))) {
+      if (name.endsWith(".png")) files.push(join(root, year, name));
+    }
+  }
+  assert.equal(files.length, referenced.size);
+  assert.equal(referenced.size, 444);
+  for (const file of files) assert.equal(referenced.has(file), true, file);
+
+  const byId = Object.fromEntries(CAP_NATURE_BANK.map((item) => [`${item.year}-${item.number}`, item]));
+  assert.equal(byId["106-16"].options.B, "11:10～15:10");
+  assert.equal(byId["106-16"].options.C.includes(":"), true);
+  assert.equal(byId["106-20"].options.B, "0.5");
+  assert.equal(byId["107-5"].stem.includes("抗氧化劑……"), true);
+  assert.equal(byId["108-19"].options.B, "橫膈上升");
+  assert.equal(byId["108-26"].options.D, "北");
+  assert.equal(byId["113-32"].stem.includes("10^{-7}"), true);
+  assert.equal(byId["114-9"].options.D.includes("F′右"), true);
+  assert.equal(byId["115-32"].options.A.includes("4}{15}"), true);
+  assert.equal(byId["115-32"].options.B.includes("4}{5}"), true);
+  assert.equal(byId["106-19"].figures.length, 0);
+  assert.equal(byId["106-45"].figures.length, 0);
+  assert.equal(byId["108-6"].figures.length, 0);
+  assert.equal(byId["110-34"].figures.length, 0);
+  assert.equal(byId["115-3"].figures.length, 0);
+  assert.equal(byId["109-2"].figures.length >= 2, true);
+  assert.equal(byId["112-5"].figures.length > 0, true);
+  assert.equal(byId["109-34"].stem.includes("夾角θ"), true);
+  assert.equal(byId["111-12"].options.C.includes("夾角θ"), true);
+  assert.equal(byId["111-37"].stem.includes("①早上 10 點"), true);
+  assert.equal(byId["111-37"].stem.includes("②中午 12 點"), true);
+  assert.equal(byId["111-37"].stem.includes("③下午 2 點"), true);
+
+  const css = readFileSync(new URL("../css/app.css", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.equal(css.includes("grid-template-columns: repeat(2, minmax(0, 1fr))"), true);
+  assert.equal(app.includes("function compactPdfCard"), true);
+  assert.equal(app.includes("pdf-compact"), true);
+});
+
 test("nature figures contain no blank leftover crops", async () => {
   const { execFileSync } = await import("node:child_process");
   const root = "assets/cap-nature-figures";

@@ -1994,6 +1994,19 @@ function blockHeight(node, gauge) {
   return height;
 }
 
+function compactPdfCard(card, limit) {
+  const figures = [...card.querySelectorAll(".figure")];
+  let guard = 0;
+  while (card.offsetHeight > limit && guard < 10) {
+    card.classList.add("pdf-compact");
+    for (const image of figures) {
+      const current = image.getBoundingClientRect().height || 132;
+      image.style.maxHeight = `${Math.max(52, Math.floor(current * 0.78))}px`;
+    }
+    guard += 1;
+  }
+}
+
 function packPdfPages(heights, headerHeight, runHeight, footerHeight) {
   const pages = [];
   let current = [];
@@ -2012,7 +2025,7 @@ function packPdfPages(heights, headerHeight, runHeight, footerHeight) {
   return pages;
 }
 
-function buildQuestionPages(root) {
+async function buildQuestionPages(root) {
   const gauge = document.createElement("div");
   gauge.className = "pdf-page pdf-questions";
   root.append(gauge);
@@ -2031,7 +2044,14 @@ function buildQuestionPages(root) {
   const bannerHeight = blockHeight(banner, gauge);
   const runHeight = blockHeight(running, gauge);
   const footerHeight = blockHeight(footer, gauge) + (source ? blockHeight(source, gauge) : 0);
-  const heights = cards.map((card) => blockHeight(card, gauge));
+  const cardLimit = PDF_PAGE_H - bannerHeight - footerHeight - 8;
+  for (const card of cards) gauge.append(card);
+  await waitForImages(gauge);
+  const heights = cards.map((card) => {
+    compactPdfCard(card, cardLimit);
+    return card.offsetHeight;
+  });
+  for (const card of cards) card.remove();
   gauge.remove();
   const groups = packPdfPages(heights, bannerHeight, runHeight, footerHeight);
   const total = state.problems.length;
@@ -2049,7 +2069,7 @@ function buildQuestionPages(root) {
   });
 }
 
-function buildAnswerPages(root) {
+async function buildAnswerPages(root) {
   const gauge = document.createElement("div");
   gauge.className = "pdf-page pdf-answers";
   root.append(gauge);
@@ -2062,7 +2082,14 @@ function buildAnswerPages(root) {
   const bannerHeight = blockHeight(banner, gauge);
   const runHeight = blockHeight(running, gauge);
   const footerHeight = blockHeight(footer, gauge);
-  const heights = cards.map((card) => blockHeight(card, gauge));
+  const cardLimit = PDF_PAGE_H - bannerHeight - footerHeight - 8;
+  for (const card of cards) gauge.append(card);
+  await waitForImages(gauge);
+  const heights = cards.map((card) => {
+    compactPdfCard(card, cardLimit);
+    return card.offsetHeight;
+  });
+  for (const card of cards) card.remove();
   gauge.remove();
   const groups = packPdfPages(heights, bannerHeight, runHeight, footerHeight);
   return groups.map((indexes, pageIndex) => {
@@ -2167,9 +2194,9 @@ async function renderWorksheetPdf() {
   root.setAttribute("aria-hidden", "true");
   document.body.append(root);
   try {
-    const questions = buildQuestionPages(root);
+    const questions = await buildQuestionPages(root);
     for (const page of questions) root.append(page);
-    const answers = buildAnswerPages(root);
+    const answers = await buildAnswerPages(root);
     for (const page of answers) root.append(page);
     await waitForImages(root);
     const { jsPDF } = window.jspdf;

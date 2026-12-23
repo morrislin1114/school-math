@@ -42,18 +42,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/108/fig-q02-1.png",
         "alt": "108年第2題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-q02-2.png",
-        "alt": "108年第2題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-q02-3.png",
-        "alt": "108年第2題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-q02-4.png",
-        "alt": "108年第2題附圖"
       }
     ],
     "steps": [
@@ -167,12 +155,7 @@ export const ITEMS = [
       "D": "新植株細胞內的染色體為原植株細胞的一半"
     },
     "answer": "B",
-    "figures": [
-      {
-        "src": "assets/cap-nature-figures/108/fig-q06-1.png",
-        "alt": "108年第6題附圖"
-      }
-    ],
+    "figures": [],
     "steps": [
       {
         "t": "取植物部分組織放入培養基繁殖，屬於組織培養，是無性生殖。"
@@ -200,7 +183,7 @@ export const ITEMS = [
     "answer": "A",
     "figures": [
       {
-        "src": "assets/cap-nature-figures/108/fig-q07-band.png",
+        "src": "assets/cap-nature-figures/108/fig-q07-1.png",
         "alt": "108年第7題附圖"
       }
     ],
@@ -254,7 +237,7 @@ export const ITEMS = [
     "year": 108,
     "number": 9,
     "unit": "particle",
-    "stem": "已知甲、乙、丙、丁四種粒子為原子或單原子離子，其單 表(二)一粒子的原子序與電子數如表(二)所示。關於此四種粒子的敘述，下列何者正確？",
+    "stem": "已知甲、乙、丙、丁四種粒子為原子或單原子離子，其單一粒子的原子序與電子數如表(二)所示。關於此四種粒子的敘述，下列何者正確？",
     "passage": "",
     "options": {
       "A": "甲、丙均呈電中性",
@@ -266,10 +249,6 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/108/fig-q09-1.png",
-        "alt": "108年第9題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-q09-2.png",
         "alt": "108年第9題附圖"
       }
     ],
@@ -300,7 +279,7 @@ export const ITEMS = [
     "answer": "A",
     "figures": [
       {
-        "src": "assets/cap-nature-figures/108/fig-q09-2.png",
+        "src": "assets/cap-nature-figures/108/fig-q10-1.png",
         "alt": "108年第10題附圖"
       }
     ],
@@ -332,10 +311,6 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/108/fig-q11-1.png",
-        "alt": "108年第11題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-q11-2.png",
         "alt": "108年第11題附圖"
       }
     ],
@@ -503,7 +478,7 @@ export const ITEMS = [
     "year": 108,
     "number": 17,
     "unit": "heredity",
-    "stem": "某種昆蟲的體色是由一對等位基因所控制，深色對淺色為顯性， 表(三)以 T 表示顯性等位基因，以 t 表示隱性等位基因。已知此種昆蟲的棲地中，有依賴視覺捕食的天敵。假設此棲地中的昆蟲分別由表(三)中的甲、乙、丙及丁四組不同基因型的親代繁殖，若表中各組都產生很多子代且數目幾乎相同，則當此棲地環境變化使深色昆蟲易被天敵捕食時，下列哪一組所繁殖的子代被捕食之數量可能會最多？",
+    "stem": "某種昆蟲的體色是由一對等位基因所控制，深色對淺色為顯性，以 T 表示顯性等位基因，以 t 表示隱性等位基因。已知此種昆蟲的棲地中，有依賴視覺捕食的天敵。假設此棲地中的昆蟲分別由表(三)中的甲、乙、丙及丁四組不同基因型的親代繁殖，若表中各組都產生很多子代且數目幾乎相同，則當此棲地環境變化使深色昆蟲易被天敵捕食時，下列哪一組所繁殖的子代被捕食之數量可能會最多？",
     "passage": "",
     "options": {
       "A": "甲",
@@ -569,7 +544,7 @@ export const ITEMS = [
     "passage": "",
     "options": {
       "A": "肺漸變大",
-      "B": "横膈上升",
+      "B": "橫膈上升",
       "C": "胸腔變大",
       "D": "肋骨上舉"
     },
@@ -617,7 +592,7 @@ export const ITEMS = [
     "year": 108,
     "number": 21,
     "unit": "astro",
-    "stem": "小茹想在夏季時去艷陽高照的地點旅行 7 天， 表(四)查詢了四個地點在這段時間內的平均白天長度，結果如表(四)所示。已知在這 7 天內陽光正好會直射其中一處，則最有可能是下列何處？",
+    "stem": "小茹想在夏季時去艷陽高照的地點旅行 7 天，查詢了四個地點在這段時間內的平均白天長度，結果如表(四)所示。已知在這 7 天內陽光正好會直射其中一處，則最有可能是下列何處？",
     "passage": "",
     "options": {
       "A": "甲",
@@ -674,7 +649,7 @@ export const ITEMS = [
     "year": 108,
     "number": 23,
     "unit": "plate",
-    "stem": "圖(九)為某地區的地表構造特徵示意圖，圖中甲位於中洋脊上，乙位於海溝上，丙位於一陸地的山脈上，且此山脈有火山活動。若將甲、乙、丙三地連線的地下構造，繪製成此地區的板塊構造剖面示意圖，並以箭頭表示板塊運動方向，則下列何者最合 圖(九)理？",
+    "stem": "圖(九)為某地區的地表構造特徵示意圖，圖中甲位於中洋脊上，乙位於海溝上，丙位於一陸地的山脈上，且此山脈有火山活動。若將甲、乙、丙三地連線的地下構造，繪製成此地區的板塊構造剖面示意圖，並以箭頭表示板塊運動方向，則下列何者最合理？",
     "passage": "",
     "options": {
       "A": "見附圖（A）",
@@ -722,10 +697,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/108/fig-q24-1.png",
         "alt": "108年第24題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-q24-2.png",
-        "alt": "108年第24題附圖"
       }
     ],
     "steps": [
@@ -770,13 +741,13 @@ export const ITEMS = [
     "year": 108,
     "number": 26,
     "unit": "force",
-    "stem": "在某科學館中，有一座大型機器，其俯視示 意圖如圖(十一)所示，當它運轉時可使搭乘 者作逆時鐘的水平等速率圓周運動。小尚手中握球搭乘此機器經過 P 點的瞬間，鬆手使小球由高處自由落下，則此時靜止站在機器旁的爸爸，在小球落下的瞬間，會看到小球在水平方向沿著哪一個方向運動？",
+    "stem": "在某科學館中，有一座大型機器，其俯視示意圖如圖(十一)所示，當它運轉時可使搭乘者作逆時鐘的水平等速率圓周運動。小尚手中握球搭乘此機器經過 P 點的瞬間，鬆手使小球由高處自由落下，則此時靜止站在機器旁的爸爸，在小球落下的瞬間，會看到小球在水平方向沿著哪一個方向運動？",
     "passage": "",
     "options": {
       "A": "東",
       "B": "南",
       "C": "西",
-      "D": "北 P"
+      "D": "北"
     },
     "answer": "A",
     "figures": [
@@ -801,7 +772,7 @@ export const ITEMS = [
     "year": 108,
     "number": 27,
     "unit": "organic",
-    "stem": "部分市售的防蚊產品以「敵避」為主要成分，「敵避」分子式為C 12H 17NO，熔點為45℃，沸點為 290℃，是一種具有驅蚊功效的物質。在常溫常壓下，「敵避」應屬於下列何種物質？",
+    "stem": "部分市售的防蚊產品以「敵避」為主要成分，「敵避」分子式為C 12H 17NO，熔點為－45℃，沸點為 290℃，是一種具有驅蚊功效的物質。在常溫常壓下，「敵避」應屬於下列何種物質？",
     "passage": "",
     "options": {
       "A": "液體聚合物",
@@ -827,7 +798,7 @@ export const ITEMS = [
     "year": 108,
     "number": 28,
     "unit": "redox",
-    "stem": "液態 N 2 O 4 與 N 2 H 4 是火箭常使用的燃料，這二種物質混合並於適當條件下反應，可產生 N 2H 2 O 及大量熱能，而得以推動火箭順利升空。上述反應中，關於 N 2 O 4 的敘述，下列何者正確？",
+    "stem": "液態 N 2 O 4 與 N 2 H 4 是火箭常使用的燃料，這二種物質混合並於適當條件下反應，可產生 N 2 、H 2 O 及大量熱能，而得以推動火箭順利升空。上述反應中，關於 N 2 O 4 的敘述，下列何者正確？",
     "passage": "",
     "options": {
       "A": "因進行氧化反應，所以為氧化劑",
@@ -901,18 +872,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/108/fig-q30-2.png",
         "alt": "108年第30題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-q30-3.png",
-        "alt": "108年第30題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-q30-4.png",
-        "alt": "108年第30題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-q30-5.png",
-        "alt": "108年第30題附圖"
       }
     ],
     "steps": [
@@ -931,7 +890,7 @@ export const ITEMS = [
     "year": 108,
     "number": 31,
     "unit": "electro",
-    "stem": "導體甲、乙、丙分別連接成三個電路裝置，如圖(十四)所示。三個導體均由相同的材質組成，導體甲的長度為 L cm，截面積為 A cm 2；導體乙的長度為 2L cm，截面積為 A cm 2；導體丙的長度為 L cm，截面積為 2A cm 2。若電路中導線及安培計的電阻、電池內電阻忽略不計，導體甲、乙、丙所連接的電路裝置中，流經三導體的電流值分別為 I 甲I 乙I 丙 ，其大小關係為下列何者？",
+    "stem": "導體甲、乙、丙分別連接成三個電路裝置，如圖(十四)所示。三個導體均由相同的材質組成，導體甲的長度為 L cm，截面積為 A cm 2；導體乙的長度為 2L cm，截面積為 A cm 2；導體丙的長度為 L cm，截面積為 2A cm 2。若電路中導線及安培計的電阻、電池內電阻忽略不計，導體甲、乙、丙所連接的電路裝置中，流經三導體的電流值分別為 I 甲、I 乙、I 丙 ，其大小關係為下列何者？",
     "passage": "",
     "options": {
       "A": "I 甲 ＞I 乙 ＞I 丙",
@@ -943,10 +902,6 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/108/fig-q31-1.png",
-        "alt": "108年第31題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-q31-2.png",
         "alt": "108年第31題附圖"
       }
     ],
@@ -975,12 +930,7 @@ export const ITEMS = [
       "D": "互相繁殖出的下一子代皆無法分辨紅綠色"
     },
     "answer": "C",
-    "figures": [
-      {
-        "src": "assets/cap-nature-figures/108/fig-q32-1.png",
-        "alt": "108年第32題附圖"
-      }
-    ],
+    "figures": [],
     "steps": [
       {
         "t": "基因轉殖到受精卵後，受精卵經細胞分裂發育成個體，全身體細胞都會帶有這個基因。"
@@ -1008,7 +958,7 @@ export const ITEMS = [
     "answer": "D",
     "figures": [
       {
-        "src": "assets/cap-nature-figures/108/fig-q32-1.png",
+        "src": "assets/cap-nature-figures/108/fig-q33-1.png",
         "alt": "108年第33題附圖"
       }
     ],
@@ -1067,10 +1017,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/108/fig-q35-1.png",
         "alt": "108年第35題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-q35-2.png",
-        "alt": "108年第35題附圖"
       }
     ],
     "steps": [
@@ -1089,7 +1035,7 @@ export const ITEMS = [
     "year": 108,
     "number": 36,
     "unit": "reaction",
-    "stem": "取相同莫耳數的丙酮 (CH 3 COCH 3 )、丙烷 (C 3 H 8 ) 分別與氧氣反應，未平衡係數的反應式如下：CH 3 COCH 3 + O 2 CO 2 + H 2 OC3 H8 + O2 CO 2 + H 2 O若丙酮和丙烷皆完全燃燒，則上述兩種反應的氧氣消耗量和水生成量之關係，應為下列何者？",
+    "stem": "取相同莫耳數的丙酮 (CH₃COCH₃)、丙烷 (C₃H₈) 分別與氧氣反應，未平衡係數的反應式如下：CH₃COCH₃ + O₂ → CO₂ + H₂O；C₃H₈ + O₂ → CO₂ + H₂O。若丙酮和丙烷皆完全燃燒，則上述兩種反應的氧氣消耗量和水生成量之關係，應為下列何者？",
     "passage": "",
     "options": {
       "A": "氧氣消耗量：丙酮＜丙烷；水生成量：丙酮＜丙烷",
@@ -1098,12 +1044,7 @@ export const ITEMS = [
       "D": "氧氣消耗量：丙酮＞丙烷；水生成量：丙酮＞丙烷"
     },
     "answer": "A",
-    "figures": [
-      {
-        "src": "assets/cap-nature-figures/108/fig-q36-band.png",
-        "alt": "108年第36題附圖"
-      }
-    ],
+    "figures": [],
     "steps": [
       {
         "t": "丙酮分子式可寫成 $C_3H_6O$，丙烷是 $C_3H_8$。兩者碳數相同，但丙烷的氫原子較多，且丙酮本身已含氧。"
@@ -1221,10 +1162,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/108/fig-q40-1.png",
         "alt": "108年第40題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-q40-2.png",
-        "alt": "108年第40題附圖"
       }
     ],
     "steps": [
@@ -1254,7 +1191,7 @@ export const ITEMS = [
     "answer": "B",
     "figures": [
       {
-        "src": "assets/cap-nature-figures/108/fig-q40-2.png",
+        "src": "assets/cap-nature-figures/108/fig-q41-1.png",
         "alt": "108年第41題附圖"
       }
     ],
@@ -1283,12 +1220,7 @@ export const ITEMS = [
       "D": "$(X_4-X_2-X_1)\\ \\mathrm{cm}^3$"
     },
     "answer": "A",
-    "figures": [
-      {
-        "src": "assets/cap-nature-figures/108/fig-q42-band.png",
-        "alt": "108年第42題附圖"
-      }
-    ],
+    "figures": [],
     "steps": [
       {
         "t": "步驟三把塑膠球與金屬球一起沉入水中，水面刻度為 $X_3$；步驟四只留下金屬球與細繩，水面刻度為 $X_4$。"
@@ -1321,10 +1253,6 @@ export const ITEMS = [
       },
       {
         "src": "assets/cap-nature-figures/108/fig-q43-2.png",
-        "alt": "108年第43題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-q43-3.png",
         "alt": "108年第43題附圖"
       }
     ],
@@ -1425,10 +1353,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/108/fig-q46-1.png",
         "alt": "108年第46題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-q46-2.png",
-        "alt": "108年第46題附圖"
       }
     ],
     "steps": [
@@ -1448,7 +1372,7 @@ export const ITEMS = [
     "number": 47,
     "unit": "light",
     "stem": "圖(二十五)中的入射光線經反射器反射後照射於接收器上，則此時法線應為圖上的哪一條虛線？",
-    "passage": "太陽能是一種再生能源，其中一種太陽能發電方式是使用如圖(二十五)所示的拋物面碟式收集器來收集太陽能。圖中的反射器可使太陽光會聚於接收器，加熱流經接收器內部的物質，進而達到發電的目的。圖(二十六)為接收器內部構造的示意圖，其內部為一個不鏽鋼管，外罩一個玻璃外殼，玻璃外殼與不鏽鋼管之間為真空部分，真空部分可有效的減少熱量的損失與管壁的氧化。圖(二十五) 圖(二十六)",
+    "passage": "太陽能是一種再生能源，其中一種太陽能發電方式是使用如圖(二十五)所示的拋物面碟式收集器來收集太陽能。圖中的反射器可使太陽光會聚於接收器，加熱流經接收器內部的物質，進而達到發電的目的。圖(二十六)為接收器內部構造的示意圖，其內部為一個不鏽鋼管，外罩一個玻璃外殼，玻璃外殼與不鏽鋼管之間為真空部分，真空部分可有效的減少熱量的損失與管壁的氧化。",
     "options": {
       "A": "L 1",
       "B": "L 2",
@@ -1459,6 +1383,10 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/108/fig-p47-1.png",
+        "alt": "108年第47題附圖"
+      },
+      {
+        "src": "assets/cap-nature-figures/108/fig-p47-2.png",
         "alt": "108年第47題附圖"
       }
     ],
@@ -1479,7 +1407,7 @@ export const ITEMS = [
     "number": 48,
     "unit": "heat",
     "stem": "接收器的玻璃外殼與不鏽鋼管間的設計，主要是減少熱量以下列哪幾種方式散失？",
-    "passage": "太陽能是一種再生能源，其中一種太陽能發電方式是使用如圖(二十五)所示的拋物面碟式收集器來收集太陽能。圖中的反射器可使太陽光會聚於接收器，加熱流經接收器內部的物質，進而達到發電的目的。圖(二十六)為接收器內部構造的示意圖，其內部為一個不鏽鋼管，外罩一個玻璃外殼，玻璃外殼與不鏽鋼管之間為真空部分，真空部分可有效的減少熱量的損失與管壁的氧化。圖(二十五) 圖(二十六)",
+    "passage": "太陽能是一種再生能源，其中一種太陽能發電方式是使用如圖(二十五)所示的拋物面碟式收集器來收集太陽能。圖中的反射器可使太陽光會聚於接收器，加熱流經接收器內部的物質，進而達到發電的目的。圖(二十六)為接收器內部構造的示意圖，其內部為一個不鏽鋼管，外罩一個玻璃外殼，玻璃外殼與不鏽鋼管之間為真空部分，真空部分可有效的減少熱量的損失與管壁的氧化。",
     "options": {
       "A": "傳導、對流",
       "B": "對流、輻射",
@@ -1490,6 +1418,10 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/108/fig-p47-1.png",
+        "alt": "108年第48題附圖"
+      },
+      {
+        "src": "assets/cap-nature-figures/108/fig-p47-2.png",
         "alt": "108年第48題附圖"
       }
     ],
@@ -1522,10 +1454,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/108/fig-p49-1.png",
         "alt": "108年第49題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-p49-2.png",
-        "alt": "108年第49題附圖"
       }
     ],
     "steps": [
@@ -1556,10 +1484,6 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/108/fig-p49-1.png",
-        "alt": "108年第50題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-p49-2.png",
         "alt": "108年第50題附圖"
       }
     ],
@@ -1642,7 +1566,7 @@ export const ITEMS = [
     "number": 53,
     "unit": "solution",
     "stem": "小葵原本想配製的溶液體積莫耳濃度，以及實際配製出的濃度依序為何？(H、O和 Na 的原子量分別為 1、16 和 23)",
-    "passage": "小葵查詢相關資料後，知道要配製某種濃度的 NaOH 水溶液 100 mL，需加入 NaOH 16.0 g，圖(二十八)的步驟一至步驟四為她在室溫下進行此濃度溶液配製，以及溶液密度測量的步驟示意圖。步驟四完成後，經老師提醒，才知道燒杯上的刻度標示僅為參考之用，誤差較大，所以小葵待溶液溫度回到室溫後，再以量筒測量溶液的總體積如步驟五所示。h h空燒杯秤重 加入適量 加水至 整杯溶液秤重 把燒杯中的水和 刻度線 溶液全倒入NaOH 100 mL處 量筒中，液圖(二十八) 面如圖所示依測量的結果可知，用此方法和器材配製溶液確實會有較大的誤差，應改用容量瓶等器材來配製溶液。",
+    "passage": "小葵查詢相關資料後，知道要配製某種濃度的 NaOH 水溶液 100 mL，需加入 NaOH 16.0 g，圖(二十八)的步驟一至步驟四為她在室溫下進行此濃度溶液配製，以及溶液密度測量的步驟示意圖。步驟四完成後，經老師提醒，才知道燒杯上的刻度標示僅為參考之用，誤差較大，所以小葵待溶液溫度回到室溫後，再以量筒測量溶液的總體積如步驟五所示。依測量的結果可知，用此方法和器材配製溶液確實會有較大的誤差，應改用容量瓶等器材來配製溶液。",
     "options": {
       "A": "0.4 M、小於 0.4 M",
       "B": "0.4 M、大於 0.4 M",
@@ -1653,10 +1577,6 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/108/fig-p53-1.png",
-        "alt": "108年第53題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-p53-2.png",
         "alt": "108年第53題附圖"
       }
     ],
@@ -1677,7 +1597,7 @@ export const ITEMS = [
     "number": 54,
     "unit": "measure",
     "stem": "小葵實際配製出的溶液密度最接近下列何者？",
-    "passage": "小葵查詢相關資料後，知道要配製某種濃度的 NaOH 水溶液 100 mL，需加入 NaOH 16.0 g，圖(二十八)的步驟一至步驟四為她在室溫下進行此濃度溶液配製，以及溶液密度測量的步驟示意圖。步驟四完成後，經老師提醒，才知道燒杯上的刻度標示僅為參考之用，誤差較大，所以小葵待溶液溫度回到室溫後，再以量筒測量溶液的總體積如步驟五所示。h h空燒杯秤重 加入適量 加水至 整杯溶液秤重 把燒杯中的水和 刻度線 溶液全倒入NaOH 100 mL處 量筒中，液圖(二十八) 面如圖所示依測量的結果可知，用此方法和器材配製溶液確實會有較大的誤差，應改用容量瓶等器材來配製溶液。",
+    "passage": "小葵查詢相關資料後，知道要配製某種濃度的 NaOH 水溶液 100 mL，需加入 NaOH 16.0 g，圖(二十八)的步驟一至步驟四為她在室溫下進行此濃度溶液配製，以及溶液密度測量的步驟示意圖。步驟四完成後，經老師提醒，才知道燒杯上的刻度標示僅為參考之用，誤差較大，所以小葵待溶液溫度回到室溫後，再以量筒測量溶液的總體積如步驟五所示。依測量的結果可知，用此方法和器材配製溶液確實會有較大的誤差，應改用容量瓶等器材來配製溶液。",
     "options": {
       "A": "0.86 g/cm 3",
       "B": "1.10 g/cm 3",
@@ -1688,10 +1608,6 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/108/fig-p53-1.png",
-        "alt": "108年第54題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/108/fig-p53-2.png",
         "alt": "108年第54題附圖"
       }
     ],

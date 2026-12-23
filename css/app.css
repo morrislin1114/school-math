@@ -347,13 +347,53 @@ html:not([data-track="cap"]):not([data-track="papers"]) #nav-drill,
   color: #666;
 }
 
+.pdf-questions .figures,
+.pdf-answers .figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
+  margin: 2px 0 3px;
+  align-items: start;
+}
+
+.pdf-questions .figures:has(> :only-child),
+.pdf-answers .figures:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .pdf-questions .figure,
 .pdf-answers .figure {
-  max-width: 340px;
-  max-height: 260px;
+  max-width: 100%;
+  max-height: 132px;
   width: auto;
   height: auto;
   object-fit: contain;
+  justify-self: start;
+}
+
+.pdf-questions .figures:has(> :only-child) .figure,
+.pdf-answers .figures:has(> :only-child) .figure {
+  max-height: 168px;
+  max-width: 420px;
+}
+
+.pdf-q.pdf-compact,
+.pdf-a.pdf-compact {
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+
+.pdf-q.pdf-compact .figure,
+.pdf-a.pdf-compact .figure {
+  max-height: 96px;
+}
+
+.pdf-a.pdf-compact .pdf-step-text,
+.pdf-a.pdf-compact .pdf-step-math {
+  margin-top: 0;
+  margin-bottom: 1px;
+  font-size: 11px;
+  line-height: 1.25;
 }
 
 .pdf-questions .passage,

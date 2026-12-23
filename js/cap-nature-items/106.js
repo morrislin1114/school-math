@@ -37,7 +37,7 @@ export const ITEMS = [
     "year": 106,
     "number": 2,
     "unit": "eco",
-    "stem": "表(一)為生活在南極的動物及其食物來源，根據此表判斷，下列有關這些動物之間交互關係的敘述，何者最合理？ 表(一)",
+    "stem": "表(一)為生活在南極的動物及其食物來源，根據此表判斷，下列有關這些動物之間交互關係的敘述，何者最合理？",
     "passage": "",
     "options": {
       "A": "虎鯨和藍鯨為捕食關係",
@@ -111,16 +111,12 @@ export const ITEMS = [
       "A": "兩種都是",
       "B": "兩種都不是",
       "C": "只有甲操作是",
-      "D": "只有乙操作是抽拉成細絲 加熱至銅表面氧化(形狀改變) 成黑色(顏色改變)"
+      "D": "只有乙操作是"
     },
     "answer": "D",
     "figures": [
       {
         "src": "assets/cap-nature-figures/106/fig-q04-1.png",
-        "alt": "106年第4題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/106/fig-q04-2.png",
         "alt": "106年第4題附圖"
       }
     ],
@@ -177,7 +173,7 @@ export const ITEMS = [
     "year": 106,
     "number": 6,
     "unit": "measure",
-    "stem": "圖(四)為某實驗器材的三種使用方法，哪幾種使用方法不恰當？50mL 50mLmL50mL 50 5050 40 4040 30 3030 20 20 1020 10 10來回均勻加熱溶液 加入後攪拌配成溶液 測量不溶於水物質的體積",
+    "stem": "圖(四)為某實驗器材的三種使用方法，哪幾種使用方法不恰當？",
     "passage": "",
     "options": {
       "A": "方法甲和方法乙",
@@ -189,14 +185,6 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/106/fig-q06-1.png",
-        "alt": "106年第6題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/106/fig-q06-2.png",
-        "alt": "106年第6題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/106/fig-q06-3.png",
         "alt": "106年第6題附圖"
       }
     ],
@@ -230,7 +218,7 @@ export const ITEMS = [
     "answer": "C",
     "figures": [
       {
-        "src": "assets/cap-nature-figures/106/fig-q07-band.png",
+        "src": "assets/cap-nature-figures/106/fig-q07-1.png",
         "alt": "106年第7題附圖"
       }
     ],
@@ -316,7 +304,7 @@ export const ITEMS = [
     "year": 106,
     "number": 10,
     "unit": "heredity",
-    "stem": "已知某植物的種子顏色是由一對等位 表(二)基因所控制，黃色為顯性，綠色為隱性。小霖記錄了四組親代的表現型並預測其子代可能出現的表現型，整理成表(二)。在不考慮突變的情況下，表中哪一組子代的預測最不合理？",
+    "stem": "已知某植物的種子顏色是由一對等位基因所控制，黃色為顯性，綠色為隱性。小霖記錄了四組親代的表現型並預測其子代可能出現的表現型，整理成表(二)。在不考慮突變的情況下，表中哪一組子代的預測最不合理？",
     "passage": "",
     "options": {
       "A": "甲",
@@ -356,16 +344,12 @@ export const ITEMS = [
       "A": "只會有甲種的三葉蟲化石",
       "B": "只會有乙種的三葉蟲化石",
       "C": "不會有丙種的三葉蟲化石",
-      "D": "不會有丁種的三葉蟲化石 紀為代之下更細分的年代單位"
+      "D": "不會有丁種的三葉蟲化石"
     },
     "answer": "C",
     "figures": [
       {
         "src": "assets/cap-nature-figures/106/fig-q11-1.png",
-        "alt": "106年第11題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/106/fig-q11-2.png",
         "alt": "106年第11題附圖"
       }
     ],
@@ -388,7 +372,7 @@ export const ITEMS = [
     "year": 106,
     "number": 12,
     "unit": "transport",
-    "stem": "某雙子葉木本植物的莖具有樹皮及木材等構造，如圖(八)所示。下列何者為圖中標示 處的主要功能？",
+    "stem": "某雙子葉木本植物的莖具有樹皮及木材等構造，如圖(八)所示。下列何者為圖中標示處的主要功能？",
     "passage": "",
     "options": {
       "A": "運輸養分",
@@ -451,7 +435,7 @@ export const ITEMS = [
     "year": 106,
     "number": 14,
     "unit": "reaction",
-    "stem": "圖(九)為阿謙進行實驗的步驟圖：點燃兩組 把燃燒中的硫粉 完全燃燒後，蓋 再準備兩份質量質量相等的 分別置於甲、乙含 住瓶口，並搖晃 相同，但外觀粗細硫粉 有水的瓶內，直到 廣口瓶使產物全 不同的大理石完全燃燒 都溶於水中假設實驗過程中，硫粉燃燒後產生的氣體沒有散失，則步驟四完成後，分別取其中一瓶溶液與其中一份大理石反應，反應初期何種組合其冒泡的速率最快？",
+    "stem": "圖(九)為阿謙進行實驗的步驟圖：假設實驗過程中，硫粉燃燒後產生的氣體沒有散失，則步驟四完成後，分別取其中一瓶溶液與其中一份大理石反應，反應初期何種組合其冒泡的速率最快？",
     "passage": "",
     "options": {
       "A": "甲瓶溶液和丙",
@@ -485,7 +469,7 @@ export const ITEMS = [
     "year": 106,
     "number": 15,
     "unit": "heat",
-    "stem": "表(三)為四種物質在一大氣壓下的熔點及沸點。在(°C) (°C)一大氣壓下，下列何者的溫度最高？",
+    "stem": "表(三)為四種物質在一大氣壓下的熔點及沸點。在一大氣壓下，下列何者的溫度最高？",
     "passage": "",
     "options": {
       "A": "液態的鐵",
@@ -523,8 +507,8 @@ export const ITEMS = [
     "passage": "",
     "options": {
       "A": "08:40～12:40",
-      "B": "11:10～15:10:",
-      "C": "17:20～21:20:",
+      "B": "11:10～15:10",
+      "C": "17:20～21:20",
       "D": "18:50～22:50"
     },
     "answer": "B",
@@ -629,12 +613,7 @@ export const ITEMS = [
       "D": "只有怡君合理"
     },
     "answer": "A",
-    "figures": [
-      {
-        "src": "assets/cap-nature-figures/106/fig-q19-1.png",
-        "alt": "106年第19題附圖"
-      }
-    ],
+    "figures": [],
     "steps": [
       {
         "t": "牛頓第一運動定律說：物體不受外力，或所受合力為零時，會保持原來的運動狀態。"
@@ -658,16 +637,12 @@ export const ITEMS = [
     "passage": "",
     "options": {
       "A": "0.25",
-      "B": "0.5 +",
+      "B": "0.5",
       "C": "1",
       "D": "4"
     },
     "answer": "B",
     "figures": [
-      {
-        "src": "assets/cap-nature-figures/106/fig-q19-1.png",
-        "alt": "106年第20題附圖"
-      },
       {
         "src": "assets/cap-nature-figures/106/fig-q20-1.png",
         "alt": "106年第20題附圖"
@@ -818,7 +793,7 @@ export const ITEMS = [
     "year": 106,
     "number": 25,
     "unit": "weather",
-    "stem": "表(五)是地球上甲、乙、丙三個地點的緯度，下列有關三地對流層內氣壓隨垂直高度的變化趨勢比較，何者正確？ 表(五)",
+    "stem": "表(五)是地球上甲、乙、丙三個地點的緯度，下列有關三地對流層內氣壓隨垂直高度的變化趨勢比較，何者正確？",
     "passage": "",
     "options": {
       "A": "僅丙的變化趨勢隨高度增加而遞減",
@@ -980,7 +955,7 @@ export const ITEMS = [
     "year": 106,
     "number": 30,
     "unit": "heat",
-    "stem": "在一大氣壓下，甲、乙、丙三鋁塊質量分別為M 甲M 乙M 丙 ，已知三者最初的溫度不同，吸收相同熱量後，到達相同的溫度，如表(七)所示。若三鋁塊在升溫過程中均為固態且無熱量散失，則M 甲 ：M 乙 ：M 丙 為下列何者？",
+    "stem": "在一大氣壓下，甲、乙、丙三鋁塊質量分別為M 甲、M 乙、M 丙 ，已知三者最初的溫度不同，吸收相同熱量後，到達相同的溫度，如表(七)所示。若三鋁塊在升溫過程中均為固態且無熱量散失，則M 甲 ：M 乙 ：M 丙 為下列何者？",
     "passage": "",
     "options": {
       "A": "1：1：3",
@@ -1014,7 +989,7 @@ export const ITEMS = [
     "year": 106,
     "number": 31,
     "unit": "weather",
-    "stem": "若將地表、大氣間的太陽輻射量吸收情形與途徑，以甲、乙、丙、丁表示，如表(八)所示。在近數十年的科學研究發現，下列何者的增加最有可能是溫室效應增強的最主要原因？ 表(八)",
+    "stem": "若將地表、大氣間的太陽輻射量吸收情形與途徑，以甲、乙、丙、丁表示，如表(八)所示。在近數十年的科學研究發現，下列何者的增加最有可能是溫室效應增強的最主要原因？",
     "passage": "",
     "options": {
       "A": "甲",
@@ -1079,7 +1054,7 @@ export const ITEMS = [
     "year": 106,
     "number": 33,
     "unit": "measure",
-    "stem": "小翠進行如圖(十八)步驟的實驗，並根據實驗結果，以量筒中液體的質量與體積繪圖，並延伸出此液體在不同質量時與體積的關係，小翠繪製出的圖應為下列何者才正確？50mL 50mL50 5040 4030 3020 2010 10h h歸零 量筒內裝有某液體，並置於同一個天平上秤重",
+    "stem": "小翠進行如圖(十八)步驟的實驗，並根據實驗結果，以量筒中液體的質量與體積繪圖，並延伸出此液體在不同質量時與體積的關係，小翠繪製出的圖應為下列何者才正確？",
     "passage": "",
     "options": {
       "A": "見附圖（A）",
@@ -1095,14 +1070,6 @@ export const ITEMS = [
       },
       {
         "src": "assets/cap-nature-figures/106/fig-q33-2.png",
-        "alt": "106年第33題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/106/fig-q33-3.png",
-        "alt": "106年第33題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/106/fig-q33-4.png",
         "alt": "106年第33題附圖"
       }
     ],
@@ -1136,7 +1103,7 @@ export const ITEMS = [
     "answer": "B",
     "figures": [
       {
-        "src": "assets/cap-nature-figures/106/fig-q33-4.png",
+        "src": "assets/cap-nature-figures/106/fig-q34-1.png",
         "alt": "106年第34題附圖"
       }
     ],
@@ -1159,7 +1126,7 @@ export const ITEMS = [
     "year": 106,
     "number": 35,
     "unit": "wave",
-    "stem": "平靜無風的下午，在許願池上O點丟入一枚3s硬幣，使水面上產生一個圓形水波，已知2s圓形水波的半徑每秒增加 1 m。若丟入硬幣前，在水面上距離O點 1 m 及 2 m 的P、Q兩點，分別有一片落葉，且O、P、Q在同一直線上，如圖(二十)所示，則硬幣丟入水中3秒後，兩片落葉的距離約為多少？",
+    "stem": "平靜無風的下午，在許願池上O點丟入一枚硬幣，使水面上產生一個圓形水波，已知圓形水波的半徑每秒增加 1 m。若丟入硬幣前，在水面上距離O點 1 m 及 2 m 的P、Q兩點，分別有一片落葉，且O、P、Q在同一直線上，如圖(二十)所示，則硬幣丟入水中3秒後，兩片落葉的距離約為多少？",
     "passage": "",
     "options": {
       "A": "3 m",
@@ -1324,7 +1291,7 @@ export const ITEMS = [
     "year": 106,
     "number": 40,
     "unit": "particle",
-    "stem": "表(九)為四個同一族元素的部分資訊，其中 表(九)的甲、乙、丙、丁四個未知數，何者的正確數值無法由表中列出的數值推論得知？",
+    "stem": "表(九)為四個同一族元素的部分資訊，其中甲、乙、丙、丁四個未知數，何者的正確數值無法由表中列出的數值推論得知？",
     "passage": "",
     "options": {
       "A": "甲",
@@ -1370,6 +1337,10 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/106/fig-q41-1.png",
+        "alt": "106年第41題附圖"
+      },
+      {
+        "src": "assets/cap-nature-figures/106/fig-q41-2.png",
         "alt": "106年第41題附圖"
       }
     ],
@@ -1439,10 +1410,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/106/fig-q43-1.png",
         "alt": "106年第43題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/106/fig-q43-2.png",
-        "alt": "106年第43題附圖"
       }
     ],
     "steps": [
@@ -1475,7 +1442,7 @@ export const ITEMS = [
     "answer": "C",
     "figures": [
       {
-        "src": "assets/cap-nature-figures/106/fig-q44-band.png",
+        "src": "assets/cap-nature-figures/106/fig-q44-1.png",
         "alt": "106年第44題附圖"
       }
     ],
@@ -1507,12 +1474,7 @@ export const ITEMS = [
       "D": "133 g/100 g水"
     },
     "answer": "D",
-    "figures": [
-      {
-        "src": "assets/cap-nature-figures/106/fig-q45-1.png",
-        "alt": "106年第45題附圖"
-      }
-    ],
+    "figures": [],
     "steps": [
       {
         "t": "原來的溶液 $150\\ \\mathrm{g}$、重量百分濃度 $40\\%$，所以檸檬酸 $150\\times 0.40=60\\ \\mathrm{g}$，水是 $150-60=90\\ \\mathrm{g}$。"
@@ -1532,7 +1494,7 @@ export const ITEMS = [
     "year": 106,
     "number": 46,
     "unit": "electro",
-    "stem": "一電路裝置如圖(二十九)所示，接通電流後，甲、乙、丙三個電阻器的耗電功率相等，且甲、乙、丙的電阻值分別為R 甲R 乙R 丙 ，若導線電阻忽略不計，則下列關係式何者正確？",
+    "stem": "一電路裝置如圖(二十九)所示，接通電流後，甲、乙、丙三個電阻器的耗電功率相等，且甲、乙、丙的電阻值分別為R 甲、R 乙、R 丙 ，若導線電阻忽略不計，則下列關係式何者正確？",
     "passage": "",
     "options": {
       "A": "R 甲 ＋R 乙 ＝R 丙",
@@ -1543,7 +1505,7 @@ export const ITEMS = [
     "answer": "D",
     "figures": [
       {
-        "src": "assets/cap-nature-figures/106/fig-q46-band.png",
+        "src": "assets/cap-nature-figures/106/fig-q46-1.png",
         "alt": "106年第46題附圖"
       }
     ],
@@ -1583,10 +1545,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/106/fig-p47-2.png",
         "alt": "106年第47題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/106/fig-p47-3.png",
-        "alt": "106年第47題附圖"
       }
     ],
     "steps": [
@@ -1622,10 +1580,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/106/fig-p47-2.png",
         "alt": "106年第48題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/106/fig-p47-3.png",
-        "alt": "106年第48題附圖"
       }
     ],
     "steps": [
@@ -1656,12 +1610,7 @@ export const ITEMS = [
       "D": "無機化合物"
     },
     "answer": "A",
-    "figures": [
-      {
-        "src": "assets/cap-nature-figures/106/fig-p49-1.png",
-        "alt": "106年第49題附圖"
-      }
-    ],
+    "figures": [],
     "steps": [
       {
         "t": "文中說電石氣的化學式是 $\\mathrm{C_2H_2}$。它只由碳和氫兩種元素組成。"
@@ -1690,12 +1639,7 @@ export const ITEMS = [
       "D": "3：2"
     },
     "answer": "D",
-    "figures": [
-      {
-        "src": "assets/cap-nature-figures/106/fig-p49-1.png",
-        "alt": "106年第50題附圖"
-      }
-    ],
+    "figures": [],
     "steps": [
       {
         "t": "電石的主成分是碳化鈣 $\\mathrm{CaC_2}$，和水反應生成電石氣 $\\mathrm{C_2H_2}$ 與氫氧化鈣 $\\mathrm{Ca(OH)_2}$。"
@@ -1715,7 +1659,7 @@ export const ITEMS = [
     "year": 106,
     "number": 51,
     "unit": "force",
-    "stem": "假設路邊的欄杆，兩兩之間的距離均相同。拍攝照片1至拍攝照片2之間的時間間隔為t 1 秒，拍攝照片2至拍攝照片3之間的時間間隔為t 2 秒，拍攝照片3至拍攝照片4之間的時間間隔為t 3 秒。觀察此四張照片，推測t 1t 2t 3 之間的大小關係為下列何者？",
+    "stem": "假設路邊的欄杆，兩兩之間的距離均相同。拍攝照片1至拍攝照片2之間的時間間隔為t 1 秒，拍攝照片2至拍攝照片3之間的時間間隔為t 2 秒，拍攝照片3至拍攝照片4之間的時間間隔為t 3 秒。觀察此四張照片，推測t 1、t 2、t 3 之間的大小關係為下列何者？",
     "passage": "圖(三十一)為小育在海邊依序拍攝的四張照片，其角落的標號表示拍攝的先後順序，四張照片均在相同位置、相同角度下拍攝，已知照片中的小威在練習投籃，騎車的阿祁，在拍攝過程中沿著欄杆旁的筆直道路作「等速度運動」。",
     "options": {
       "A": "t 1 ＞t 2 ＞t 3",
@@ -1784,7 +1728,7 @@ export const ITEMS = [
     "number": 53,
     "unit": "plate",
     "stem": "若將此次地震的規模與震度資訊繪製成表格，則下列表格中的紀錄何者最合理？",
-    "passage": "圖(三十二)為某地的斷層與地震測站示意圖， 代表某次地震發生時的震央位置，粗黑線則是地震後地表發現的斷層破裂位置，甲、乙、丙、丁為四個地震測站。已知此四個地震測站與震央皆位於同一直線上，且地震發生時，四個地震測站中有三個地震測站感受到明 圖(三十二)顯搖晃，而另一個地震測站雖有儀器紀錄，但搖晃程度很小。",
+    "passage": "圖(三十二)為某地的斷層與地震測站示意圖，★代表某次地震發生時的震央位置，粗黑線則是地震後地表發現的斷層破裂位置，甲、乙、丙、丁為四個地震測站。已知此四個地震測站與震央皆位於同一直線上，且地震發生時，四個地震測站中有三個地震測站感受到明顯搖晃，而另一個地震測站雖有儀器紀錄，但搖晃程度很小。",
     "options": {
       "A": "見附圖（A）",
       "B": "見附圖（B）",
@@ -1798,7 +1742,7 @@ export const ITEMS = [
         "alt": "106年第53題附圖"
       },
       {
-        "src": "assets/cap-nature-figures/106/fig-q53-1.png",
+        "src": "assets/cap-nature-figures/106/fig-q53-2.png",
         "alt": "106年第53題附圖"
       }
     ],
@@ -1821,8 +1765,8 @@ export const ITEMS = [
     "year": 106,
     "number": 54,
     "unit": "plate",
-    "stem": "為了解斷層在地下的分布與震源位置，將甲、乙、丙、丁四個 測 站 的 地 下 構 造 繪 製 在 圖 ( 三 十 三 ) 的剖面示意圖上，下列關於斷層分布與震源位置的示意圖，何者最合理？",
-    "passage": "圖(三十二)為某地的斷層與地震測站示意圖， 代表某次地震發生時的震央位置，粗黑線則是地震後地表發現的斷層破裂位置，甲、乙、丙、丁為四個地震測站。已知此四個地震測站與震央皆位於同一直線上，且地震發生時，四個地震測站中有三個地震測站感受到明 圖(三十二)顯搖晃，而另一個地震測站雖有儀器紀錄，但搖晃程度很小。",
+    "stem": "為了解斷層在地下的分布與震源位置，將甲、乙、丙、丁四個測站的地下構造繪製在圖(三十三)的剖面示意圖上，下列關於斷層分布與震源位置的示意圖，何者最合理？",
+    "passage": "圖(三十二)為某地的斷層與地震測站示意圖，★代表某次地震發生時的震央位置，粗黑線則是地震後地表發現的斷層破裂位置，甲、乙、丙、丁為四個地震測站。已知此四個地震測站與震央皆位於同一直線上，且地震發生時，四個地震測站中有三個地震測站感受到明顯搖晃，而另一個地震測站雖有儀器紀錄，但搖晃程度很小。",
     "options": {
       "A": "見附圖（A）",
       "B": "見附圖（B）",
@@ -1836,11 +1780,11 @@ export const ITEMS = [
         "alt": "106年第54題附圖"
       },
       {
-        "src": "assets/cap-nature-figures/106/fig-q54-1.png",
+        "src": "assets/cap-nature-figures/106/fig-q54-2.png",
         "alt": "106年第54題附圖"
       },
       {
-        "src": "assets/cap-nature-figures/106/fig-q54-2.png",
+        "src": "assets/cap-nature-figures/106/fig-q54-3.png",
         "alt": "106年第54題附圖"
       }
     ],

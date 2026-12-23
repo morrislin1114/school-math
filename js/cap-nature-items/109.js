@@ -12,12 +12,7 @@ export const ITEMS = [
       "D": "寄生蟲與牛背鷺競爭牛身上的食物"
     },
     "answer": "A",
-    "figures": [
-      {
-        "src": "assets/cap-nature-figures/109/fig-q01-1.png",
-        "alt": "109年第1題附圖"
-      }
-    ],
+    "figures": [],
     "steps": [
       {
         "t": "牛背鷺吃牛身上的寄生蟲，也吃草地中的昆蟲。牛背鷺與牛雙方都可能受益，屬於共生關係。"
@@ -51,10 +46,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/109/fig-q02-2.png",
         "alt": "109年第2題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/109/fig-q02-3.png",
-        "alt": "109年第2題附圖"
       }
     ],
     "steps": [
@@ -84,7 +75,7 @@ export const ITEMS = [
     "answer": "A",
     "figures": [
       {
-        "src": "assets/cap-nature-figures/109/fig-q03-band.png",
+        "src": "assets/cap-nature-figures/109/fig-q03-1.png",
         "alt": "109年第3題附圖"
       }
     ],
@@ -104,7 +95,7 @@ export const ITEMS = [
     "year": 109,
     "number": 4,
     "unit": "evolution",
-    "stem": "小喬找到有關「小白鷺、中白鷺、大白鷺」的資料，並整理如表(一)所示。根據此表，成年的小白鷺學名應為下列何者？ 表(一)",
+    "stem": "小喬找到有關「小白鷺、中白鷺、大白鷺」的資料，並整理如表(一)所示。根據此表，成年的小白鷺學名應為下列何者？",
     "passage": "",
     "options": {
       "A": "Ardea alba",
@@ -147,6 +138,10 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/109/fig-q05-1.png",
+        "alt": "109年第5題附圖"
+      },
+      {
+        "src": "assets/cap-nature-figures/109/fig-q05-2.png",
         "alt": "109年第5題附圖"
       }
     ],
@@ -311,7 +306,7 @@ export const ITEMS = [
     "year": 109,
     "number": 11,
     "unit": "reaction",
-    "stem": "天平兩邊秤盤上分別有甲、乙兩燒杯，燒杯中盛有濃度、體積均相同的鹽酸，靜止時指針指在中央的位置。將質量相同但顆粒大小不同的 X、Y 兩份大理石碎塊，同時分別倒入甲、乙兩燒杯，如圖(八)所示。反應剛開始冒出氣體，使兩杯質量均減輕，且指針往右偏轉，如圖(九)所示。圖(八) 圖(九)根據圖(九)結果，判斷燒杯內初始反應速率的快慢及其原因，下列說明何者正確？",
+    "stem": "天平兩邊秤盤上分別有甲、乙兩燒杯，燒杯中盛有濃度、體積均相同的鹽酸，靜止時指針指在中央的位置。將質量相同但顆粒大小不同的 X、Y 兩份大理石碎塊，同時分別倒入甲、乙兩燒杯，如圖(八)所示。反應剛開始冒出氣體，使兩杯質量均減輕，且指針往右偏轉，如圖(九)所示。根據圖(九)結果，判斷燒杯內初始反應速率的快慢及其原因，下列說明何者正確？",
     "passage": "",
     "options": {
       "A": "甲燒杯較快，因為 X 的顆粒較大",
@@ -358,6 +353,10 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/109/fig-q12-1.png",
+        "alt": "109年第12題附圖"
+      },
+      {
+        "src": "assets/cap-nature-figures/109/fig-q12-2.png",
         "alt": "109年第12題附圖"
       }
     ],
@@ -440,12 +439,16 @@ export const ITEMS = [
       "A": "兩杯都有沉澱",
       "B": "兩杯都無沉澱",
       "C": "X 杯有沉澱，Y 杯無沉澱",
-      "D": "X 杯無沉澱，Y 杯有沉澱X Y"
+      "D": "X 杯無沉澱，Y 杯有沉澱"
     },
     "answer": "C",
     "figures": [
       {
         "src": "assets/cap-nature-figures/109/fig-q15-1.png",
+        "alt": "109年第15題附圖"
+      },
+      {
+        "src": "assets/cap-nature-figures/109/fig-q15-2.png",
         "alt": "109年第15題附圖"
       }
     ],
@@ -517,7 +520,7 @@ export const ITEMS = [
     "year": 109,
     "number": 18,
     "unit": "cell",
-    "stem": "某生使用放大倍率為 40 倍的解剖顯微鏡觀察某一圖形，視野下如圖(十三)所示。在不轉動圖形的情況下，若改以目鏡 10X、物鏡 4X的複式顯微鏡觀察，下列何者最可能是在該倍率的複式顯微鏡視野 圖(十三)下觀察到的圖形？",
+    "stem": "某生使用放大倍率為 40 倍的解剖顯微鏡觀察某一圖形，視野下如圖(十三)所示。在不轉動圖形的情況下，若改以目鏡 10X、物鏡 4X 的複式顯微鏡觀察，下列何者最可能是在該倍率的複式顯微鏡視野下觀察到的圖形？",
     "passage": "",
     "options": {
       "A": "見附圖（A）",
@@ -528,7 +531,11 @@ export const ITEMS = [
     "answer": "D",
     "figures": [
       {
-        "src": "assets/cap-nature-figures/109/fig-q18-band.png",
+        "src": "assets/cap-nature-figures/109/fig-q18-1.png",
+        "alt": "109年第18題附圖"
+      },
+      {
+        "src": "assets/cap-nature-figures/109/fig-q18-2.png",
         "alt": "109年第18題附圖"
       }
     ],
@@ -627,10 +634,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/109/fig-q21-1.png",
         "alt": "109年第21題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/109/fig-q21-2.png",
-        "alt": "109年第21題附圖"
       }
     ],
     "steps": [
@@ -691,18 +694,6 @@ export const ITEMS = [
       },
       {
         "src": "assets/cap-nature-figures/109/fig-q23-2.png",
-        "alt": "109年第23題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/109/fig-q23-3.png",
-        "alt": "109年第23題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/109/fig-q23-4.png",
-        "alt": "109年第23題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/109/fig-q23-5.png",
         "alt": "109年第23題附圖"
       }
     ],
@@ -841,7 +832,7 @@ export const ITEMS = [
     "year": 109,
     "number": 28,
     "unit": "eco",
-    "stem": "表(四)為某一地區中數種動物及其主要的食物來源，若以能量傳遞的過程判斷，則下列哪一動物族群所含的總能量最少？ 表(四)",
+    "stem": "表(四)為某一地區中數種動物及其主要的食物來源，若以能量傳遞的過程判斷，則下列哪一動物族群所含的總能量最少？",
     "passage": "",
     "options": {
       "A": "蛇",
@@ -872,7 +863,7 @@ export const ITEMS = [
     "year": 109,
     "number": 29,
     "unit": "force",
-    "stem": "志興家和車站位於同一條筆直的馬路上，這條路上有書局、銀行、便利商店、醫院，其距離關係如圖(十九)所示。若圖(二十)為志興由家門前出發走直線到車站的速率 (v) 和時間 (t) 關係圖，他在 t＝0 s 時出發，t＝500 s 時到達車站，且過程中不回頭走重覆路線，則志興家的位置最可能坐落於何處？)24h圖(十九) 圖(二十)",
+    "stem": "志興家和車站位於同一條筆直的馬路上，這條路上有書局、銀行、便利商店、醫院，其距離關係如圖(十九)所示。若圖(二十)為志興由家門前出發走直線到車站的速率 (v) 和時間 (t) 關係圖，他在 t＝0 s 時出發，t＝500 s 時到達車站，且過程中不回頭走重覆路線，則志興家的位置最可能坐落於何處？",
     "passage": "",
     "options": {
       "A": "車站與書局之間",
@@ -884,6 +875,10 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/109/fig-q29-1.png",
+        "alt": "109年第29題附圖"
+      },
+      {
+        "src": "assets/cap-nature-figures/109/fig-q29-2.png",
         "alt": "109年第29題附圖"
       }
     ],
@@ -960,7 +955,7 @@ export const ITEMS = [
     "year": 109,
     "number": 32,
     "unit": "particle",
-    "stem": "表(五)列出三種離子的中子數、電子數和質子數，且分別以不同的球表示中子、電子和質子(未依照此順序排列)。已知這三種離子中有兩個為正離子，一個為負離子，則表中負離子的電子數應為多少？ 表(五)",
+    "stem": "表(五)列出三種離子的中子數、電子數和質子數，且分別以不同的球表示中子、電子和質子(未依照此順序排列)。已知這三種離子中有兩個為正離子，一個為負離子，則表中負離子的電子數應為多少？",
     "passage": "",
     "options": {
       "A": "10",
@@ -1017,7 +1012,7 @@ export const ITEMS = [
     "year": 109,
     "number": 34,
     "unit": "astro",
-    "stem": "住在北緯 35 度的阿義希望在夏至正午時，太陽可以直射頂樓的太陽能板，以收集最大能量，故將太陽能板朝向正南方放置，如圖(二十二)所示。關於圖中太陽能板與水平屋頂間的夾角，下列何者最符合阿義的需求？",
+    "stem": "住在北緯 35 度的阿義希望在夏至正午時，太陽可以直射頂樓的太陽能板，以收集最大能量，故將太陽能板朝向正南方放置，如圖(二十二)所示。關於圖中太陽能板與水平屋頂間的夾角θ，下列何者最符合阿義的需求？",
     "passage": "",
     "options": {
       "A": "11.5°",
@@ -1074,7 +1069,7 @@ export const ITEMS = [
     "year": 109,
     "number": 36,
     "unit": "plate",
-    "stem": "老師在課堂上以一張海報來讓學生分組上臺說明某一類型板塊交界的各項特徵，如圖(二十三)所示。圖(二十四)為老師提供學生使用的貼紙，並告訴學生這些貼紙上的箭頭或文字的用途，是用來說明兩板塊相對運動方向與海洋地殼年齡的關係，若要正確呈現這類型板塊交界的特徵，下列哪一種黏貼方式最為合理？圖(二十三) 圖(二十四)",
+    "stem": "老師在課堂上以一張海報來讓學生分組上臺說明某一類型板塊交界的各項特徵，如圖(二十三)所示。圖(二十四)為老師提供學生使用的貼紙，並告訴學生這些貼紙上的箭頭或文字的用途，是用來說明兩板塊相對運動方向與海洋地殼年齡的關係，若要正確呈現這類型板塊交界的特徵，下列哪一種黏貼方式最為合理？",
     "passage": "",
     "options": {
       "A": "見附圖（A）",
@@ -1094,14 +1089,6 @@ export const ITEMS = [
       },
       {
         "src": "assets/cap-nature-figures/109/fig-q36-3.png",
-        "alt": "109年第36題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/109/fig-q36-4.png",
-        "alt": "109年第36題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/109/fig-q36-5.png",
         "alt": "109年第36題附圖"
       }
     ],
@@ -1152,7 +1139,7 @@ export const ITEMS = [
     "year": 109,
     "number": 38,
     "unit": "force",
-    "stem": "如圖(二十六)所示，對彈簧秤甲兩端同時施以方向相反、大小同為 100 gw 的水平力，彈簧秤甲仍保持靜止平衡狀態，讀數為X 甲 。如圖(二十七)所示，彈簧秤乙吊掛在支架下，對其施以鉛直向下、大小為 100 gw 的力，彈簧秤乙保持靜止平衡狀態，讀數為X 乙 。若彈簧秤的重量很輕可以忽略，且過程中兩彈簧秤均未超過彈性限度，則X 甲X 乙 應為多少？",
+    "stem": "如圖(二十六)所示，對彈簧秤甲兩端同時施以方向相反、大小同為 100 gw 的水平力，彈簧秤甲仍保持靜止平衡狀態，讀數為X 甲 。如圖(二十七)所示，彈簧秤乙吊掛在支架下，對其施以鉛直向下、大小為 100 gw 的力，彈簧秤乙保持靜止平衡狀態，讀數為X 乙 。若彈簧秤的重量很輕可以忽略，且過程中兩彈簧秤均未超過彈性限度，則X 甲、X 乙應為多少？",
     "passage": "",
     "options": {
       "A": "X 甲 ＝0 ，X 乙 ＝100 gw",
@@ -1200,18 +1187,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/109/fig-q39-1.png",
         "alt": "109年第39題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/109/fig-q39-2.png",
-        "alt": "109年第39題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/109/fig-q39-3.png",
-        "alt": "109年第39題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/109/fig-q39-4.png",
-        "alt": "109年第39題附圖"
       }
     ],
     "steps": [
@@ -1233,15 +1208,15 @@ export const ITEMS = [
     "stem": "有一電路裝置如圖(二十九)所示，其中燈泡甲、乙的規格相同且可正常發亮，若忽略導線電阻及電池內電阻，下列敘述何者正確？",
     "passage": "",
     "options": {
-      "A": "接通開關S 1S 2 及S 3 後，兩燈泡均發亮",
-      "B": "接通開關S 2S 3 及S 4 後，兩燈泡均不亮",
-      "C": "接通開關S 1S 3 及S 4 後，燈泡甲發亮，燈泡乙不亮",
-      "D": "接通開關S 1S 2 及S 4 後，燈泡甲不亮，燈泡乙發亮"
+      "A": "接通開關S 1、S 2 及S 3 後，兩燈泡均發亮",
+      "B": "接通開關S 2、S 3 及S 4 後，兩燈泡均不亮",
+      "C": "接通開關S 1、S 3 及S 4 後，燈泡甲發亮，燈泡乙不亮",
+      "D": "接通開關S 1、S 2 及S 4 後，燈泡甲不亮，燈泡乙發亮"
     },
     "answer": "B",
     "figures": [
       {
-        "src": "assets/cap-nature-figures/109/fig-q40-band.png",
+        "src": "assets/cap-nature-figures/109/fig-q40-1.png",
         "alt": "109年第40題附圖"
       }
     ],
@@ -1349,7 +1324,7 @@ export const ITEMS = [
     "year": 109,
     "number": 44,
     "unit": "reaction",
-    "stem": "鎂離子為海水中含量第二多的金屬離子，從海水中提取鎂離子為工業上製造鎂的方法之一。其步驟如下：步驟一：在濃縮的海水中加入氫氧化鈉，會產生氫氧化鎂而沉澱析出。Mg 2+ + 2 NaOH 2 Na + + Mg(OH) 2步驟二：之後再加入鹽酸，經處理後可得到固態的氯化鎂。Mg(OH) 2 + 2 HCl MgCl 2 + 2 H 2 O步驟三：電解熔融狀態的氯化鎂即可得到鎂。MgCl 2 Mg + Cl 2依據上述方法，在某次製鎂的反應後，共產生鎂 960 公克，則該次製鎂反應中，理論上會消耗重量百分濃度為 80% 的鹽酸共多少公克？(鎂的原子量為 24，氯化氫的分子量為 36.5)",
+    "stem": "鎂離子為海水中含量第二多的金屬離子，從海水中提取鎂離子為工業上製造鎂的方法之一。其步驟如下：步驟一：在濃縮的海水中加入氫氧化鈉，會產生氫氧化鎂而沉澱析出，Mg2+ + 2NaOH → 2Na+ + Mg(OH)2。步驟二：之後再加入鹽酸，經處理後可得到固態的氯化鎂，Mg(OH)2 + 2HCl → MgCl2 + 2H2O。步驟三：電解熔融狀態的氯化鎂即可得到鎂，MgCl2 → Mg + Cl2。依據上述方法，在某次製鎂的反應後，共產生鎂 960 公克，則該次製鎂反應中，理論上會消耗重量百分濃度為 80% 的鹽酸共多少公克？(鎂的原子量為 24，氯化氫的分子量為 36.5)",
     "passage": "",
     "options": {
       "A": "1825",
@@ -1596,12 +1571,7 @@ export const ITEMS = [
       "D": "是脫水反應，化合物 X 最少含有 4 種元素"
     },
     "answer": "B",
-    "figures": [
-      {
-        "src": "assets/cap-nature-figures/109/fig-p52-1.png",
-        "alt": "109年第52題附圖"
-      }
-    ],
+    "figures": [],
     "steps": [
       {
         "t": "畫線處說明化合物X在酵素參與下和水反應，產生氫氰酸。有酵素參與，這是催化反應，不是脫水反應。"
@@ -1627,12 +1597,7 @@ export const ITEMS = [
       "D": "在竹筍生長處覆蓋黑色塑膠布，每日陽光較強時採收"
     },
     "answer": "C",
-    "figures": [
-      {
-        "src": "assets/cap-nature-figures/109/fig-p52-1.png",
-        "alt": "109年第53題附圖"
-      }
-    ],
+    "figures": [],
     "steps": [
       {
         "t": "竹筍出青是因為筍尖照到陽光後轉綠，而且出青後化合物X較多。要避免出青，就要遮光。"
@@ -1659,10 +1624,6 @@ export const ITEMS = [
     },
     "answer": "A",
     "figures": [
-      {
-        "src": "assets/cap-nature-figures/109/fig-p52-1.png",
-        "alt": "109年第54題附圖"
-      },
       {
         "src": "assets/cap-nature-figures/109/fig-q54-1.png",
         "alt": "109年第54題附圖"
