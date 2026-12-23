@@ -1,11 +1,19 @@
 import assert from "node:assert/strict";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import test from "node:test";
 import { Frac, Radical, checkAnswer, simplifyRational, Poly } from "../js/engine.js";
 import { CAP_PLAN, CAP_TRACK, DRILL_PLAN, DRILL_UNITS, bandOf, buildSet, sample, unitForDate } from "../js/units.js";
 import { PAPERS, SUBJECTS, paperFile } from "../js/papers.js";
 import { chineseNumber, formatCitation } from "../js/cap-format.js";
 import { CAP_BANK, capDraftKey, capPool, capRailUnits, capUnitForDate, sampleCapSet } from "../js/cap-bank.js";
+import {
+  NATURE_BANK,
+  natureCapDraftKey,
+  natureCapPool,
+  natureCapRailUnits,
+  natureCapUnitForDate,
+  sampleNatureCapSet,
+} from "../js/cap-nature-bank.js";
 import { PAPER_ITEMS, TOPIC_UNITS, examFocus, itemsByUnit } from "../js/paper-topics.js";
 import { NATURE_ITEMS, NATURE_UNITS, natureExamFocus } from "../js/nature-topics.js";
 import { CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus } from "../js/chinese-topics.js";
@@ -305,12 +313,22 @@ test("cap citations use chinese numerals without 一十", () => {
     10: "十", 11: "十一", 12: "十二", 13: "十三", 14: "十四", 15: "十五",
     16: "十六", 17: "十七", 18: "十八", 19: "十九", 20: "二十",
     21: "二十一", 22: "二十二", 23: "二十三", 24: "二十四", 25: "二十五", 26: "二十六",
+    27: "二十七", 28: "二十八", 29: "二十九", 30: "三十",
+    31: "三十一", 40: "四十", 41: "四十一", 50: "五十", 54: "五十四",
   };
-  for (let number = 1; number <= 26; number += 1) {
+  for (let number = 1; number <= 54; number += 1) {
     const text = chineseNumber(number);
-    assert.equal(text, expected[number], String(number));
+    if (expected[number]) assert.equal(text, expected[number], String(number));
     assert.equal(text.includes("一十"), false, text);
+    assert.equal(text.includes("零"), false, text);
+    assert.match(text, /^[一二三四五六七八九十]+$/, text);
   }
+  assert.equal(chineseNumber(10), "十");
+  assert.equal(chineseNumber(20), "二十");
+  assert.equal(chineseNumber(30), "三十");
+  assert.equal(chineseNumber(40), "四十");
+  assert.equal(chineseNumber(50), "五十");
+  assert.equal(chineseNumber(54), "五十四");
   assert.equal(formatCitation(106, 1), "(106年，第一題)");
   assert.equal(formatCitation(107, 10), "(107年，第十題)");
   assert.equal(formatCitation(110, 11), "(110年，第十一題)");
@@ -319,6 +337,8 @@ test("cap citations use chinese numerals without 一十", () => {
   assert.equal(formatCitation(112, 21), "(112年，第二十一題)");
   assert.equal(formatCitation(112, 25), "(112年，第二十五題)");
   assert.equal(formatCitation(110, 26), "(110年，第二十六題)");
+  assert.equal(formatCitation(106, 54), "(106年，第五十四題)");
+  assert.equal(formatCitation(111, 50), "(111年，第五十題)");
 });
 
 const OFFICIAL_MATH_ANSWERS = {
@@ -466,5 +486,136 @@ test("probability stays inside 0 and 1, and angle counts stay positive", () => {
       assert.equal(item.answer.kind, "number");
       assert.equal(item.answer.value.n > 0, true, item.stem);
     }
+  }
+});
+
+const OFFICIAL_NATURE_ANSWERS = {
+  106: "BABDBACBCBCBABABDDABABBACACDCCACDBACDCCDDBDCDDDCADDBAB",
+  107: "AADBCCDABDCBCABBADCDCBBDDADCACDCDBBAACAABCDCBABDACBBCB",
+  108: "DBCDABABAABABDDBDDBCBCCACABCABCCDBDAACDDBACADCAABDCBDC",
+  109: "AAACCBCAADBDCBCBADCDCACBDBBABACDCABDCCDBDADDBCBADDDBCA",
+  110: "ADCDDCABBACDBAACACBCDACAADDADDBBBABDDCDDACBCABACCCBBDB",
+  111: "ACDCABBBCACACACBCCBADBDBDDBBAACCADBDBABDDBCDDDADCD",
+  112: "DBDCAABCCBDAABBABACBDBCDDAAABCCCCDCABDDAADADCBBBAC",
+  113: "BBCCACACADBDDBDBBCBCACACDAABDADDDBCBBDCBDCDABDACCC",
+  114: "CBAADABADBCCDCBCACCBDCBABDDBDAABDDAABCCADBDCDDBDCB",
+  115: "ACBBCDBCCACDBCBAAADCDDCDBAACCABBBDCDBCDABDBCDCADDA",
+};
+
+test("nature bank matches the 520 official choice items", () => {
+  assert.equal(NATURE_BANK.length, 520);
+  const counts = {};
+  const seen = new Set();
+  const usedFigures = new Set();
+  for (const year of Object.keys(OFFICIAL_NATURE_ANSWERS).map(Number)) {
+    const official = NATURE_ITEMS[year];
+    const rows = NATURE_BANK.filter((item) => item.year === year).sort((left, right) => left.number - right.number);
+    counts[year] = rows.length;
+    assert.equal(rows.length, year <= 110 ? 54 : 50, String(year));
+    assert.equal(rows.length, official.length, String(year));
+    assert.equal(rows.map((item) => item.answer).join(""), OFFICIAL_NATURE_ANSWERS[year], String(year));
+    rows.forEach((item, index) => {
+      const [label, unit] = official[index];
+      const key = `${item.year}-${item.number}`;
+      assert.equal(seen.has(key), false, key);
+      seen.add(key);
+      assert.equal(item.number, Number(label), key);
+      assert.equal(item.unit, unit, key);
+      assert.ok(NATURE_UNITS[item.unit], key);
+      assert.equal(item.stem.trim().length > 0, true, key);
+      assert.deepEqual(Object.keys(item.options).sort(), ["A", "B", "C", "D"]);
+      for (const letter of ["A", "B", "C", "D"]) assert.equal(item.options[letter].trim().length > 0, true, `${key} ${letter}`);
+      assert.match(item.answer, /^[ABCD]$/, key);
+      assert.equal(item.steps.length > 0, true, key);
+      assert.equal(item.steps.every((step) => String(step.t || "").trim().length > 0), true, key);
+      const citation = formatCitation(item.year, item.number);
+      assert.match(citation, /^\(\d{3}年，第[一二三四五六七八九十]+題\)$/, citation);
+      assert.equal(citation.includes("一十"), false, citation);
+      assert.equal(citation.includes("零"), false, citation);
+      for (const figure of item.figures) {
+        assert.equal(figure.src.startsWith(`assets/cap-nature-figures/${item.year}/`), true, figure.src);
+        assert.equal(existsSync(figure.src), true, figure.src);
+        assert.equal(statSync(figure.src).size > 0, true, figure.src);
+        usedFigures.add(figure.src);
+      }
+    });
+  }
+  assert.deepEqual(counts, { 106: 54, 107: 54, 108: 54, 109: 54, 110: 54, 111: 50, 112: 50, 113: 50, 114: 50, 115: 50 });
+  assert.equal(usedFigures.size > 0, true);
+  for (const year of Object.keys(OFFICIAL_NATURE_ANSWERS)) {
+    const dir = `assets/cap-nature-figures/${year}`;
+    for (const name of readdirSync(dir)) {
+      if (!name.endsWith(".png")) continue;
+      const src = `${dir}/${name}`;
+      assert.equal(usedFigures.has(src), true, `orphan ${src}`);
+      assert.equal(statSync(src).size > 0, true, src);
+    }
+  }
+  const small = ["rock", "breath", "surface", "universe", "magnet", "matter", "wave", "solution", "light", "history"];
+  for (const unit of small) {
+    const pool = natureCapPool(unit);
+    assert.equal(pool.length <= 10, true, unit);
+    assert.equal(sampleNatureCapSet(unit, 7).length, pool.length, unit);
+  }
+});
+
+test("every 2026 nature cap day uses a unit that has real items", () => {
+  const rail = natureCapRailUnits();
+  assert.equal(rail.length, 33);
+  assert.equal(rail.some((unit) => unit.id === "coord"), true);
+  let days = 0;
+  for (let month = 1; month <= 12; month += 1) {
+    const last = new Date(2026, month, 0).getDate();
+    for (let day = 1; day <= last; day += 1) {
+      const iso = `2026-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const unit = natureCapUnitForDate(iso);
+      assert.equal(rail.some((item) => item.id === unit.id), true, iso);
+      assert.equal(natureCapPool(unit.id).length > 0, true, `${iso} ${unit.id}`);
+      days += 1;
+    }
+  }
+  assert.equal(days, 365);
+});
+
+test("nature and math coord drafts stay apart across subjects and years", () => {
+  const date = "2026-03-01";
+  const mathAll = capDraftKey(date, "coord", 0, 0);
+  const math114 = capDraftKey(date, "coord", 0, 114);
+  const natureAll = natureCapDraftKey(date, "coord", 0, 0);
+  const nature114 = natureCapDraftKey(date, "coord", 0, 114);
+  const nature115 = natureCapDraftKey(date, "coord", 0, 115);
+  assert.notEqual(mathAll, natureAll);
+  assert.notEqual(math114, nature114);
+  assert.notEqual(nature114, nature115);
+  const mathStore = { drafts: {}, open: {} };
+  const natureStore = { drafts: {}, open: {} };
+  mathStore.drafts[mathAll] = ["A"];
+  mathStore.open[mathAll] = [true];
+  natureStore.drafts[natureAll] = ["C"];
+  natureStore.open[natureAll] = [false];
+  natureStore.drafts[nature114] = ["B"];
+  assert.deepEqual(mathStore.drafts[mathAll], ["A"]);
+  assert.equal(mathStore.drafts[natureAll], undefined);
+  assert.deepEqual(natureStore.drafts[natureAll], ["C"]);
+  assert.deepEqual(natureStore.drafts[nature114], ["B"]);
+  assert.equal(natureStore.drafts[nature115], undefined);
+  assert.equal(natureCapPool("coord").length > 0, true);
+  assert.equal(capPool("coord").length > 0, true);
+  assert.notEqual(natureCapPool("coord")[0].stem, capPool("coord")[0].stem);
+});
+
+test("nature explanations keep inline math paired for katex", () => {
+  for (const item of NATURE_BANK) {
+    const id = `${item.year}-${item.number}`;
+    assertRichMath(item.stem, `${id} stem`);
+    assertRichMath(item.passage || "", `${id} passage`);
+    for (const letter of ["A", "B", "C", "D"]) assertRichMath(item.options[letter], `${id} ${letter}`);
+    item.steps.forEach((step, index) => {
+      if (step.t) assertRichMath(step.t, `${id} step ${index}`);
+      if (step.m) {
+        assert.equal(step.m.includes("$"), false, `${id} step ${index} display`);
+        assert.equal((step.m.match(/\{/g) || []).length, (step.m.match(/\}/g) || []).length, `${id} step ${index}`);
+      }
+    });
   }
 });
