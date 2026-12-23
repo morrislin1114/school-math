@@ -17,6 +17,9 @@
       const subject = params.get("subject");
       document.documentElement.dataset.subject = allowed.includes(subject) ? subject : "math";
     }
+    if (track === "cap" && params.get("subject") === "nature") {
+      document.documentElement.dataset.subject = "nature";
+    }
   </script>
 </head>
 <body>

@@ -10,7 +10,7 @@ import {
   unitsFor,
 } from "./units.js";
 import { capDraftKey, capPool, capRailUnits, capSeed, capUnitForDate, sampleCapSet, toProblem } from "./cap-bank.js";
-import { CAP_SOURCE_NOTE } from "./cap-format.js";
+import { CAP_SOURCE_NOTE, NATURE_CAP_SOURCE_NOTE } from "./cap-format.js";
 import { recordVisit } from "./visits.js";
 import { PAPERS, SUBJECTS, driveFile, paperByYear, paperFile, subjectById } from "./papers.js";
 import { PAPER_ITEMS, TOPIC_DOMAIN, TOPIC_DOMAIN_ORDER, TOPIC_UNITS, examFocus, itemCaption, itemsByUnit } from "./paper-topics.js";
@@ -45,7 +45,9 @@ const state = {
   paperUnit: "angle",
   paperFocus: "",
   capYear: 0,
+  capSubject: params.get("track") === "cap" && params.get("subject") === "nature" ? "nature" : "math",
 };
+let natureBank = null;
 let store = loadStore();
 
 const railEl = document.getElementById("rail");
@@ -64,37 +66,68 @@ if (preview === "blank" || preview === "key") {
   document.body.classList.add(preview === "key" ? "print-key" : "print-blank");
 }
 
-try {
-  if (isPapers()) {
-    applyPaperRoute();
-    renderPapers();
-    if (!SELFTEST) recordVisit();
-  } else {
-    applyInitialRoute();
-    renderAll();
-    if (SELFTEST) runSelftest();
-    else recordVisit();
+boot();
+
+async function boot() {
+  try {
+    if (isPapers()) {
+      applyPaperRoute();
+      renderPapers();
+      if (!SELFTEST) recordVisit();
+    } else {
+      applyCapSubjectFromUrl();
+      if (isNatureCap()) await ensureNatureBank();
+      applyInitialRoute();
+      renderAll();
+      if (SELFTEST) await runSelftest();
+      else recordVisit();
+    }
+  } catch (error) {
+    showFatal(error);
   }
-} catch (error) {
-  showFatal(error);
 }
 
 function storageKey() {
-  return state.track === "cap" ? "school-math-cap-v2" : STORAGE_KEY;
+  if (state.track !== "cap") return STORAGE_KEY;
+  return isNatureCap() ? "school-math-cap-nature-v1" : "school-math-cap-v2";
 }
 
 function units() {
+  if (isNatureCap()) return natureBank.natureCapRailUnits();
   if (isCap()) return capRailUnits();
   return unitsFor(state.track);
 }
 
 function dayUnit(date = state.date) {
+  if (isNatureCap()) return natureBank.natureCapUnitForDate(date);
   if (isCap()) return capUnitForDate(date);
   return unitForDate(date, state.track);
 }
 
 function isCap() {
   return state.track === "cap";
+}
+
+function isNatureCap() {
+  return state.track === "cap" && state.capSubject === "nature";
+}
+
+function applyCapSubjectFromUrl() {
+  state.capSubject = isCap() && params.get("subject") === "nature" ? "nature" : "math";
+}
+
+async function ensureNatureBank() {
+  if (natureBank) return natureBank;
+  natureBank = await import("./cap-nature-bank.js");
+  return natureBank;
+}
+
+function activeCapPool(unitId, year = 0) {
+  return isNatureCap() ? natureBank.natureCapPool(unitId, year) : capPool(unitId, year);
+}
+
+function activeCapSource() {
+  return isNatureCap() ? NATURE_CAP_SOURCE_NOTE : CAP_SOURCE_NOTE;
 }
 
 function isPapers() {
@@ -168,11 +201,13 @@ function formatDate(iso) {
 }
 
 function draftKey() {
+  if (isNatureCap()) return natureBank.natureCapDraftKey(state.date, state.unitId, state.variant, state.capYear);
   if (isCap()) return capDraftKey(state.date, state.unitId, state.variant, state.capYear);
   return `${state.date}|${state.unitId}|${state.variant}`;
 }
 
 function variantKey() {
+  if (isNatureCap()) return `nature|${state.date}|${state.unitId}|${state.capYear || 0}`;
   if (isCap()) return `${state.date}|${state.unitId}|${state.capYear || 0}`;
   return `${state.date}|${state.unitId}`;
 }
@@ -301,6 +336,7 @@ function syncUrl() {
   const next = new URLSearchParams();
   if (isCap()) {
     next.set("track", "cap");
+    if (isNatureCap()) next.set("subject", "nature");
     if (state.capYear) next.set("year", String(state.capYear));
   }
   next.set("date", state.date);
@@ -313,7 +349,15 @@ function syncUrl() {
 function loadProblems() {
   const unit = currentUnit();
   try {
-    if (isCap()) {
+    if (isNatureCap()) {
+      const picked = natureBank.sampleNatureCapSet(
+        state.unitId,
+        natureBank.natureCapSeed(state.date, state.unitId, state.variant, state.capYear),
+        state.capYear,
+      );
+      state.problems = picked.map(natureBank.toNatureProblem);
+      state.error = state.problems.length ? "" : "這個範圍沒有歷屆選擇題。";
+    } else if (isCap()) {
       const picked = sampleCapSet(state.unitId, capSeed(state.date, state.unitId, state.variant, state.capYear), state.capYear);
       state.problems = picked.map(toProblem);
       state.error = state.problems.length ? "" : "這個範圍沒有歷屆選擇題。";
@@ -343,7 +387,7 @@ function renderAll() {
   renderMast();
   renderProblems();
   markNav();
-  document.title = `${isCap() ? "會考每日十題" : "每日十題"}・${currentUnit().name}`;
+  document.title = `${isNatureCap() ? "自然會考每日十題" : isCap() ? "會考每日十題" : "每日十題"}・${currentUnit().name}`;
   document.body.dataset.track = state.track;
   document.body.dataset.unit = state.unitId;
   document.body.dataset.date = state.date;
@@ -356,14 +400,22 @@ function renderRail() {
   railEl.replaceChildren();
   const kicker = document.createElement("p");
   kicker.className = "rail-kicker";
-  kicker.textContent = isCap() ? "會考每日十題" : "每日十題";
+  kicker.textContent = isNatureCap() ? "自然會考每日十題" : isCap() ? "會考每日十題" : "每日十題";
   const switcher = document.createElement("div");
   switcher.className = "track-switch";
   switcher.append(trackButton("基本功", "drill"), trackButton("會考", "cap"), trackButton("數學歷屆試題", "papers", "math"));
+  if (isCap()) {
+    const subjects = document.createElement("div");
+    subjects.className = "track-switch";
+    subjects.append(capSubjectButton("數學", "math"), capSubjectButton("自然", "nature"));
+    railEl.append(kicker, switcher, subjects);
+  } else {
+    railEl.append(kicker, switcher);
+  }
   const title = document.createElement("p");
   title.className = "rail-title";
   title.textContent = isCap() ? "主題" : "單元";
-  railEl.append(kicker, switcher, title);
+  railEl.append(title);
   let domain = "";
   for (const unit of units()) {
     if (isCap() && unit.domain !== domain) {
@@ -404,7 +456,7 @@ function renderMast() {
 
   const kicker = document.createElement("p");
   kicker.className = "kicker";
-  kicker.textContent = isCap() ? "國中會考數學" : "國中數學基本功";
+  kicker.textContent = isNatureCap() ? "國中會考自然" : isCap() ? "國中會考數學" : "國中數學基本功";
 
   const heading = document.createElement("h1");
   heading.textContent = unit.name;
@@ -452,7 +504,7 @@ function renderMast() {
   );
   const actions = document.createElement("div");
   actions.className = "cluster";
-  const oneSet = isCap() && capPool(state.unitId, state.capYear).length <= 10;
+  const oneSet = isCap() && activeCapPool(state.unitId, state.capYear).length <= 10;
   if (state.variant > 0 && !oneSet) actions.append(button("上一組", "prev-set", "ghost"));
   const reshuffle = button("換一組", "reshuffle", "ghost", oneSet);
   if (oneSet) reshuffle.title = "這個範圍只有一組，題目不會再換";
@@ -492,7 +544,7 @@ function renderMast() {
 }
 
 function capMixText() {
-  const pool = capPool(state.unitId, state.capYear).length;
+  const pool = activeCapPool(state.unitId, state.capYear).length;
   const total = state.problems.length;
   if (!total) return "這個範圍沒有歷屆選擇題。";
   if (pool <= 10) return `這個範圍共 ${pool} 題歷屆選擇題，全部列在下面。`;
@@ -523,8 +575,21 @@ function capYearSwitch() {
 function capSource() {
   const source = document.createElement("p");
   source.className = "source";
-  source.textContent = CAP_SOURCE_NOTE;
+  source.textContent = activeCapSource();
   return source;
+}
+
+function capSubjectButton(label, subject) {
+  const node = document.createElement("button");
+  node.type = "button";
+  node.className = "track-btn";
+  node.dataset.action = "cap-subject";
+  node.dataset.subject = subject;
+  node.textContent = label;
+  const active = state.capSubject === subject;
+  node.classList.toggle("is-active", active);
+  node.setAttribute("aria-pressed", active ? "true" : "false");
+  return node;
 }
 
 function markNav() {
@@ -975,11 +1040,15 @@ function renderUnitMast() {
   const docs = document.createElement("div");
   docs.className = "paper-switch";
   appendPaperActions(docs);
-  const practiced = unitsFor("cap").some((item) => item.id === state.paperUnit);
+  const practiced = state.paperSubject === "math"
+    ? unitsFor("cap").some((item) => item.id === state.paperUnit)
+    : state.paperSubject === "nature" && Boolean(NATURE_UNITS[state.paperUnit]);
   if (practiced) {
     const practice = document.createElement("a");
     practice.className = "btn ghost";
-    practice.href = `./?track=cap&unit=${state.paperUnit}`;
+    practice.href = state.paperSubject === "nature"
+      ? `./?track=cap&subject=nature&unit=${state.paperUnit}`
+      : `./?track=cap&unit=${state.paperUnit}`;
     practice.textContent = "練這個單元";
     docs.append(practice);
   }
@@ -1011,7 +1080,7 @@ function renderTopics(year) {
   note.className = "source";
   const catalog = topicCatalog();
   const items = catalog.items[year] || [];
-  const practiced = items.some(([, unit]) => unitsFor("cap").some((item) => item.id === unit));
+  const practiced = items.some(([, unit]) => paperUnitHasPractice(unit));
   note.textContent = practiced
     ? "依題幹用到的主要觀念分類，一題一個單元。點上方的單元，會把十年的題號集中在一起。題號旁邊的名稱，有每日練習的可以點進去。"
     : "依題幹用到的主要觀念分類，一題一個單元。點上方的單元，會把十年的題號集中在一起。";
@@ -1049,7 +1118,7 @@ function renderTopics(year) {
 
 function topicName(unit) {
   const name = topicCatalog().units[unit] || unit;
-  const practiced = unitsFor("cap").some((item) => item.id === unit);
+  const practiced = paperUnitHasPractice(unit);
   if (!practiced) {
     const span = document.createElement("span");
     span.className = "topic-name";
@@ -1058,9 +1127,17 @@ function topicName(unit) {
   }
   const link = document.createElement("a");
   link.className = "topic-name";
-  link.href = `./?track=cap&unit=${unit}`;
+  link.href = state.paperSubject === "nature"
+    ? `./?track=cap&subject=nature&unit=${unit}`
+    : `./?track=cap&unit=${unit}`;
   link.textContent = name;
   return link;
+}
+
+function paperUnitHasPractice(unit) {
+  if (state.paperSubject === "math") return unitsFor("cap").some((item) => item.id === unit);
+  if (state.paperSubject === "nature") return Boolean(NATURE_UNITS[unit]);
+  return false;
 }
 
 function paperBlurb(paper) {
@@ -1422,6 +1499,7 @@ function onClick(event) {
   else if (action === "reshuffle") shiftVariant(1);
   else if (action === "prev-set") shiftVariant(-1);
   else if (action === "cap-year") selectCapYear(Number(trigger.dataset.year));
+  else if (action === "cap-subject") selectCapSubject(trigger.dataset.subject);
   else if (action === "choose") chooseOption(trigger);
   else if (action === "check-all") checkAll();
   else if (action === "check") checkCard(trigger.closest(".card"));
@@ -1457,6 +1535,7 @@ function selectTrack(track, subject = "") {
   if (state.track !== "papers") saveStore();
   const keepId = state.unitId;
   state.track = track;
+  if (track === "cap") state.capSubject = "math";
   if (track === "papers") {
     state.paperSubject = nextSubject;
     const catalog = topicCatalog();
@@ -1530,6 +1609,20 @@ function selectCapYear(year) {
   renderAll();
 }
 
+async function selectCapSubject(subject) {
+  if (!isCap()) return;
+  const next = subject === "nature" ? "nature" : "math";
+  if (next === state.capSubject) return;
+  saveStore();
+  state.capSubject = next;
+  if (isNatureCap()) await ensureNatureBank();
+  store = loadStore();
+  const keep = units().find((unit) => unit.id === state.unitId);
+  state.unitId = (keep || dayUnit()).id;
+  state.variant = store.variant[variantKey()] || 0;
+  renderAll();
+}
+
 function chooseOption(trigger) {
   const card = trigger.closest(".card");
   if (!card) return;
@@ -1564,7 +1657,7 @@ function goToday() {
 }
 
 function shiftVariant(amount) {
-  if (isCap() && amount > 0 && capPool(state.unitId, state.capYear).length <= 10) return;
+  if (isCap() && amount > 0 && activeCapPool(state.unitId, state.capYear).length <= 10) return;
   state.variant = Math.max(0, state.variant + amount);
   renderAll();
 }
@@ -1859,7 +1952,7 @@ function buildQuestionPages(root) {
   if (isCap()) {
     source = document.createElement("p");
     source.className = "pdf-source";
-    source.textContent = CAP_SOURCE_NOTE;
+    source.textContent = activeCapSource();
   }
   const bannerHeight = blockHeight(banner, gauge);
   const runHeight = blockHeight(running, gauge);
@@ -2064,7 +2157,7 @@ function showFatal(error) {
   box.textContent = `SELFTEST fail\n${error && error.stack ? error.stack : error}`;
 }
 
-function runSelftest() {
+async function runSelftest() {
   const box = document.getElementById("selftest");
   const openedOn = state.date;
   const openedUnit = state.unitId;
@@ -2152,6 +2245,41 @@ function runSelftest() {
     capCard.querySelector(`[data-choice='${capLetter}']`).click();
     capCard.querySelector("[data-action='check']").click();
     assert(capCard.dataset.status === "ok", "cap correct");
+    await selectCapSubject("nature");
+    assert(state.capSubject === "nature", "nature subject");
+    assert(document.querySelector(".kicker").textContent === "國中會考自然", "nature cap heading");
+    assert(document.querySelector(".source").textContent.includes("自然科"), "nature cap source");
+    assert(document.querySelector(".source").textContent.includes("僅供個人學習練習使用"), "nature cap use");
+    assert(document.querySelectorAll(".rail-domain").length === 5, "nature cap domains");
+    const natureCards = [...problemsEl.querySelectorAll(".card")];
+    assert(natureCards.length >= 1 && natureCards.length <= 10, "nature cap cards");
+    const natureCitation = document.querySelector(".citation").textContent;
+    assert(/^\(\d{3}年，第[一二三四五六七八九十]+題\)$/.test(natureCitation), `nature citation ${natureCitation}`);
+    assert(!natureCitation.includes("一十") && !natureCitation.includes("零"), "nature citation format");
+    assert(document.querySelectorAll(".choice").length >= 4, "nature cap choices");
+    const natureCard = natureCards[0];
+    const natureLetter = state.problems[0].answer.letter;
+    natureCard.querySelector(`[data-choice='${natureLetter}']`).click();
+    natureCard.querySelector("[data-action='check']").click();
+    assert(natureCard.dataset.status === "ok", "nature cap correct");
+    document.querySelector("[data-unit='coord']").click();
+    assert(state.unitId === "coord", "nature coord unit");
+    assert(document.querySelector("h1").textContent === "神經與內分泌", "nature coord heading");
+    const natureCoordStem = state.problems[0].stem;
+    document.querySelector("[data-choice='A']")?.click();
+    await selectCapSubject("math");
+    assert(state.capSubject === "math", "back to math subject");
+    document.querySelector("[data-unit='coord']").click();
+    assert(document.querySelector("h1").textContent === "坐標平面", "math coord heading");
+    assert(state.problems[0].stem !== natureCoordStem, "coord stems stay apart");
+    assert(document.querySelector(".card")?.dataset.choice !== "A", "coord choice stays apart");
+    document.querySelector("[data-action='cap-year'][data-year='106']").click();
+    assert(state.capYear === 106, "math year filter");
+    await selectCapSubject("nature");
+    assert(state.capYear === 106, "nature keeps year filter");
+    document.querySelector("[data-action='cap-year'][data-year='0']").click();
+    assert(state.capYear === 0, "nature all years");
+    await selectCapSubject("math");
     document.querySelector("[data-track='drill']").click();
     assert(state.track === "drill", "back to drill");
     assert(document.getElementById("nav-drill").classList.contains("is-active"), "nav drill active");
@@ -2242,6 +2370,8 @@ function runSelftest() {
     assert(document.querySelectorAll("[data-action='paper-item']").length === 46, "force items");
     assert(document.querySelector("[data-action='paper-item']").textContent.includes("115年"), "force year");
     assert(!document.getElementById("paper-panel").hidden, "nature unit shows pdf");
+    const naturePractice = [...document.querySelectorAll("a")].find((node) => node.textContent.includes("練這個單元"));
+    assert(naturePractice && naturePractice.getAttribute("href").includes("track=cap") && naturePractice.getAttribute("href").includes("subject=nature"), "nature practice link");
     document.querySelector("#nav-paper-social").click();
     assert(document.querySelector("h1").textContent === "115年社會科", "social heading");
     assert(document.querySelector("[data-view='focus']"), "social has focus");
