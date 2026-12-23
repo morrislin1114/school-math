@@ -1477,10 +1477,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/106/fig-q44-band.png",
         "alt": "106年第44題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/106/fig-q44-band-2.png",
-        "alt": "106年第44題附圖"
       }
     ],
     "steps": [

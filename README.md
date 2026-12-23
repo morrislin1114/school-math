@@ -100,6 +100,7 @@ https://morrislin1114.github.io/school-math/visits.html
 - `js/cap-items/`：各年數學題幹、選項、答案與詳解
 - `assets/cap-figures/`：從官方數學試題裁下的附圖
 - `js/cap-nature-bank.js`：106–115 年自然選擇題題庫與抽題，只在自然會考載入
+- `js/cap-nature-load.js`：自然題庫動態載入與失敗重試
 - `js/cap-nature-items/`：各年自然題幹、選項、答案與詳解
 - `assets/cap-nature-figures/`：從官方自然試題裁下的附圖
 - `js/papers.js`：106–115 年數學科試題的官方檔案位置

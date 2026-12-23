@@ -1243,10 +1243,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/109/fig-q40-band.png",
         "alt": "109年第40題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/109/fig-q40-band-2.png",
-        "alt": "109年第40題附圖"
       }
     ],
     "steps": [

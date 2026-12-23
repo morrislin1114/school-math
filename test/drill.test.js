@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 import { Frac, Radical, checkAnswer, simplifyRational, Poly } from "../js/engine.js";
 import { CAP_PLAN, CAP_TRACK, DRILL_PLAN, DRILL_UNITS, bandOf, buildSet, sample, unitForDate } from "../js/units.js";
 import { PAPERS, SUBJECTS, paperFile } from "../js/papers.js";
 import { chineseNumber, formatCitation } from "../js/cap-format.js";
-import { CAP_BANK, capDraftKey, capPool, capRailUnits, capUnitForDate, sampleCapSet } from "../js/cap-bank.js";
+import { CAP_BANK, capDraftKey, capPool, capRailUnits, capUnitForDate, capVariantKey, sampleCapSet } from "../js/cap-bank.js";
+import { createNatureBankLoader, createRequestGate } from "../js/cap-nature-load.js";
 import {
   CAP_NATURE_BANK,
   natureCapDraftKey,
@@ -554,7 +556,10 @@ test("nature and math coord drafts stay isolated across subjects and years", () 
   const natureAll = natureCapDraftKey(date, "coord", 0, 0);
   const nature114 = natureCapDraftKey(date, "coord", 0, 114);
   const nature115 = natureCapDraftKey(date, "coord", 0, 115);
-  assert.equal(mathAll.includes("math"), true);
+  assert.equal(mathAll, "2026-03-01|coord|0|0");
+  assert.equal(capVariantKey(date, "coord", 0), "2026-03-01|coord|0");
+  assert.equal(mathAll.includes("math|"), false);
+  assert.equal(capVariantKey(date, "coord", 114).includes("math|"), false);
   assert.equal(natureAll.includes("nature"), true);
   assert.notEqual(mathAll, natureAll);
   assert.notEqual(natureAll, nature114);
@@ -569,6 +574,69 @@ test("nature and math coord drafts stay isolated across subjects and years", () 
   assert.equal(store.drafts[nature114], undefined);
   assert.deepEqual(store.open[nature114], [true]);
   assert.equal(store.open[nature115], undefined);
+});
+
+test("nature figures contain no blank leftover crops", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const root = "assets/cap-nature-figures";
+  const files = [];
+  for (const year of readdirSync(root)) {
+    for (const name of readdirSync(join(root, year))) {
+      if (name.endsWith(".png")) files.push(join(root, year, name));
+    }
+  }
+  assert.equal(files.length > 0, true);
+  assert.equal(files.some((file) => file.endsWith("-band-2.png")), false);
+  const report = execFileSync("python3", ["-c", `
+from PIL import Image
+import sys
+blank = []
+for path in sys.argv[1:]:
+    im = Image.open(path).convert("RGB")
+    if all(lo == 255 and hi == 255 for lo, hi in im.getextrema()):
+        blank.append(path)
+print("\\n".join(blank))
+`, ...files], { encoding: "utf8" }).trim();
+  assert.equal(report, "", report);
+  for (const item of CAP_NATURE_BANK) {
+    for (const figure of item.figures) {
+      assert.equal(figure.src.endsWith("-band-2.png"), false, figure.src);
+      assert.equal(existsSync(figure.src), true, figure.src);
+    }
+  }
+});
+
+test("nature subject load ignores stale requests and retries after failure", async () => {
+  const gate = createRequestGate();
+  const first = gate.next();
+  const second = gate.next();
+  assert.equal(gate.isCurrent(first), false);
+  assert.equal(gate.isCurrent(second), true);
+
+  let calls = 0;
+  const loader = createNatureBankLoader(async () => {
+    calls += 1;
+    if (calls === 1) throw new Error("blocked");
+    return { ok: true, calls };
+  });
+  await assert.rejects(() => loader.load(), /blocked/);
+  const loaded = await loader.load();
+  assert.equal(loaded.ok, true);
+  assert.equal(calls, 2);
+  const again = await loader.load();
+  assert.equal(again.calls, 2);
+
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const select = app.slice(app.indexOf("async function selectCapSubject"), app.indexOf("function selectYear"));
+  const awaitAt = select.indexOf("await ensureNatureBank()");
+  const saveAt = select.indexOf("saveStore()");
+  const subjectAt = select.indexOf("state.capSubject = next");
+  assert.equal(awaitAt > 0 && saveAt > awaitAt && subjectAt > awaitAt, true);
+  assert.equal(select.includes("capSubjectGate.isCurrent(reqId)"), true);
+  assert.equal(select.includes("自然科題庫載入失敗，請再試一次"), true);
+  assert.equal(select.includes("載入自然科題庫中…"), true);
+  const loaderSrc = readFileSync(new URL("../js/cap-nature-load.js", import.meta.url), "utf8");
+  assert.equal(loaderSrc.includes("pending = null"), true);
 });
 
 test("nature explanations keep inline math paired for katex", () => {

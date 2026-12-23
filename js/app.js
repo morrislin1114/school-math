@@ -9,7 +9,8 @@ import {
   unitForDate,
   unitsFor,
 } from "./units.js";
-import { capDraftKey, capPool, capRailUnits, capSeed, capUnitForDate, sampleCapSet, toProblem } from "./cap-bank.js";
+import { capDraftKey, capPool, capRailUnits, capSeed, capUnitForDate, capVariantKey, sampleCapSet, toProblem } from "./cap-bank.js";
+import { createNatureBankLoader, createRequestGate } from "./cap-nature-load.js";
 import { CAP_NATURE_SOURCE_NOTE, CAP_SOURCE_NOTE } from "./cap-format.js";
 import { recordVisit } from "./visits.js";
 import { PAPERS, SUBJECTS, driveFile, paperByYear, paperFile, subjectById } from "./papers.js";
@@ -48,6 +49,9 @@ const state = {
   capSubject: params.get("track") === "cap" && params.get("subject") === "nature" ? "nature" : "math",
 };
 let natureApi = null;
+let natureBootFailed = false;
+const capSubjectGate = createRequestGate();
+const natureBankLoader = createNatureBankLoader(() => import("./cap-nature-bank.js"));
 let store = loadStore();
 
 const railEl = document.getElementById("rail");
@@ -71,7 +75,17 @@ boot().catch((error) => {
 });
 
 async function boot() {
-  if (isCap() && isNatureCap()) await ensureNatureBank();
+  if (isCap() && isNatureCap()) {
+    setNatureLoadNote("載入自然科題庫中…");
+    try {
+      await ensureNatureBank();
+    } catch (error) {
+      console.error(error);
+      state.capSubject = "math";
+      store = loadStore();
+      natureBootFailed = true;
+    }
+  }
   if (isPapers()) {
     applyPaperRoute();
     renderPapers();
@@ -80,13 +94,27 @@ async function boot() {
   }
   applyInitialRoute();
   renderAll();
+  if (natureBootFailed) setNatureLoadNote("自然科題庫載入失敗，請再試一次", true);
   if (SELFTEST) runSelftest();
   else recordVisit();
 }
 
 async function ensureNatureBank() {
-  if (!natureApi) natureApi = await import("./cap-nature-bank.js");
+  if (natureApi) return natureApi;
+  natureApi = await natureBankLoader.load();
   return natureApi;
+}
+
+function setNatureLoadNote(text, isError = false) {
+  if (!text) {
+    loadNote.hidden = true;
+    loadNote.textContent = "";
+    loadNote.classList.remove("is-error");
+    return;
+  }
+  loadNote.hidden = false;
+  loadNote.textContent = text;
+  loadNote.classList.toggle("is-error", isError);
 }
 
 function storageKey() {
@@ -199,7 +227,7 @@ function draftKey() {
 }
 
 function variantKey() {
-  if (isCap()) return `${state.capSubject}|${state.date}|${state.unitId}|${state.capYear || 0}`;
+  if (isCap()) return capVariantKey(state.date, state.unitId, state.capYear);
   return `${state.date}|${state.unitId}`;
 }
 
@@ -1361,7 +1389,7 @@ function choiceButtons(problem, selected) {
   return wrap;
 }
 
-function appendQuestionBody(parent, problem, display) {
+function appendQuestionBody(parent, problem, display, lazyFigures = true) {
   if (problem.answer?.kind !== "choice") {
     const stem = document.createElement("div");
     stem.className = "stem";
@@ -1383,10 +1411,10 @@ function appendQuestionBody(parent, problem, display) {
   cite.textContent = problem.citation;
   stem.append(cite);
   parent.append(stem);
-  if (problem.figures?.length) parent.append(figureBlock(problem));
+  if (problem.figures?.length) parent.append(figureBlock(problem, lazyFigures));
 }
 
-function figureBlock(problem) {
+function figureBlock(problem, lazy = true) {
   const wrap = document.createElement("div");
   wrap.className = "figures";
   for (const figure of problem.figures) {
@@ -1394,6 +1422,7 @@ function figureBlock(problem) {
     image.className = "figure";
     image.src = figure.src;
     image.alt = figure.alt || "";
+    if (lazy) image.loading = "lazy";
     wrap.append(image);
   }
   return wrap;
@@ -1524,8 +1553,12 @@ function selectTrack(track, subject = "") {
     : "";
   const nextCapSubject = track === "cap" && subject === "nature" ? "nature" : "math";
   if (track === state.track && (track !== "papers" || nextSubject === state.paperSubject) && (track !== "cap" || nextCapSubject === state.capSubject)) return;
+  capSubjectGate.next();
+  setNatureLoadNote("");
   if (state.track !== "papers") saveStore();
   const keepId = state.unitId;
+  const previousTrack = state.track;
+  const previousSubject = state.capSubject;
   state.track = track;
   if (track === "papers") {
     state.paperSubject = nextSubject;
@@ -1536,32 +1569,74 @@ function selectTrack(track, subject = "") {
     renderPapers();
     return;
   }
-  if (track === "cap") state.capSubject = nextCapSubject;
-  const finish = () => {
+  const finishCap = (subjectId) => {
+    state.capSubject = subjectId;
+    store = loadStore();
+    const keep = units().find((unit) => unit.id === keepId);
+    state.unitId = (keep || dayUnit()).id;
+    state.variant = store.variant[variantKey()] || 0;
+    setNatureLoadNote("");
+    renderAll();
+  };
+  if (track === "cap" && nextCapSubject === "nature" && !natureApi) {
+    const reqId = capSubjectGate.next();
+    setNatureLoadNote("載入自然科題庫中…");
+    ensureNatureBank()
+      .then(() => {
+        if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
+        finishCap("nature");
+      })
+      .catch((error) => {
+        console.error(error);
+        if (!capSubjectGate.isCurrent(reqId)) return;
+        state.track = previousTrack;
+        state.capSubject = previousSubject;
+        store = loadStore();
+        if (state.track === "papers") renderPapers();
+        else renderAll();
+        setNatureLoadNote("自然科題庫載入失敗，請再試一次", true);
+      });
+    return;
+  }
+  if (track === "cap") finishCap(nextCapSubject);
+  else {
     store = loadStore();
     const keep = units().find((unit) => unit.id === keepId);
     state.unitId = (keep || dayUnit()).id;
     state.variant = store.variant[variantKey()] || 0;
     renderAll();
-  };
-  if (track === "cap" && state.capSubject === "nature" && !natureApi) {
-    ensureNatureBank().then(finish).catch((error) => showFatal(error));
-    return;
   }
-  finish();
 }
 
 async function selectCapSubject(subject) {
   if (!isCap()) return;
   const next = subject === "nature" ? "nature" : "math";
+  if (next === state.capSubject && next === "math") {
+    capSubjectGate.next();
+    setNatureLoadNote("");
+    return;
+  }
   if (next === state.capSubject) return;
+  const reqId = capSubjectGate.next();
+  if (next === "nature") {
+    setNatureLoadNote("載入自然科題庫中…");
+    try {
+      await ensureNatureBank();
+    } catch (error) {
+      console.error(error);
+      if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
+      setNatureLoadNote("自然科題庫載入失敗，請再試一次", true);
+      return;
+    }
+    if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
+  }
   saveStore();
   state.capSubject = next;
   state.capYear = 0;
-  if (next === "nature") await ensureNatureBank();
   store = loadStore();
   state.unitId = dayUnit().id;
   state.variant = store.variant[variantKey()] || 0;
+  setNatureLoadNote("");
   renderAll();
 }
 
@@ -1865,7 +1940,7 @@ function questionItem(problem, index) {
   top.textContent = itemLabel(problem, index);
   main.append(top);
   if (problem.answer?.kind === "choice") {
-    appendQuestionBody(main, problem, true);
+    appendQuestionBody(main, problem, true, false);
     main.append(optionList(problem, false));
     item.append(main);
     return item;
@@ -1896,7 +1971,7 @@ function answerItem(problem, index) {
   const steps = stepList(problem, "pdf-steps", "pdf-step-text", "pdf-step-math");
   if (problem.answer?.kind === "choice") {
     const body = document.createElement("div");
-    appendQuestionBody(body, problem, false);
+    appendQuestionBody(body, problem, false, false);
     typesetRich(answer, `(${problem.answer.letter}) ${problem.options[problem.answer.letter]}`);
     item.append(top, body, optionList(problem, true), label, answer, steps);
     return item;

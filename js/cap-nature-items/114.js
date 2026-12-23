@@ -590,10 +590,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/114/fig-q18-band.png",
         "alt": "114年第18題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/114/fig-q18-band-2.png",
-        "alt": "114年第18題附圖"
       }
     ],
     "steps": [

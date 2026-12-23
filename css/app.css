@@ -650,6 +650,7 @@ a.topic-name { border-bottom: 1px solid var(--rule); }
 .streak { color: var(--ink-soft); font-size: 14px; }
 
 .load-note { color: var(--ink-soft); }
+.load-note.is-error { color: var(--bad); }
 
 .problems {
   list-style: none;

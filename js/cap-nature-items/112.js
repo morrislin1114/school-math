@@ -462,10 +462,6 @@ export const ITEMS = [
       {
         "src": "assets/cap-nature-figures/112/fig-q15-band.png",
         "alt": "112年第15題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/112/fig-q15-band-2.png",
-        "alt": "112年第15題附圖"
       }
     ],
     "steps": [
@@ -898,10 +894,6 @@ export const ITEMS = [
     "figures": [
       {
         "src": "assets/cap-nature-figures/112/fig-q28-band.png",
-        "alt": "112年第28題附圖"
-      },
-      {
-        "src": "assets/cap-nature-figures/112/fig-q28-band-2.png",
         "alt": "112年第28題附圖"
       }
     ],
