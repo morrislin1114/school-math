@@ -736,8 +736,8 @@ test("primary navigation is four tabs with dropdown filters and no rail", () => 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(html.includes('id="rail"'), false);
   assert.equal(html.includes('id="filter-bar"'), true);
-  assert.equal(html.includes("css/app.css?v=20261224a"), true);
-  assert.equal(html.includes("js/app.js?v=20261224a"), true);
+  assert.equal(html.includes("css/app.css?v=20261224b"), true);
+  assert.equal(html.includes("js/app.js?v=20261224b"), true);
   const nav = html.slice(html.indexOf('<nav class="site-nav'), html.indexOf("</nav>"));
   assert.equal((nav.match(/<a /g) || []).length, 4);
   assert.equal(nav.includes(">基本功<"), true);
@@ -756,6 +756,51 @@ test("primary navigation is four tabs with dropdown filters and no rail", () => 
   assert.equal(app.includes("school-math-cap-nature-v1"), true);
   assert.equal(html.includes('track === "focus"'), true);
   assert.equal(html.includes('subject=writing') || html.includes("writing"), true);
+});
+
+test("papers boot keeps a valid practice date so drill and cap tabs can open", () => {
+  assert.equal(unitForDate(""), undefined);
+  assert.equal(unitForDate("not-a-date"), undefined);
+  assert.equal(capUnitForDate(""), undefined);
+  assert.equal(capUnitForDate("not-a-date"), undefined);
+  assert.equal(natureCapUnitForDate(""), undefined);
+  assert.equal(natureCapUnitForDate("not-a-date"), undefined);
+  assert.equal(typeof unitForDate("2026-12-24").id, "string");
+  assert.equal(typeof capUnitForDate("2026-12-24").id, "string");
+  assert.equal(typeof natureCapUnitForDate("2026-12-24").id, "string");
+
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.equal(html.includes("css/app.css?v=20261224b"), true);
+  assert.equal(html.includes("js/app.js?v=20261224b"), true);
+
+  const stateInit = app.slice(app.indexOf("const state = {"), app.indexOf("let natureApi"));
+  assert.equal(stateInit.includes('date: ""'), false);
+  assert.equal(stateInit.includes("date: todayIso()"), true);
+
+  const boot = app.slice(app.indexOf("async function boot()"), app.indexOf("async function ensureNatureBank"));
+  const dateAt = boot.indexOf('state.date = validDate(params.get("date")) || todayIso()');
+  const papersAt = boot.indexOf("if (isPapers())");
+  const earlyReturnAt = boot.indexOf("return;", papersAt);
+  assert.equal(dateAt >= 0 && papersAt > dateAt && earlyReturnAt > papersAt, true);
+
+  const dayUnit = app.slice(app.indexOf("function dayUnit("), app.indexOf("function isCap("));
+  assert.equal(dayUnit.includes("const effectiveDate = validDate(date) || todayIso()"), true);
+  assert.equal(dayUnit.includes("natureCapUnitForDate(effectiveDate)"), true);
+  assert.equal(dayUnit.includes("capUnitForDate(effectiveDate)"), true);
+  assert.equal(dayUnit.includes("unitForDate(effectiveDate, state.track)"), true);
+  assert.equal(dayUnit.includes("unitForDate(date, state.track)"), false);
+
+  const select = app.slice(app.indexOf("function selectTrack("), app.indexOf("async function selectCapSubject"));
+  const ensureAt = select.indexOf("ensurePracticeDate()");
+  const finishAt = select.indexOf("const finishCap");
+  const dayAt = select.indexOf("dayUnit()");
+  assert.equal(ensureAt >= 0 && finishAt > ensureAt && dayAt > ensureAt, true);
+  assert.equal(select.includes("state.date = validDate(state.date) || todayIso()") || app.includes("function ensurePracticeDate()"), true);
+  assert.equal(app.includes("state.date = validDate(state.date) || todayIso()"), true);
+
+  const ensure = app.slice(app.indexOf("function ensurePracticeDate()"), app.indexOf("function dayUnit("));
+  assert.equal(ensure.includes("state.date = validDate(state.date) || todayIso()"), true);
 });
 
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {

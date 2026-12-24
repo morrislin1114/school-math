@@ -41,7 +41,7 @@ function papersTrackParam(track = params.get("track")) {
 
 const state = {
   track: params.get("track") === "cap" ? "cap" : papersTrackParam() ? "papers" : "drill",
-  date: "",
+  date: todayIso(),
   unitId: "",
   variant: 0,
   problems: [],
@@ -83,6 +83,7 @@ boot().catch((error) => {
 });
 
 async function boot() {
+  state.date = validDate(params.get("date")) || todayIso();
   if (isCap() && isNatureCap()) {
     setNatureLoadNote("載入自然科題庫中…");
     try {
@@ -135,9 +136,15 @@ function units() {
   return unitsFor(state.track);
 }
 
+function ensurePracticeDate() {
+  state.date = validDate(state.date) || todayIso();
+  return state.date;
+}
+
 function dayUnit(date = state.date) {
-  if (isCap()) return isNatureCap() ? natureApi.natureCapUnitForDate(date) : capUnitForDate(date);
-  return unitForDate(date, state.track);
+  const effectiveDate = validDate(date) || todayIso();
+  if (isCap()) return isNatureCap() ? natureApi.natureCapUnitForDate(effectiveDate) : capUnitForDate(effectiveDate);
+  return unitForDate(effectiveDate, state.track);
 }
 
 function isCap() {
@@ -1516,8 +1523,13 @@ function selectTrack(track, subject = "", view = "") {
     renderPapers();
     return;
   }
+  ensurePracticeDate();
+  if (!Number.isInteger(state.variant) || state.variant < 0) state.variant = 0;
+  if (!(state.capYear === 0 || (state.capYear >= 106 && state.capYear <= 115))) state.capYear = 0;
+  if (state.capSubject !== "nature") state.capSubject = "math";
   const finishCap = (subjectId) => {
-    state.capSubject = subjectId;
+    ensurePracticeDate();
+    state.capSubject = subjectId === "nature" ? "nature" : "math";
     store = loadStore();
     const keep = units().find((unit) => unit.id === keepId);
     state.unitId = (keep || dayUnit()).id;
@@ -1547,6 +1559,7 @@ function selectTrack(track, subject = "", view = "") {
   }
   if (track === "cap") finishCap(nextCapSubject);
   else {
+    ensurePracticeDate();
     store = loadStore();
     const keep = units().find((unit) => unit.id === keepId);
     state.unitId = (keep || dayUnit()).id;
@@ -1579,6 +1592,7 @@ async function selectCapSubject(subject) {
     if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
   }
   saveStore();
+  ensurePracticeDate();
   state.capSubject = next;
   state.capYear = 0;
   store = loadStore();
@@ -1650,6 +1664,7 @@ function selectPaperItem(year, label) {
 
 function selectUnit(unitId) {
   if (!units().some((unit) => unit.id === unitId)) return;
+  ensurePracticeDate();
   state.unitId = unitId;
   state.variant = store.variant[variantKey()] || 0;
   renderAll();
@@ -1657,6 +1672,7 @@ function selectUnit(unitId) {
 
 function selectCapYear(year) {
   if (!isCap()) return;
+  ensurePracticeDate();
   state.capYear = year >= 106 && year <= 115 ? year : 0;
   state.variant = store.variant[variantKey()] || 0;
   renderAll();
@@ -1680,7 +1696,7 @@ function chooseOption(trigger) {
 }
 
 function shiftDate(amount) {
-  const next = addDays(state.date, amount);
+  const next = addDays(ensurePracticeDate(), amount);
   if (amount > 0 && next > todayIso()) return;
   state.date = next;
   state.unitId = dayUnit().id;
