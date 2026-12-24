@@ -646,6 +646,40 @@ test("social drafts stay isolated from math and nature", () => {
   assert.deepEqual(store.drafts[socialAll], ["C"]);
 });
 
+test("selectCapSubject cancels stale loads when reselecting the current subject", () => {
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const select = app.slice(app.indexOf("async function selectCapSubject"), app.indexOf("function selectPaperSubject"));
+  const guard = select.slice(select.indexOf("const next = normalizeCapSubject(subject);"), select.indexOf("const reqId = capSubjectGate.next();"));
+  assert.equal(guard.includes("if (next === state.capSubject)"), true);
+  assert.equal(guard.includes("capSubjectGate.next()"), true);
+  assert.equal(guard.includes('setNatureLoadNote("")'), true);
+  assert.equal(guard.includes("return;"), true);
+  assert.equal(select.includes('if (next === state.capSubject && next === "math")'), false);
+  assert.equal((select.match(/if \(next === state\.capSubject\)/g) || []).length, 1);
+});
+
+test("social papers and focus expose practice links for units with 115 items", () => {
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const hasPractice = app.slice(app.indexOf("function paperUnitHasPractice"), app.indexOf("function paperPracticeHref"));
+  const href = app.slice(app.indexOf("function paperPracticeHref"), app.indexOf("function topicName"));
+  assert.equal(hasPractice.includes('state.paperSubject === "social"'), true);
+  assert.equal(hasPractice.includes("(SOCIAL_ITEMS[115] || []).some(([, id]) => id === unit)"), true);
+  assert.equal(href.includes('state.paperSubject === "social"'), true);
+  assert.equal(href.includes("./?track=cap&subject=social&unit=${unit}"), true);
+
+  const active = new Set((SOCIAL_ITEMS[115] || []).map(([, unit]) => unit));
+  assert.equal(active.size, 26);
+  for (const unit of ["indig", "earlycn", "intl"]) assert.equal(active.has(unit), false, unit);
+  for (const unit of Object.keys(SOCIAL_UNITS)) {
+    const expected = active.has(unit);
+    assert.equal(socialCapRailUnits().some((item) => item.id === unit), expected, unit);
+    if (expected) {
+      assert.equal(`./?track=cap&subject=social&unit=${unit}`.includes(`unit=${unit}`), true);
+    }
+  }
+  assert.equal(socialCapRailUnits().length, 26);
+});
+
 test("social subject load ignores stale requests and retries after failure", async () => {
   let calls = 0;
   const loader = createSocialBankLoader(async () => {

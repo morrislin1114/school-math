@@ -1138,12 +1138,14 @@ function renderTopics(year) {
 
 function paperUnitHasPractice(unit) {
   if (state.paperSubject === "nature") return Boolean(NATURE_UNITS[unit]);
+  if (state.paperSubject === "social") return (SOCIAL_ITEMS[115] || []).some(([, id]) => id === unit);
   if (state.paperSubject === "math") return unitsFor("cap").some((item) => item.id === unit);
   return false;
 }
 
 function paperPracticeHref(unit) {
   if (state.paperSubject === "nature") return `./?track=cap&subject=nature&unit=${unit}`;
+  if (state.paperSubject === "social") return `./?track=cap&subject=social&unit=${unit}`;
   return `./?track=cap&unit=${unit}`;
 }
 
@@ -1658,12 +1660,11 @@ function selectTrack(track, subject = "", view = "") {
 async function selectCapSubject(subject) {
   if (!isCap()) return;
   const next = normalizeCapSubject(subject);
-  if (next === state.capSubject && next === "math") {
+  if (next === state.capSubject) {
     capSubjectGate.next();
     setNatureLoadNote("");
     return;
   }
-  if (next === state.capSubject) return;
   const reqId = capSubjectGate.next();
   if (next === "nature") {
     setNatureLoadNote("載入自然科題庫中…");

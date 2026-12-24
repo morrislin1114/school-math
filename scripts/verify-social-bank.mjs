@@ -39,13 +39,35 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--years") {
-      const value = argv[i + 1] || "";
-      years.push(...value.split(",").map((part) => Number(part.trim())).filter(Boolean));
+      const value = argv[i + 1];
+      if (!value || value.startsWith("--")) {
+        console.error("missing value for --years");
+        process.exit(1);
+      }
+      const parsed = value.split(",").map((part) => Number(part.trim()));
+      if (!parsed.length || parsed.some((year) => !Number.isInteger(year) || year < 106 || year > 115)) {
+        console.error(`invalid --years value: ${value}`);
+        process.exit(1);
+      }
+      years.push(...parsed);
       i += 1;
     } else if (arg === "--no-pdf") pdf = false;
     else if (arg === "--pdf") pdf = true;
+    else {
+      console.error(`unknown argument: ${arg}`);
+      process.exit(1);
+    }
   }
   return { years, pdf };
+}
+
+function chromeExecutable() {
+  const override = process.env.CHROME_PATH || process.env.PUPPETEER_EXECUTABLE_PATH;
+  if (override) return override;
+  for (const candidate of ["/usr/local/bin/google-chrome", "/usr/bin/google-chrome"]) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return undefined;
 }
 
 function availableYears() {
@@ -74,6 +96,7 @@ function pngInfo(path) {
   const width = buf.readUInt32BE(16);
   const height = buf.readUInt32BE(20);
   if (!width || !height) return { ok: false, reason: "empty dimensions" };
+  if (width < 16 || height < 16) return { ok: false, reason: `tiny dimensions ${width}x${height}` };
   return { ok: true, width, height, md5: createHash("md5").update(buf).digest("hex") };
 }
 
@@ -119,7 +142,8 @@ function spawnSyncPython(script, files) {
 }
 
 function textFields(item) {
-  return [item.stem || "", item.passage || "", item.options?.A || "", item.options?.B || "", item.options?.C || "", item.options?.D || ""];
+  const steps = (item.steps || []).flatMap((step) => [step?.t || "", step?.m || ""]);
+  return [item.stem || "", item.passage || "", item.options?.A || "", item.options?.B || "", item.options?.C || "", item.options?.D || "", ...steps];
 }
 
 async function verifyYears(years) {
@@ -130,6 +154,7 @@ async function verifyYears(years) {
     if (items.length !== expected) fail(`${year}: expected ${expected} items, got ${items.length}`);
     const official = OFFICIAL_ANSWERS[year];
     const mapping = SOCIAL_ITEMS[year] || [];
+    if (!official) fail(`${year}: missing official answer key`);
     if (official && official.length !== items.length) fail(`${year}: official answer length ${official.length} != items ${items.length}`);
     const numbers = items.map((item) => item.number);
     const unique = new Set(numbers);
@@ -271,7 +296,7 @@ async function verifyPdf() {
   const { port } = server.address();
   const browser = await playwright.chromium.launch({
     headless: true,
-    executablePath: existsSync("/usr/local/bin/google-chrome") ? "/usr/local/bin/google-chrome" : undefined,
+    executablePath: chromeExecutable(),
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
   });
   const page = await browser.newPage({ acceptDownloads: true, viewport: { width: 1280, height: 800 } });
