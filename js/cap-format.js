@@ -19,3 +19,5 @@ export function formatCitation(year, number) {
 export const CAP_SOURCE_NOTE = "題目與參考答案來源：教育部國民及學前教育署／臺師大心測中心 106–115 年國中教育會考數學科歷屆試題，僅供個人學習練習使用。";
 
 export const CAP_NATURE_SOURCE_NOTE = "題目與參考答案來源：教育部國民及學前教育署／臺師大心測中心 106–115 年國中教育會考自然科歷屆試題，僅供個人學習練習使用。";
+
+export const CAP_SOCIAL_SOURCE_NOTE = "題目與參考答案來源：教育部國民及學前教育署／臺師大心測中心 115 年國中教育會考社會科歷屆試題，僅供個人學習練習使用。";

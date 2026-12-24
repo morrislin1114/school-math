@@ -8,6 +8,16 @@ import { PAPERS, SUBJECTS, paperFile } from "../js/papers.js";
 import { chineseNumber, formatCitation } from "../js/cap-format.js";
 import { CAP_BANK, capDraftKey, capPool, capRailUnits, capUnitForDate, capVariantKey, sampleCapSet } from "../js/cap-bank.js";
 import { createNatureBankLoader, createRequestGate } from "../js/cap-nature-load.js";
+import { createSocialBankLoader } from "../js/cap-social-load.js";
+import {
+  CAP_SOCIAL_BANK,
+  socialCapDraftKey,
+  socialCapPool,
+  socialCapRailUnits,
+  socialCapUnitForDate,
+  socialCapVariantKey,
+  sampleSocialCapSet,
+} from "../js/cap-social-bank.js";
 import {
   CAP_NATURE_BANK,
   natureCapDraftKey,
@@ -549,6 +559,148 @@ test("every 2026 nature cap day uses a unit that has real items", () => {
   assert.equal(days, 365);
 });
 
+const OFFICIAL_SOCIAL_ANSWERS = {
+  115: "ADCAADDBACCDCACABBABDCBBABAABABDACCCDDBABDBDCACBDACBBD",
+};
+
+test("social cap bank matches the 54 official 115 choice items", () => {
+  assert.equal(CAP_SOCIAL_BANK.length, 54);
+  const official = SOCIAL_ITEMS[115];
+  const rows = [...CAP_SOCIAL_BANK].sort((left, right) => left.number - right.number);
+  assert.equal(rows.map((item) => item.answer).join(""), OFFICIAL_SOCIAL_ANSWERS[115]);
+  const referenced = new Set();
+  rows.forEach((item, index) => {
+    const [label, unit] = official[index];
+    const key = `${item.year}-${item.number}`;
+    assert.equal(item.year, 115, key);
+    assert.equal(item.number, Number(label), key);
+    assert.equal(item.unit, unit, key);
+    assert.ok(SOCIAL_UNITS[item.unit], key);
+    assert.equal(item.stem.trim().length > 0, true, key);
+    assert.deepEqual(Object.keys(item.options).sort(), ["A", "B", "C", "D"]);
+    for (const letter of ["A", "B", "C", "D"]) assert.equal(item.options[letter].trim().length > 0, true, `${key} ${letter}`);
+    assert.match(item.answer, /^[ABCD]$/, key);
+    assert.equal(item.steps.length > 0, true, key);
+    const citation = formatCitation(item.year, item.number);
+    assert.match(citation, /^\(\d{3}年，第[一二三四五六七八九十]+題\)$/, citation);
+    assert.equal(citation.includes("一十"), false, citation);
+    assert.equal(citation.includes("零"), false, citation);
+    for (const figure of item.figures) {
+      assert.equal(figure.src.startsWith("assets/cap-social-figures/115/"), true, figure.src);
+      assert.equal(existsSync(figure.src), true, figure.src);
+      referenced.add(figure.src);
+    }
+  });
+  const files = readdirSync("assets/cap-social-figures/115").filter((name) => name.endsWith(".png")).map((name) => join("assets/cap-social-figures/115", name));
+  assert.equal(files.length, referenced.size);
+  for (const file of files) assert.equal(referenced.has(file), true, file);
+  assert.equal(socialCapRailUnits().length, 26);
+  assert.equal(socialCapRailUnits().some((unit) => unit.id === "indig" || unit.id === "earlycn" || unit.id === "intl"), false);
+  assert.equal(sampleSocialCapSet("law", 7, 115).length > 0, true);
+  const groups = {
+    "44-45": [44, 45],
+    "46-48": [46, 47, 48],
+    "49-51": [49, 50, 51],
+    "52-54": [52, 53, 54],
+  };
+  for (const [group, numbers] of Object.entries(groups)) {
+    const passages = numbers.map((number) => rows[number - 1].passage);
+    assert.equal(passages.every((text) => text.trim().length > 0), true, group);
+    assert.equal(new Set(passages).size, 1, group);
+    assert.equal(rows[numbers[0] - 1].group, group);
+  }
+});
+
+test("every 2026 social cap day uses a unit that has real items", () => {
+  const rail = socialCapRailUnits();
+  assert.equal(rail.length, 26);
+  for (let month = 1; month <= 12; month += 1) {
+    const last = new Date(2026, month, 0).getDate();
+    for (let day = 1; day <= last; day += 1) {
+      const iso = `2026-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const unit = socialCapUnitForDate(iso);
+      assert.equal(rail.some((item) => item.id === unit.id), true, iso);
+      assert.equal(socialCapPool(unit.id).length > 0, true, `${iso} ${unit.id}`);
+    }
+  }
+});
+
+test("social drafts stay isolated from math and nature", () => {
+  const date = "2026-03-01";
+  const mathAll = capDraftKey(date, "law", 0, 0);
+  const natureAll = natureCapDraftKey(date, "law", 0, 0);
+  const socialAll = socialCapDraftKey(date, "law", 0, 0);
+  const social115 = socialCapDraftKey(date, "law", 0, 115);
+  assert.equal(socialAll, "social|2026-03-01|law|0|0");
+  assert.equal(socialCapVariantKey(date, "law", 115), "social|2026-03-01|law|115");
+  assert.equal(socialAll.startsWith("social|"), true);
+  assert.notEqual(mathAll, socialAll);
+  assert.notEqual(natureAll, socialAll);
+  assert.notEqual(socialAll, social115);
+  const store = { drafts: {}, open: {}, status: {} };
+  store.drafts[mathAll] = ["A"];
+  store.drafts[natureAll] = ["B"];
+  store.drafts[socialAll] = ["C"];
+  assert.deepEqual(store.drafts[mathAll], ["A"]);
+  assert.deepEqual(store.drafts[natureAll], ["B"]);
+  assert.deepEqual(store.drafts[socialAll], ["C"]);
+});
+
+test("selectCapSubject cancels stale loads when reselecting the current subject", () => {
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const select = app.slice(app.indexOf("async function selectCapSubject"), app.indexOf("function selectPaperSubject"));
+  const guard = select.slice(select.indexOf("const next = normalizeCapSubject(subject);"), select.indexOf("const reqId = capSubjectGate.next();"));
+  assert.equal(guard.includes("if (next === state.capSubject)"), true);
+  assert.equal(guard.includes("capSubjectGate.next()"), true);
+  assert.equal(guard.includes('setNatureLoadNote("")'), true);
+  assert.equal(guard.includes("return;"), true);
+  assert.equal(select.includes('if (next === state.capSubject && next === "math")'), false);
+  assert.equal((select.match(/if \(next === state\.capSubject\)/g) || []).length, 1);
+});
+
+test("social papers and focus expose practice links for units with 115 items", () => {
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const hasPractice = app.slice(app.indexOf("function paperUnitHasPractice"), app.indexOf("function paperPracticeHref"));
+  const href = app.slice(app.indexOf("function paperPracticeHref"), app.indexOf("function topicName"));
+  assert.equal(hasPractice.includes('state.paperSubject === "social"'), true);
+  assert.equal(hasPractice.includes("(SOCIAL_ITEMS[115] || []).some(([, id]) => id === unit)"), true);
+  assert.equal(href.includes('state.paperSubject === "social"'), true);
+  assert.equal(href.includes("./?track=cap&subject=social&unit=${unit}"), true);
+
+  const active = new Set((SOCIAL_ITEMS[115] || []).map(([, unit]) => unit));
+  assert.equal(active.size, 26);
+  for (const unit of ["indig", "earlycn", "intl"]) assert.equal(active.has(unit), false, unit);
+  for (const unit of Object.keys(SOCIAL_UNITS)) {
+    const expected = active.has(unit);
+    assert.equal(socialCapRailUnits().some((item) => item.id === unit), expected, unit);
+    if (expected) {
+      assert.equal(`./?track=cap&subject=social&unit=${unit}`.includes(`unit=${unit}`), true);
+    }
+  }
+  assert.equal(socialCapRailUnits().length, 26);
+});
+
+test("social subject load ignores stale requests and retries after failure", async () => {
+  let calls = 0;
+  const loader = createSocialBankLoader(async () => {
+    calls += 1;
+    if (calls === 1) throw new Error("blocked");
+    return { ok: true, calls };
+  });
+  await assert.rejects(() => loader.load(), /blocked/);
+  const loaded = await loader.load();
+  assert.equal(loaded.ok, true);
+  assert.equal(calls, 2);
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const select = app.slice(app.indexOf("async function selectCapSubject"), app.indexOf("function selectPaperSubject"));
+  assert.equal(select.includes("await ensureSocialBank()"), true);
+  assert.equal(select.includes("社會科題庫載入失敗，請再試一次"), true);
+  assert.equal(select.includes("載入社會科題庫中…"), true);
+  assert.equal(select.includes("capSubjectGate.isCurrent(reqId)"), true);
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.equal(html.includes('addOption(subject, "social"') || app.includes('addOption(subject, "social", "社會"'), true);
+});
+
 test("nature and math coord drafts stay isolated across subjects and years", () => {
   const date = "2026-03-01";
   const mathAll = capDraftKey(date, "coord", 0, 0);
@@ -736,8 +888,8 @@ test("primary navigation is four tabs with dropdown filters and no rail", () => 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(html.includes('id="rail"'), false);
   assert.equal(html.includes('id="filter-bar"'), true);
-  assert.equal(html.includes("css/app.css?v=20261224b"), true);
-  assert.equal(html.includes("js/app.js?v=20261224b"), true);
+  assert.equal(html.includes("css/app.css?v=20261224c"), true);
+  assert.equal(html.includes("js/app.js?v=20261224c"), true);
   const nav = html.slice(html.indexOf('<nav class="site-nav'), html.indexOf("</nav>"));
   assert.equal((nav.match(/<a /g) || []).length, 4);
   assert.equal(nav.includes(">基本功<"), true);
@@ -754,6 +906,7 @@ test("primary navigation is four tabs with dropdown filters and no rail", () => 
   assert.equal(app.includes("school-math-v1"), true);
   assert.equal(app.includes("school-math-cap-v2"), true);
   assert.equal(app.includes("school-math-cap-nature-v1"), true);
+  assert.equal(app.includes("school-math-cap-social-v1"), true);
   assert.equal(html.includes('track === "focus"'), true);
   assert.equal(html.includes('subject=writing') || html.includes("writing"), true);
 });
@@ -771,8 +924,8 @@ test("papers boot keeps a valid practice date so drill and cap tabs can open", (
 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261224b"), true);
-  assert.equal(html.includes("js/app.js?v=20261224b"), true);
+  assert.equal(html.includes("css/app.css?v=20261224c"), true);
+  assert.equal(html.includes("js/app.js?v=20261224c"), true);
 
   const stateInit = app.slice(app.indexOf("const state = {"), app.indexOf("let natureApi"));
   assert.equal(stateInit.includes('date: ""'), false);
