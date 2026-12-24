@@ -89,6 +89,8 @@ const FIGURE_CUE = /圖\([一二三四五六七八九十]+\)|表\([一二三四�
 const CITATION_RE = /^\(\d{3}年，第[一二三四五六七八九十]+題\)$/;
 const SIMPLIFIED = /[国门开关东车马龙凤无与专业丛丝丢两严丧个丰临为丽举么义乌乐乔习乡书买乱争于云亚产亩亲亵亿仅从仑仓仪们价众优伙会伞伟传伤伦体佣侠侣侥侦侧侨侩侪侬俣俩俪俭债倾偿储兑党兰关兴兹养兽内冈册写军农冯冲决况冻净凄凉减凑凫凭凯刍劝办务动励劲劳势勋匀匆横气体电压温图]/;
 const PAGE_NOISE = /請翻頁繼續作答|試題結束|第\s*\d+\s*頁|請不要翻到次頁/;
+const BOILERPLATE_STEPS = /依題意判斷|依題幹判斷|正確選項是|其餘選項與題幹的時間、地點或概念不合|與題幹的時間、地點或概念不合|其餘選項與題幹的時間、地點或條件不合|此選項符合題目所考的/;
+const GENERIC_STEPS = /^(所以選[ABCD]。?|正確。?|見解析。?|略。?|待補。?|TODO|TBD|placeholder)$/i;
 const failures = [];
 
 function fail(message) {
@@ -208,6 +210,39 @@ function textFields(item) {
   return [item.stem || "", item.passage || "", item.options?.A || "", item.options?.B || "", item.options?.C || "", item.options?.D || "", ...steps];
 }
 
+function promptAndOptionFields(item) {
+  return [item.stem || "", item.prompt || "", item.passage || "", item.options?.A || "", item.options?.B || "", item.options?.C || "", item.options?.D || ""];
+}
+
+function hasFootnoteArtifact(text) {
+  if (!text) return false;
+  if (text.includes("※") || /(^|\n)\s*※/.test(text)) return true;
+  // Keep legitimate brand-style ampersands such as A&W or R&D, but flag exam footnote markers.
+  const withoutBrands = text.replace(/[A-Za-z0-9][&＆][A-Za-z0-9]/g, "");
+  return /[&＆]/.test(withoutBrands);
+}
+
+function stepsBlob(item) {
+  return (item.steps || []).map((step) => `${step?.t || ""}${step?.m || ""}`).join("");
+}
+
+function isBoilerplateSteps(item) {
+  const blob = stepsBlob(item);
+  if (!blob.trim()) return true;
+  if (BOILERPLATE_STEPS.test(blob)) return true;
+  const compact = blob.replace(/\s+/g, "");
+  if (compact.length < 36) return true;
+  if ((item.steps || []).every((step) => GENERIC_STEPS.test(String(step?.t || "").trim()))) return true;
+  return false;
+}
+
+function belongsToPassageGroup(item, passageNumbers) {
+  if (passageNumbers.has(item.number)) return true;
+  if (item.passage && String(item.passage).trim()) return true;
+  if (item.group != null && String(item.group).length) return true;
+  return false;
+}
+
 async function verifyYears(years) {
   const referenced = new Map();
   for (const year of years) {
@@ -242,6 +277,10 @@ async function verifyYears(years) {
       if (!Array.isArray(item.steps) || !item.steps.length || item.steps.some((step) => !step.t || !String(step.t).trim())) {
         fail(`${key}: missing explanation`);
       }
+      if (isBoilerplateSteps(item)) fail(`${key}: boilerplate or generic steps`);
+      for (const text of promptAndOptionFields(item)) {
+        if (hasFootnoteArtifact(text)) fail(`${key}: footnote artifact in ${text.slice(0, 32)}`);
+      }
       const citation = formatCitation(item.year, item.number);
       if (!CITATION_RE.test(citation) || citation.includes("一十") || citation.includes("零")) {
         fail(`${key}: bad citation ${citation}`);
@@ -274,10 +313,15 @@ async function verifyYears(years) {
     const groups = PASSAGE_GROUPS[year] || [];
     if (groups.length) {
       const passageNumbers = new Set(groups.flatMap((group) => group.numbers));
-      const passageItems = sorted.filter((item) => passageNumbers.has(item.number));
-      if (passageItems.length !== passageNumbers.size) fail(`${year}: passage-group questions incomplete`);
+      const passageItems = sorted.filter((item) => belongsToPassageGroup(item, passageNumbers));
+      if (sorted.filter((item) => passageNumbers.has(item.number)).length !== passageNumbers.size) {
+        fail(`${year}: passage-group questions incomplete`);
+      }
       for (const item of passageItems) {
         if (!item.passage || !item.passage.trim()) fail(`${year}-${item.number}: missing passage`);
+        if (typeof item.group !== "string" || !item.group.trim()) {
+          fail(`${year}-${item.number}: passage-group item missing non-empty group`);
+        }
       }
       for (const group of groups) {
         const rows = group.numbers.map((number) => sorted.find((item) => item.number === number));
@@ -287,11 +331,13 @@ async function verifyYears(years) {
         }
         const passages = new Set(rows.map((item) => item.passage));
         if (passages.size !== 1) fail(`${year} group ${group.group}: passage text differs`);
-        if (rows.some((item) => item.group && item.group !== group.group)) fail(`${year} group ${group.group}: group label mismatch`);
+        if (rows.some((item) => typeof item.group !== "string" || item.group.trim() !== group.group)) {
+          fail(`${year} group ${group.group}: group label mismatch`);
+        }
       }
-      const groupIds = new Set(passageItems.map((item) => item.group).filter(Boolean));
-      if (groupIds.size && groupIds.size !== groups.length) {
-        fail(`${year}: expected ${groups.length} passage groups, got ${[...groupIds].join(",")}`);
+      const groupIds = new Set(passageItems.map((item) => String(item.group || "").trim()).filter(Boolean));
+      if (groupIds.size !== groups.length) {
+        fail(`${year}: expected ${groups.length} passage groups, got ${[...groupIds].join(",") || "none"}`);
       }
     }
 
