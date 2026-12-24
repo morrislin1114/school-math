@@ -73,6 +73,10 @@ export function capDraftKey(date, unitId, variant, year = 0) {
   return `${date}|${unitId}|${variant}|${Number(year) || 0}`;
 }
 
+export function capVariantKey(date, unitId, year = 0) {
+  return `${date}|${unitId}|${Number(year) || 0}`;
+}
+
 export function capRailUnits() {
   const present = new Set(CAP_BANK.map((item) => item.unit));
   const generated = new Map(CAP_TRACK.map((unit) => [unit.id, unit]));

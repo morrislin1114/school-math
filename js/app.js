@@ -9,8 +9,9 @@ import {
   unitForDate,
   unitsFor,
 } from "./units.js";
-import { capDraftKey, capPool, capRailUnits, capSeed, capUnitForDate, sampleCapSet, toProblem } from "./cap-bank.js";
-import { CAP_SOURCE_NOTE } from "./cap-format.js";
+import { capDraftKey, capPool, capRailUnits, capSeed, capUnitForDate, capVariantKey, sampleCapSet, toProblem } from "./cap-bank.js";
+import { createNatureBankLoader, createRequestGate } from "./cap-nature-load.js";
+import { CAP_NATURE_SOURCE_NOTE, CAP_SOURCE_NOTE } from "./cap-format.js";
 import { recordVisit } from "./visits.js";
 import { PAPERS, SUBJECTS, driveFile, paperByYear, paperFile, subjectById } from "./papers.js";
 import { PAPER_ITEMS, TOPIC_DOMAIN, TOPIC_DOMAIN_ORDER, TOPIC_UNITS, examFocus, itemCaption, itemsByUnit } from "./paper-topics.js";
@@ -45,7 +46,12 @@ const state = {
   paperUnit: "angle",
   paperFocus: "",
   capYear: 0,
+  capSubject: params.get("track") === "cap" && params.get("subject") === "nature" ? "nature" : "math",
 };
+let natureApi = null;
+let natureBootFailed = false;
+const capSubjectGate = createRequestGate();
+const natureBankLoader = createNatureBankLoader(() => import("./cap-nature-bank.js"));
 let store = loadStore();
 
 const railEl = document.getElementById("rail");
@@ -64,37 +70,82 @@ if (preview === "blank" || preview === "key") {
   document.body.classList.add(preview === "key" ? "print-key" : "print-blank");
 }
 
-try {
+boot().catch((error) => {
+  showFatal(error);
+});
+
+async function boot() {
+  if (isCap() && isNatureCap()) {
+    setNatureLoadNote("載入自然科題庫中…");
+    try {
+      await ensureNatureBank();
+    } catch (error) {
+      console.error(error);
+      state.capSubject = "math";
+      store = loadStore();
+      natureBootFailed = true;
+    }
+  }
   if (isPapers()) {
     applyPaperRoute();
     renderPapers();
     if (!SELFTEST) recordVisit();
-  } else {
-    applyInitialRoute();
-    renderAll();
-    if (SELFTEST) runSelftest();
-    else recordVisit();
+    return;
   }
-} catch (error) {
-  showFatal(error);
+  applyInitialRoute();
+  renderAll();
+  if (natureBootFailed) setNatureLoadNote("自然科題庫載入失敗，請再試一次", true);
+  if (SELFTEST) runSelftest();
+  else recordVisit();
+}
+
+async function ensureNatureBank() {
+  if (natureApi) return natureApi;
+  natureApi = await natureBankLoader.load();
+  return natureApi;
+}
+
+function setNatureLoadNote(text, isError = false) {
+  if (!text) {
+    loadNote.hidden = true;
+    loadNote.textContent = "";
+    loadNote.classList.remove("is-error");
+    return;
+  }
+  loadNote.hidden = false;
+  loadNote.textContent = text;
+  loadNote.classList.toggle("is-error", isError);
 }
 
 function storageKey() {
-  return state.track === "cap" ? "school-math-cap-v2" : STORAGE_KEY;
+  if (state.track !== "cap") return STORAGE_KEY;
+  return isNatureCap() ? "school-math-cap-nature-v1" : "school-math-cap-v2";
 }
 
 function units() {
-  if (isCap()) return capRailUnits();
+  if (isCap()) return isNatureCap() ? natureApi.natureCapRailUnits() : capRailUnits();
   return unitsFor(state.track);
 }
 
 function dayUnit(date = state.date) {
-  if (isCap()) return capUnitForDate(date);
+  if (isCap()) return isNatureCap() ? natureApi.natureCapUnitForDate(date) : capUnitForDate(date);
   return unitForDate(date, state.track);
 }
 
 function isCap() {
   return state.track === "cap";
+}
+
+function isNatureCap() {
+  return state.track === "cap" && state.capSubject === "nature";
+}
+
+function currentCapPool(unitId, year = 0) {
+  return isNatureCap() ? natureApi.natureCapPool(unitId, year) : capPool(unitId, year);
+}
+
+function currentCapSource() {
+  return isNatureCap() ? CAP_NATURE_SOURCE_NOTE : CAP_SOURCE_NOTE;
 }
 
 function isPapers() {
@@ -168,12 +219,15 @@ function formatDate(iso) {
 }
 
 function draftKey() {
+  if (isCap() && isNatureCap()) {
+    return natureApi.natureCapDraftKey(state.date, state.unitId, state.variant, state.capYear);
+  }
   if (isCap()) return capDraftKey(state.date, state.unitId, state.variant, state.capYear);
   return `${state.date}|${state.unitId}|${state.variant}`;
 }
 
 function variantKey() {
-  if (isCap()) return `${state.date}|${state.unitId}|${state.capYear || 0}`;
+  if (isCap()) return capVariantKey(state.date, state.unitId, state.capYear);
   return `${state.date}|${state.unitId}`;
 }
 
@@ -289,6 +343,7 @@ function applyInitialRoute() {
   state.date = validDate(params.get("date")) || todayIso();
   const year = Number(params.get("year"));
   state.capYear = isCap() && year >= 106 && year <= 115 ? year : 0;
+  if (isCap()) state.capSubject = params.get("subject") === "nature" ? "nature" : "math";
   const requested = units().find((unit) => unit.id === params.get("unit"));
   state.unitId = (requested || dayUnit()).id;
   const fromUrl = Number(params.get("variant"));
@@ -301,6 +356,7 @@ function syncUrl() {
   const next = new URLSearchParams();
   if (isCap()) {
     next.set("track", "cap");
+    if (isNatureCap()) next.set("subject", "nature");
     if (state.capYear) next.set("year", String(state.capYear));
   }
   next.set("date", state.date);
@@ -314,8 +370,14 @@ function loadProblems() {
   const unit = currentUnit();
   try {
     if (isCap()) {
-      const picked = sampleCapSet(state.unitId, capSeed(state.date, state.unitId, state.variant, state.capYear), state.capYear);
-      state.problems = picked.map(toProblem);
+      const picked = isNatureCap()
+        ? natureApi.sampleNatureCapSet(
+          state.unitId,
+          natureApi.natureCapSeed(state.date, state.unitId, state.variant, state.capYear),
+          state.capYear,
+        )
+        : sampleCapSet(state.unitId, capSeed(state.date, state.unitId, state.variant, state.capYear), state.capYear);
+      state.problems = picked.map(isNatureCap() ? natureApi.natureToProblem : toProblem);
       state.error = state.problems.length ? "" : "這個範圍沒有歷屆選擇題。";
     } else {
       state.problems = buildSet(unit, seedFor(state.date, unit.id, state.variant), planFor(state.track));
@@ -343,7 +405,7 @@ function renderAll() {
   renderMast();
   renderProblems();
   markNav();
-  document.title = `${isCap() ? "會考每日十題" : "每日十題"}・${currentUnit().name}`;
+  document.title = `${isCap() ? (isNatureCap() ? "自然會考每日十題" : "會考每日十題") : "每日十題"}・${currentUnit().name}`;
   document.body.dataset.track = state.track;
   document.body.dataset.unit = state.unitId;
   document.body.dataset.date = state.date;
@@ -356,14 +418,16 @@ function renderRail() {
   railEl.replaceChildren();
   const kicker = document.createElement("p");
   kicker.className = "rail-kicker";
-  kicker.textContent = isCap() ? "會考每日十題" : "每日十題";
+  kicker.textContent = isCap() ? (isNatureCap() ? "自然會考每日十題" : "會考每日十題") : "每日十題";
   const switcher = document.createElement("div");
   switcher.className = "track-switch";
   switcher.append(trackButton("基本功", "drill"), trackButton("會考", "cap"), trackButton("數學歷屆試題", "papers", "math"));
+  if (isCap()) railEl.append(kicker, switcher, capSubjectSwitch());
+  else railEl.append(kicker, switcher);
   const title = document.createElement("p");
   title.className = "rail-title";
   title.textContent = isCap() ? "主題" : "單元";
-  railEl.append(kicker, switcher, title);
+  railEl.append(title);
   let domain = "";
   for (const unit of units()) {
     if (isCap() && unit.domain !== domain) {
@@ -404,7 +468,7 @@ function renderMast() {
 
   const kicker = document.createElement("p");
   kicker.className = "kicker";
-  kicker.textContent = isCap() ? "國中會考數學" : "國中數學基本功";
+  kicker.textContent = isCap() ? (isNatureCap() ? "國中會考自然" : "國中會考數學") : "國中數學基本功";
 
   const heading = document.createElement("h1");
   heading.textContent = unit.name;
@@ -452,7 +516,7 @@ function renderMast() {
   );
   const actions = document.createElement("div");
   actions.className = "cluster";
-  const oneSet = isCap() && capPool(state.unitId, state.capYear).length <= 10;
+  const oneSet = isCap() && currentCapPool(state.unitId, state.capYear).length <= 10;
   if (state.variant > 0 && !oneSet) actions.append(button("上一組", "prev-set", "ghost"));
   const reshuffle = button("換一組", "reshuffle", "ghost", oneSet);
   if (oneSet) reshuffle.title = "這個範圍只有一組，題目不會再換";
@@ -492,7 +556,7 @@ function renderMast() {
 }
 
 function capMixText() {
-  const pool = capPool(state.unitId, state.capYear).length;
+  const pool = currentCapPool(state.unitId, state.capYear).length;
   const total = state.problems.length;
   if (!total) return "這個範圍沒有歷屆選擇題。";
   if (pool <= 10) return `這個範圍共 ${pool} 題歷屆選擇題，全部列在下面。`;
@@ -520,16 +584,37 @@ function capYearSwitch() {
   return wrap;
 }
 
+function capSubjectSwitch() {
+  const wrap = document.createElement("div");
+  wrap.className = "track-switch cap-subject-switch";
+  wrap.append(capSubjectButton("數學", "math"), capSubjectButton("自然", "nature"));
+  return wrap;
+}
+
+function capSubjectButton(label, subject) {
+  const node = document.createElement("button");
+  node.type = "button";
+  node.className = "track-btn";
+  node.dataset.action = "cap-subject";
+  node.dataset.subject = subject;
+  node.textContent = label;
+  const active = state.capSubject === subject;
+  node.classList.toggle("is-active", active);
+  node.setAttribute("aria-pressed", active ? "true" : "false");
+  return node;
+}
+
 function capSource() {
   const source = document.createElement("p");
   source.className = "source";
-  source.textContent = CAP_SOURCE_NOTE;
+  source.textContent = currentCapSource();
   return source;
 }
 
 function markNav() {
   document.documentElement.dataset.track = state.track;
   if (isPapers()) document.documentElement.dataset.subject = state.paperSubject;
+  else if (isCap()) document.documentElement.dataset.subject = state.capSubject;
   else delete document.documentElement.dataset.subject;
   const drill = document.getElementById("nav-drill");
   const cap = document.getElementById("nav-cap");
@@ -975,11 +1060,11 @@ function renderUnitMast() {
   const docs = document.createElement("div");
   docs.className = "paper-switch";
   appendPaperActions(docs);
-  const practiced = unitsFor("cap").some((item) => item.id === state.paperUnit);
+  const practiced = paperUnitHasPractice(state.paperUnit);
   if (practiced) {
     const practice = document.createElement("a");
     practice.className = "btn ghost";
-    practice.href = `./?track=cap&unit=${state.paperUnit}`;
+    practice.href = paperPracticeHref(state.paperUnit);
     practice.textContent = "練這個單元";
     docs.append(practice);
   }
@@ -1011,7 +1096,7 @@ function renderTopics(year) {
   note.className = "source";
   const catalog = topicCatalog();
   const items = catalog.items[year] || [];
-  const practiced = items.some(([, unit]) => unitsFor("cap").some((item) => item.id === unit));
+  const practiced = items.some(([, unit]) => paperUnitHasPractice(unit));
   note.textContent = practiced
     ? "依題幹用到的主要觀念分類，一題一個單元。點上方的單元，會把十年的題號集中在一起。題號旁邊的名稱，有每日練習的可以點進去。"
     : "依題幹用到的主要觀念分類，一題一個單元。點上方的單元，會把十年的題號集中在一起。";
@@ -1047,9 +1132,20 @@ function renderTopics(year) {
   return section;
 }
 
+function paperUnitHasPractice(unit) {
+  if (state.paperSubject === "nature") return Boolean(NATURE_UNITS[unit]);
+  if (state.paperSubject === "math") return unitsFor("cap").some((item) => item.id === unit);
+  return false;
+}
+
+function paperPracticeHref(unit) {
+  if (state.paperSubject === "nature") return `./?track=cap&subject=nature&unit=${unit}`;
+  return `./?track=cap&unit=${unit}`;
+}
+
 function topicName(unit) {
   const name = topicCatalog().units[unit] || unit;
-  const practiced = unitsFor("cap").some((item) => item.id === unit);
+  const practiced = paperUnitHasPractice(unit);
   if (!practiced) {
     const span = document.createElement("span");
     span.className = "topic-name";
@@ -1058,7 +1154,7 @@ function topicName(unit) {
   }
   const link = document.createElement("a");
   link.className = "topic-name";
-  link.href = `./?track=cap&unit=${unit}`;
+  link.href = paperPracticeHref(unit);
   link.textContent = name;
   return link;
 }
@@ -1293,7 +1389,7 @@ function choiceButtons(problem, selected) {
   return wrap;
 }
 
-function appendQuestionBody(parent, problem, display) {
+function appendQuestionBody(parent, problem, display, lazyFigures = true) {
   if (problem.answer?.kind !== "choice") {
     const stem = document.createElement("div");
     stem.className = "stem";
@@ -1315,10 +1411,10 @@ function appendQuestionBody(parent, problem, display) {
   cite.textContent = problem.citation;
   stem.append(cite);
   parent.append(stem);
-  if (problem.figures?.length) parent.append(figureBlock(problem));
+  if (problem.figures?.length) parent.append(figureBlock(problem, lazyFigures));
 }
 
-function figureBlock(problem) {
+function figureBlock(problem, lazy = true) {
   const wrap = document.createElement("div");
   wrap.className = "figures";
   for (const figure of problem.figures) {
@@ -1326,6 +1422,7 @@ function figureBlock(problem) {
     image.className = "figure";
     image.src = figure.src;
     image.alt = figure.alt || "";
+    if (lazy) image.loading = "lazy";
     wrap.append(image);
   }
   return wrap;
@@ -1422,6 +1519,7 @@ function onClick(event) {
   else if (action === "reshuffle") shiftVariant(1);
   else if (action === "prev-set") shiftVariant(-1);
   else if (action === "cap-year") selectCapYear(Number(trigger.dataset.year));
+  else if (action === "cap-subject") selectCapSubject(trigger.dataset.subject);
   else if (action === "choose") chooseOption(trigger);
   else if (action === "check-all") checkAll();
   else if (action === "check") checkCard(trigger.closest(".card"));
@@ -1453,9 +1551,14 @@ function selectTrack(track, subject = "") {
   const nextSubject = track === "papers"
     ? (SUBJECTS.some((item) => item.id === subject) ? subject : "math")
     : "";
-  if (track === state.track && (track !== "papers" || nextSubject === state.paperSubject)) return;
+  const nextCapSubject = track === "cap" && subject === "nature" ? "nature" : "math";
+  if (track === state.track && (track !== "papers" || nextSubject === state.paperSubject) && (track !== "cap" || nextCapSubject === state.capSubject)) return;
+  capSubjectGate.next();
+  setNatureLoadNote("");
   if (state.track !== "papers") saveStore();
   const keepId = state.unitId;
+  const previousTrack = state.track;
+  const previousSubject = state.capSubject;
   state.track = track;
   if (track === "papers") {
     state.paperSubject = nextSubject;
@@ -1466,10 +1569,74 @@ function selectTrack(track, subject = "") {
     renderPapers();
     return;
   }
+  const finishCap = (subjectId) => {
+    state.capSubject = subjectId;
+    store = loadStore();
+    const keep = units().find((unit) => unit.id === keepId);
+    state.unitId = (keep || dayUnit()).id;
+    state.variant = store.variant[variantKey()] || 0;
+    setNatureLoadNote("");
+    renderAll();
+  };
+  if (track === "cap" && nextCapSubject === "nature" && !natureApi) {
+    const reqId = capSubjectGate.next();
+    setNatureLoadNote("載入自然科題庫中…");
+    ensureNatureBank()
+      .then(() => {
+        if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
+        finishCap("nature");
+      })
+      .catch((error) => {
+        console.error(error);
+        if (!capSubjectGate.isCurrent(reqId)) return;
+        state.track = previousTrack;
+        state.capSubject = previousSubject;
+        store = loadStore();
+        if (state.track === "papers") renderPapers();
+        else renderAll();
+        setNatureLoadNote("自然科題庫載入失敗，請再試一次", true);
+      });
+    return;
+  }
+  if (track === "cap") finishCap(nextCapSubject);
+  else {
+    store = loadStore();
+    const keep = units().find((unit) => unit.id === keepId);
+    state.unitId = (keep || dayUnit()).id;
+    state.variant = store.variant[variantKey()] || 0;
+    renderAll();
+  }
+}
+
+async function selectCapSubject(subject) {
+  if (!isCap()) return;
+  const next = subject === "nature" ? "nature" : "math";
+  if (next === state.capSubject && next === "math") {
+    capSubjectGate.next();
+    setNatureLoadNote("");
+    return;
+  }
+  if (next === state.capSubject) return;
+  const reqId = capSubjectGate.next();
+  if (next === "nature") {
+    setNatureLoadNote("載入自然科題庫中…");
+    try {
+      await ensureNatureBank();
+    } catch (error) {
+      console.error(error);
+      if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
+      setNatureLoadNote("自然科題庫載入失敗，請再試一次", true);
+      return;
+    }
+    if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
+  }
+  saveStore();
+  state.capSubject = next;
+  state.capYear = 0;
   store = loadStore();
-  const keep = units().find((unit) => unit.id === keepId);
-  state.unitId = (keep || dayUnit()).id;
+  state.unitId = dayUnit().id;
   state.variant = store.variant[variantKey()] || 0;
+  setNatureLoadNote("");
   renderAll();
 }
 
@@ -1564,7 +1731,7 @@ function goToday() {
 }
 
 function shiftVariant(amount) {
-  if (isCap() && amount > 0 && capPool(state.unitId, state.capYear).length <= 10) return;
+  if (isCap() && amount > 0 && currentCapPool(state.unitId, state.capYear).length <= 10) return;
   state.variant = Math.max(0, state.variant + amount);
   renderAll();
 }
@@ -1773,7 +1940,7 @@ function questionItem(problem, index) {
   top.textContent = itemLabel(problem, index);
   main.append(top);
   if (problem.answer?.kind === "choice") {
-    appendQuestionBody(main, problem, true);
+    appendQuestionBody(main, problem, true, false);
     main.append(optionList(problem, false));
     item.append(main);
     return item;
@@ -1804,7 +1971,7 @@ function answerItem(problem, index) {
   const steps = stepList(problem, "pdf-steps", "pdf-step-text", "pdf-step-math");
   if (problem.answer?.kind === "choice") {
     const body = document.createElement("div");
-    appendQuestionBody(body, problem, false);
+    appendQuestionBody(body, problem, false, false);
     typesetRich(answer, `(${problem.answer.letter}) ${problem.options[problem.answer.letter]}`);
     item.append(top, body, optionList(problem, true), label, answer, steps);
     return item;
@@ -1827,6 +1994,19 @@ function blockHeight(node, gauge) {
   return height;
 }
 
+function compactPdfCard(card, limit) {
+  const figures = [...card.querySelectorAll(".figure")];
+  let guard = 0;
+  while (card.offsetHeight > limit && guard < 10) {
+    card.classList.add("pdf-compact");
+    for (const image of figures) {
+      const current = image.getBoundingClientRect().height || 132;
+      image.style.maxHeight = `${Math.max(52, Math.floor(current * 0.78))}px`;
+    }
+    guard += 1;
+  }
+}
+
 function packPdfPages(heights, headerHeight, runHeight, footerHeight) {
   const pages = [];
   let current = [];
@@ -1845,7 +2025,7 @@ function packPdfPages(heights, headerHeight, runHeight, footerHeight) {
   return pages;
 }
 
-function buildQuestionPages(root) {
+async function buildQuestionPages(root) {
   const gauge = document.createElement("div");
   gauge.className = "pdf-page pdf-questions";
   root.append(gauge);
@@ -1859,12 +2039,19 @@ function buildQuestionPages(root) {
   if (isCap()) {
     source = document.createElement("p");
     source.className = "pdf-source";
-    source.textContent = CAP_SOURCE_NOTE;
+    source.textContent = currentCapSource();
   }
   const bannerHeight = blockHeight(banner, gauge);
   const runHeight = blockHeight(running, gauge);
   const footerHeight = blockHeight(footer, gauge) + (source ? blockHeight(source, gauge) : 0);
-  const heights = cards.map((card) => blockHeight(card, gauge));
+  const cardLimit = PDF_PAGE_H - bannerHeight - footerHeight - 8;
+  for (const card of cards) gauge.append(card);
+  await waitForImages(gauge);
+  const heights = cards.map((card) => {
+    compactPdfCard(card, cardLimit);
+    return card.offsetHeight;
+  });
+  for (const card of cards) card.remove();
   gauge.remove();
   const groups = packPdfPages(heights, bannerHeight, runHeight, footerHeight);
   const total = state.problems.length;
@@ -1882,7 +2069,7 @@ function buildQuestionPages(root) {
   });
 }
 
-function buildAnswerPages(root) {
+async function buildAnswerPages(root) {
   const gauge = document.createElement("div");
   gauge.className = "pdf-page pdf-answers";
   root.append(gauge);
@@ -1895,7 +2082,14 @@ function buildAnswerPages(root) {
   const bannerHeight = blockHeight(banner, gauge);
   const runHeight = blockHeight(running, gauge);
   const footerHeight = blockHeight(footer, gauge);
-  const heights = cards.map((card) => blockHeight(card, gauge));
+  const cardLimit = PDF_PAGE_H - bannerHeight - footerHeight - 8;
+  for (const card of cards) gauge.append(card);
+  await waitForImages(gauge);
+  const heights = cards.map((card) => {
+    compactPdfCard(card, cardLimit);
+    return card.offsetHeight;
+  });
+  for (const card of cards) card.remove();
   gauge.remove();
   const groups = packPdfPages(heights, bannerHeight, runHeight, footerHeight);
   return groups.map((indexes, pageIndex) => {
@@ -2000,9 +2194,9 @@ async function renderWorksheetPdf() {
   root.setAttribute("aria-hidden", "true");
   document.body.append(root);
   try {
-    const questions = buildQuestionPages(root);
+    const questions = await buildQuestionPages(root);
     for (const page of questions) root.append(page);
-    const answers = buildAnswerPages(root);
+    const answers = await buildAnswerPages(root);
     for (const page of answers) root.append(page);
     await waitForImages(root);
     const { jsPDF } = window.jspdf;

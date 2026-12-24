@@ -1,11 +1,21 @@
 import assert from "node:assert/strict";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 import { Frac, Radical, checkAnswer, simplifyRational, Poly } from "../js/engine.js";
 import { CAP_PLAN, CAP_TRACK, DRILL_PLAN, DRILL_UNITS, bandOf, buildSet, sample, unitForDate } from "../js/units.js";
 import { PAPERS, SUBJECTS, paperFile } from "../js/papers.js";
 import { chineseNumber, formatCitation } from "../js/cap-format.js";
-import { CAP_BANK, capDraftKey, capPool, capRailUnits, capUnitForDate, sampleCapSet } from "../js/cap-bank.js";
+import { CAP_BANK, capDraftKey, capPool, capRailUnits, capUnitForDate, capVariantKey, sampleCapSet } from "../js/cap-bank.js";
+import { createNatureBankLoader, createRequestGate } from "../js/cap-nature-load.js";
+import {
+  CAP_NATURE_BANK,
+  natureCapDraftKey,
+  natureCapPool,
+  natureCapRailUnits,
+  natureCapUnitForDate,
+  sampleNatureCapSet,
+} from "../js/cap-nature-bank.js";
 import { PAPER_ITEMS, TOPIC_UNITS, examFocus, itemsByUnit } from "../js/paper-topics.js";
 import { NATURE_ITEMS, NATURE_UNITS, natureExamFocus } from "../js/nature-topics.js";
 import { CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus } from "../js/chinese-topics.js";
@@ -305,12 +315,18 @@ test("cap citations use chinese numerals without 一十", () => {
     10: "十", 11: "十一", 12: "十二", 13: "十三", 14: "十四", 15: "十五",
     16: "十六", 17: "十七", 18: "十八", 19: "十九", 20: "二十",
     21: "二十一", 22: "二十二", 23: "二十三", 24: "二十四", 25: "二十五", 26: "二十六",
+    27: "二十七", 30: "三十", 40: "四十", 50: "五十", 54: "五十四",
   };
-  for (let number = 1; number <= 26; number += 1) {
+  for (let number = 1; number <= 54; number += 1) {
     const text = chineseNumber(number);
-    assert.equal(text, expected[number], String(number));
+    if (expected[number]) assert.equal(text, expected[number], String(number));
     assert.equal(text.includes("一十"), false, text);
+    assert.equal(text.includes("零"), false, text);
+    assert.match(text, /^[一二三四五六七八九十]+$/, text);
   }
+  assert.equal(chineseNumber(31), "三十一");
+  assert.equal(chineseNumber(41), "四十一");
+  assert.equal(chineseNumber(53), "五十三");
   assert.equal(formatCitation(106, 1), "(106年，第一題)");
   assert.equal(formatCitation(107, 10), "(107年，第十題)");
   assert.equal(formatCitation(110, 11), "(110年，第十一題)");
@@ -319,6 +335,10 @@ test("cap citations use chinese numerals without 一十", () => {
   assert.equal(formatCitation(112, 21), "(112年，第二十一題)");
   assert.equal(formatCitation(112, 25), "(112年，第二十五題)");
   assert.equal(formatCitation(110, 26), "(110年，第二十六題)");
+  assert.equal(formatCitation(106, 54), "(106年，第五十四題)");
+  assert.equal(formatCitation(110, 30), "(110年，第三十題)");
+  assert.equal(formatCitation(109, 40), "(109年，第四十題)");
+  assert.equal(formatCitation(108, 50), "(108年，第五十題)");
 });
 
 const OFFICIAL_MATH_ANSWERS = {
@@ -439,6 +459,263 @@ function assertRichMath(source, where) {
 
 test("cap explanations keep inline math paired for katex", () => {
   for (const item of CAP_BANK) {
+    const id = `${item.year}-${item.number}`;
+    assertRichMath(item.stem, `${id} stem`);
+    assertRichMath(item.passage || "", `${id} passage`);
+    for (const letter of ["A", "B", "C", "D"]) assertRichMath(item.options[letter], `${id} ${letter}`);
+    item.steps.forEach((step, index) => {
+      if (step.t) assertRichMath(step.t, `${id} step ${index}`);
+      if (step.m) {
+        assert.equal(step.m.includes("$"), false, `${id} step ${index} display`);
+        assert.equal((step.m.match(/\{/g) || []).length, (step.m.match(/\}/g) || []).length, `${id} step ${index}`);
+      }
+    });
+  }
+});
+
+const OFFICIAL_NATURE_ANSWERS = {
+  106: "BABDBACBCBCBABABDDABABBACACDCCACDBACDCCDDBDCDDDCADDBAB",
+  107: "AADBCCDABDCBCABBADCDCBBDDADCACDCDBBAACAABCDCBABDACBBCB",
+  108: "DBCDABABAABABDDBDDBCBCCACABCABCCDBDAACDDBACADCAABDCBDC",
+  109: "AAACCBCAADBDCBCBADCDCACBDBBABACDCABDCCDBDADDBCBADDDBCA",
+  110: "ADCDDCABBACDBAACACBCDACAADDADDBBBABDDCDDACBCABACCCBBDB",
+  111: "ACDCABBBCACACACBCCBADBDBDDBBAACCADBDBABDDBCDDDADCD",
+  112: "DBDCAABCCBDAABBABACBDBCDDAAABCCCCDCABDDAADADCBBBAC",
+  113: "BBCCACACADBDDBDBBCBCACACDAABDADDDBCBBDCBDCDABDACCC",
+  114: "CBAADABADBCCDCBCACCBDCBABDDBDAABDDAABCCADBDCDDBDCB",
+  115: "ACBBCDBCCACDBCBAAADCDDCDBAACCABBBDCDBCDABDBCDCADDA",
+};
+
+test("nature cap bank matches the 520 official choice items", () => {
+  assert.equal(CAP_NATURE_BANK.length, 520);
+  const counts = {};
+  const seen = new Set();
+  const referenced = new Set();
+  for (const year of Object.keys(OFFICIAL_NATURE_ANSWERS).map(Number)) {
+    const official = NATURE_ITEMS[year];
+    const rows = CAP_NATURE_BANK.filter((item) => item.year === year).sort((left, right) => left.number - right.number);
+    counts[year] = rows.length;
+    assert.equal(rows.length, official.length, String(year));
+    assert.equal(rows.map((item) => item.answer).join(""), OFFICIAL_NATURE_ANSWERS[year], String(year));
+    rows.forEach((item, index) => {
+      const [label, unit] = official[index];
+      const key = `${item.year}-${item.number}`;
+      assert.equal(seen.has(key), false, key);
+      seen.add(key);
+      assert.equal(item.number, Number(label), key);
+      assert.equal(item.unit, unit, key);
+      assert.ok(NATURE_UNITS[item.unit], key);
+      assert.equal(item.stem.trim().length > 0, true, key);
+      assert.deepEqual(Object.keys(item.options).sort(), ["A", "B", "C", "D"]);
+      for (const letter of ["A", "B", "C", "D"]) assert.equal(item.options[letter].trim().length > 0, true, `${key} ${letter}`);
+      assert.match(item.answer, /^[ABCD]$/, key);
+      assert.equal(item.steps.length > 0, true, key);
+      const citation = formatCitation(item.year, item.number);
+      assert.match(citation, /^\(\d{3}年，第[一二三四五六七八九十]+題\)$/, citation);
+      assert.equal(citation.includes("一十"), false, citation);
+      assert.equal(citation.includes("零"), false, citation);
+      for (const figure of item.figures) {
+        assert.equal(figure.src.startsWith(`assets/cap-nature-figures/${item.year}/`), true, figure.src);
+        assert.equal(existsSync(figure.src), true, figure.src);
+        assert.equal(statSync(figure.src).size > 0, true, figure.src);
+        referenced.add(figure.src);
+      }
+    });
+  }
+  assert.deepEqual(counts, { 106: 54, 107: 54, 108: 54, 109: 54, 110: 54, 111: 50, 112: 50, 113: 50, 114: 50, 115: 50 });
+  assert.equal(natureCapRailUnits().length, 33);
+  const rock = natureCapPool("rock");
+  assert.equal(rock.length, 1);
+  assert.equal(sampleNatureCapSet("rock", 7).length, 1);
+  const force = sampleNatureCapSet("force", 20261112, 0);
+  assert.equal(force.length, 10);
+  assert.deepEqual(sampleNatureCapSet("force", 20261112, 0).map((item) => `${item.year}-${item.number}`), force.map((item) => `${item.year}-${item.number}`));
+});
+
+test("every 2026 nature cap day uses a unit that has real items", () => {
+  const rail = natureCapRailUnits();
+  assert.equal(rail.length, 33);
+  let days = 0;
+  for (let month = 1; month <= 12; month += 1) {
+    const last = new Date(2026, month, 0).getDate();
+    for (let day = 1; day <= last; day += 1) {
+      const iso = `2026-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const unit = natureCapUnitForDate(iso);
+      assert.equal(rail.some((item) => item.id === unit.id), true, iso);
+      assert.equal(natureCapPool(unit.id).length > 0, true, `${iso} ${unit.id}`);
+      days += 1;
+    }
+  }
+  assert.equal(days, 365);
+});
+
+test("nature and math coord drafts stay isolated across subjects and years", () => {
+  const date = "2026-03-01";
+  const mathAll = capDraftKey(date, "coord", 0, 0);
+  const math114 = capDraftKey(date, "coord", 0, 114);
+  const natureAll = natureCapDraftKey(date, "coord", 0, 0);
+  const nature114 = natureCapDraftKey(date, "coord", 0, 114);
+  const nature115 = natureCapDraftKey(date, "coord", 0, 115);
+  assert.equal(mathAll, "2026-03-01|coord|0|0");
+  assert.equal(capVariantKey(date, "coord", 0), "2026-03-01|coord|0");
+  assert.equal(mathAll.includes("math|"), false);
+  assert.equal(capVariantKey(date, "coord", 114).includes("math|"), false);
+  assert.equal(natureAll.includes("nature"), true);
+  assert.notEqual(mathAll, natureAll);
+  assert.notEqual(natureAll, nature114);
+  assert.notEqual(nature114, nature115);
+  assert.notEqual(math114, nature114);
+  const store = { drafts: {}, open: {}, status: {} };
+  store.drafts[mathAll] = ["A"];
+  store.drafts[natureAll] = ["B", "C"];
+  store.open[nature114] = [true];
+  assert.deepEqual(store.drafts[mathAll], ["A"]);
+  assert.deepEqual(store.drafts[natureAll], ["B", "C"]);
+  assert.equal(store.drafts[nature114], undefined);
+  assert.deepEqual(store.open[nature114], [true]);
+  assert.equal(store.open[nature115], undefined);
+});
+
+test("nature stems and options stay answerable across all 520 items", () => {
+  const simplified = /[横气体电压温图]/;
+  const referenced = new Set();
+  for (const item of CAP_NATURE_BANK) {
+    const id = `${item.year}-${item.number}`;
+    const fields = [item.stem, item.passage || "", item.options.A, item.options.B, item.options.C, item.options.D];
+    for (const text of fields) {
+      assert.equal(simplified.test(text), false, `${id} simplified ${text}`);
+      assert.equal(text.includes("「」"), false, `${id} empty bracket`);
+    }
+    const normalized = ["A", "B", "C", "D"].map((letter) => item.options[letter].replace(/\s+/g, ""));
+    assert.equal(new Set(normalized).size, 4, `${id} duplicate options`);
+    for (const letter of ["A", "B", "C", "D"]) {
+      const option = item.options[letter].trim();
+      assert.equal(option.length > 0, true, `${id} ${letter} empty`);
+      assert.equal(/[:：]$/.test(option), false, `${id} ${letter} trailing colon`);
+      assert.equal(/[+\-=＋－＝]$/.test(option), false, `${id} ${letter} truncated`);
+      assert.equal(option.startsWith("的"), false, `${id} ${letter} missing figure label`);
+      assert.equal(/\(\s*\)|（\s*）/.test(option), false, `${id} ${letter} empty paren`);
+      assert.equal(/抽拉成細絲|紀為代之下|km20\.1|\(\d+%\)/.test(option), false, `${id} ${letter} figure leak`);
+      assert.equal(/[\u4e00-\u9fff]\s+[A-Z]$/.test(option), false, `${id} ${letter} figure label leak`);
+    }
+    const blob = fields.join(" ");
+    assert.equal(blob.includes("++"), false, `${id} leftover plus`);
+    assert.equal(/U甲U乙|U乙U丙|U丙U甲/.test(blob), false, `${id} missing minus`);
+    assert.equal(/F 2F 5F 7|A 1A 2|S 1S 2|t 1t 2t 3/.test(blob), false, `${id} missing separator`);
+    for (const figure of item.figures) referenced.add(figure.src);
+    const cited = /[圖表]\([一二三四五六七八九十]+\)/.test(`${item.stem} ${item.passage || ""}`);
+    if (cited) assert.equal(item.figures.length > 0, true, `${id} cited figure missing`);
+    for (const letter of ["A", "B", "C", "D"]) {
+      assert.equal(/亦稱|溶解於水中/.test(item.options[letter]), false, `${id} ${letter} glossary leak`);
+    }
+  }
+  const root = "assets/cap-nature-figures";
+  const files = [];
+  for (const year of readdirSync(root)) {
+    for (const name of readdirSync(join(root, year))) {
+      if (name.endsWith(".png")) files.push(join(root, year, name));
+    }
+  }
+  assert.equal(files.length, referenced.size);
+  assert.equal(referenced.size, 444);
+  for (const file of files) assert.equal(referenced.has(file), true, file);
+
+  const byId = Object.fromEntries(CAP_NATURE_BANK.map((item) => [`${item.year}-${item.number}`, item]));
+  assert.equal(byId["106-16"].options.B, "11:10～15:10");
+  assert.equal(byId["106-16"].options.C.includes(":"), true);
+  assert.equal(byId["106-20"].options.B, "0.5");
+  assert.equal(byId["107-5"].stem.includes("抗氧化劑……"), true);
+  assert.equal(byId["108-19"].options.B, "橫膈上升");
+  assert.equal(byId["108-26"].options.D, "北");
+  assert.equal(byId["113-32"].stem.includes("10^{-7}"), true);
+  assert.equal(byId["114-9"].options.D.includes("F′右"), true);
+  assert.equal(byId["115-32"].options.A.includes("4}{15}"), true);
+  assert.equal(byId["115-32"].options.B.includes("4}{5}"), true);
+  assert.equal(byId["106-19"].figures.length, 0);
+  assert.equal(byId["106-45"].figures.length, 0);
+  assert.equal(byId["108-6"].figures.length, 0);
+  assert.equal(byId["110-34"].figures.length, 0);
+  assert.equal(byId["115-3"].figures.length, 0);
+  assert.equal(byId["109-2"].figures.length >= 2, true);
+  assert.equal(byId["112-5"].figures.length > 0, true);
+  assert.equal(byId["109-34"].stem.includes("夾角θ"), true);
+  assert.equal(byId["111-12"].options.C.includes("夾角θ"), true);
+  assert.equal(byId["111-37"].stem.includes("①早上 10 點"), true);
+  assert.equal(byId["111-37"].stem.includes("②中午 12 點"), true);
+  assert.equal(byId["111-37"].stem.includes("③下午 2 點"), true);
+
+  const css = readFileSync(new URL("../css/app.css", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.equal(css.includes("grid-template-columns: repeat(2, minmax(0, 1fr))"), true);
+  assert.equal(app.includes("function compactPdfCard"), true);
+  assert.equal(app.includes("pdf-compact"), true);
+});
+
+test("nature figures contain no blank leftover crops", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const root = "assets/cap-nature-figures";
+  const files = [];
+  for (const year of readdirSync(root)) {
+    for (const name of readdirSync(join(root, year))) {
+      if (name.endsWith(".png")) files.push(join(root, year, name));
+    }
+  }
+  assert.equal(files.length > 0, true);
+  assert.equal(files.some((file) => file.endsWith("-band-2.png")), false);
+  const report = execFileSync("python3", ["-c", `
+from PIL import Image
+import sys
+blank = []
+for path in sys.argv[1:]:
+    im = Image.open(path).convert("RGB")
+    if all(lo == 255 and hi == 255 for lo, hi in im.getextrema()):
+        blank.append(path)
+print("\\n".join(blank))
+`, ...files], { encoding: "utf8" }).trim();
+  assert.equal(report, "", report);
+  for (const item of CAP_NATURE_BANK) {
+    for (const figure of item.figures) {
+      assert.equal(figure.src.endsWith("-band-2.png"), false, figure.src);
+      assert.equal(existsSync(figure.src), true, figure.src);
+    }
+  }
+});
+
+test("nature subject load ignores stale requests and retries after failure", async () => {
+  const gate = createRequestGate();
+  const first = gate.next();
+  const second = gate.next();
+  assert.equal(gate.isCurrent(first), false);
+  assert.equal(gate.isCurrent(second), true);
+
+  let calls = 0;
+  const loader = createNatureBankLoader(async () => {
+    calls += 1;
+    if (calls === 1) throw new Error("blocked");
+    return { ok: true, calls };
+  });
+  await assert.rejects(() => loader.load(), /blocked/);
+  const loaded = await loader.load();
+  assert.equal(loaded.ok, true);
+  assert.equal(calls, 2);
+  const again = await loader.load();
+  assert.equal(again.calls, 2);
+
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const select = app.slice(app.indexOf("async function selectCapSubject"), app.indexOf("function selectYear"));
+  const awaitAt = select.indexOf("await ensureNatureBank()");
+  const saveAt = select.indexOf("saveStore()");
+  const subjectAt = select.indexOf("state.capSubject = next");
+  assert.equal(awaitAt > 0 && saveAt > awaitAt && subjectAt > awaitAt, true);
+  assert.equal(select.includes("capSubjectGate.isCurrent(reqId)"), true);
+  assert.equal(select.includes("自然科題庫載入失敗，請再試一次"), true);
+  assert.equal(select.includes("載入自然科題庫中…"), true);
+  const loaderSrc = readFileSync(new URL("../js/cap-nature-load.js", import.meta.url), "utf8");
+  assert.equal(loaderSrc.includes("pending = null"), true);
+});
+
+test("nature explanations keep inline math paired for katex", () => {
+  for (const item of CAP_NATURE_BANK) {
     const id = `${item.year}-${item.number}`;
     assertRichMath(item.stem, `${id} stem`);
     assertRichMath(item.passage || "", `${id} passage`);
