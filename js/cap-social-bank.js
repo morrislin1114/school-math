@@ -1,6 +1,9 @@
 import { hashString, mulberry32 } from "./engine.js";
 import { SOCIAL_DOMAIN, SOCIAL_UNITS } from "./social-topics.js";
 import { formatCitation } from "./cap-format.js";
+import { ITEMS as ITEMS_112 } from "./cap-social-items/112.js";
+import { ITEMS as ITEMS_113 } from "./cap-social-items/113.js";
+import { ITEMS as ITEMS_114 } from "./cap-social-items/114.js";
 import { ITEMS as ITEMS_115 } from "./cap-social-items/115.js";
 
 export const CAP_SOCIAL_UNIT_ORDER = [
@@ -9,7 +12,7 @@ export const CAP_SOCIAL_UNIT_ORDER = [
   "culture", "family", "media", "rights", "gov", "law", "econ", "intl",
 ];
 
-const RAW = [ITEMS_115].flat().map((item) => ({
+const RAW = [ITEMS_112, ITEMS_113, ITEMS_114, ITEMS_115].flat().map((item) => ({
   ...item,
   figures: item.figures || [],
   passage: item.passage || "",
@@ -79,7 +82,7 @@ export function socialCapRailUnits() {
     name: SOCIAL_UNITS[id],
     domain: SOCIAL_DOMAIN[id],
     grade: "會考",
-    blurb: `${SOCIAL_UNITS[id]}的 115 年社會科歷屆選擇題。`,
+    blurb: `${SOCIAL_UNITS[id]}的 106–115 年社會科歷屆選擇題。`,
     hint: "",
   }));
 }

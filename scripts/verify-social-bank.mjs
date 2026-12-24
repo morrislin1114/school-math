@@ -12,10 +12,34 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ITEMS_DIR = join(ROOT, "js/cap-social-items");
 const FIGURE_ROOT = join(ROOT, "assets/cap-social-figures");
 const OFFICIAL_ANSWERS = {
+  112: "CDAAACCDCCBDABACAADABDBBABDBADCDBDDCBDAACDCCDBCDBAADBC",
+  113: "BABABCDCACCBCDCCACDABCBABCABACDADDBBCDCBADACABDCADBDBC",
+  114: "AABBBCDCCBCDDCCCABDCACADDADBBCABDCBACAADDCBADDDCABDCBD",
   115: "ADCAADDBACCDCACABBABDCBBABAABABDACCCDDBABDBDCACBDACBBD",
 };
-const EXPECTED_COUNTS = { 115: 54 };
+const EXPECTED_COUNTS = {
+  106: 63, 107: 63, 108: 63, 109: 63, 110: 63,
+  111: 54, 112: 54, 113: 54, 114: 54, 115: 54,
+};
 const PASSAGE_GROUPS = {
+  112: [
+    { group: "44-45", numbers: [44, 45] },
+    { group: "46-48", numbers: [46, 47, 48] },
+    { group: "49-51", numbers: [49, 50, 51] },
+    { group: "52-54", numbers: [52, 53, 54] },
+  ],
+  113: [
+    { group: "44-45", numbers: [44, 45] },
+    { group: "46-48", numbers: [46, 47, 48] },
+    { group: "49-51", numbers: [49, 50, 51] },
+    { group: "52-54", numbers: [52, 53, 54] },
+  ],
+  114: [
+    { group: "43-45", numbers: [43, 44, 45] },
+    { group: "46-48", numbers: [46, 47, 48] },
+    { group: "49-51", numbers: [49, 50, 51] },
+    { group: "52-54", numbers: [52, 53, 54] },
+  ],
   115: [
     { group: "44-45", numbers: [44, 45] },
     { group: "46-48", numbers: [46, 47, 48] },
@@ -210,20 +234,27 @@ async function verifyYears(years) {
     });
 
     const groups = PASSAGE_GROUPS[year] || [];
-    if (year === 115) {
-      const passageItems = sorted.filter((item) => item.number >= 44 && item.number <= 54);
-      if (passageItems.length !== 11) fail("115: Q44-54 incomplete");
+    if (groups.length) {
+      const passageNumbers = new Set(groups.flatMap((group) => group.numbers));
+      const passageItems = sorted.filter((item) => passageNumbers.has(item.number));
+      if (passageItems.length !== passageNumbers.size) fail(`${year}: passage-group questions incomplete`);
       for (const item of passageItems) {
-        if (!item.passage || !item.passage.trim()) fail(`115-${item.number}: missing passage`);
+        if (!item.passage || !item.passage.trim()) fail(`${year}-${item.number}: missing passage`);
       }
       for (const group of groups) {
         const rows = group.numbers.map((number) => sorted.find((item) => item.number === number));
+        if (rows.some((item) => !item)) {
+          fail(`${year} group ${group.group}: missing questions`);
+          continue;
+        }
         const passages = new Set(rows.map((item) => item.passage));
-        if (passages.size !== 1) fail(`115 group ${group.group}: passage text differs`);
-        if (rows.some((item) => item.group && item.group !== group.group)) fail(`115 group ${group.group}: group label mismatch`);
+        if (passages.size !== 1) fail(`${year} group ${group.group}: passage text differs`);
+        if (rows.some((item) => item.group && item.group !== group.group)) fail(`${year} group ${group.group}: group label mismatch`);
       }
       const groupIds = new Set(passageItems.map((item) => item.group).filter(Boolean));
-      if (groupIds.size && groupIds.size !== 4) fail(`115: expected 4 passage groups, got ${[...groupIds].join(",")}`);
+      if (groupIds.size && groupIds.size !== groups.length) {
+        fail(`${year}: expected ${groups.length} passage groups, got ${[...groupIds].join(",")}`);
+      }
     }
 
     const figDir = join(FIGURE_ROOT, String(year));
@@ -280,7 +311,7 @@ function startServer() {
   });
 }
 
-async function verifyPdf() {
+async function verifyPdf(years) {
   let playwright;
   try {
     playwright = await import("playwright");
@@ -300,15 +331,17 @@ async function verifyPdf() {
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
   });
   const page = await browser.newPage({ acceptDownloads: true, viewport: { width: 1280, height: 800 } });
+  const pdfYears = (years && years.length ? years : availableYears()).filter((year) => existsSync(join(ITEMS_DIR, `${year}.js`)));
   try {
-    await page.goto(`http://127.0.0.1:${port}/?track=cap&subject=social&unit=law&year=115`, { waitUntil: "networkidle" });
-    await page.waitForSelector(".card", { timeout: 20000 });
-    const downloadPromise = page.waitForEvent("download", { timeout: 60000 });
-    await page.click("[data-action='download-pdf']");
-    const download = await downloadPromise;
-    const pdfPath = join("/tmp", `social-verify-${Date.now()}.pdf`);
-    await download.saveAs(pdfPath);
-    const measure = spawnSync("python3", ["-c", `
+    for (const year of pdfYears) {
+      await page.goto(`http://127.0.0.1:${port}/?track=cap&subject=social&unit=law&year=${year}`, { waitUntil: "networkidle" });
+      await page.waitForSelector(".card", { timeout: 20000 });
+      const downloadPromise = page.waitForEvent("download", { timeout: 60000 });
+      await page.click("[data-action='download-pdf']");
+      const download = await downloadPromise;
+      const pdfPath = join("/tmp", `social-verify-${year}-${Date.now()}.pdf`);
+      await download.saveAs(pdfPath);
+      const measure = spawnSync("python3", ["-c", `
 import sys, pymupdf
 doc = pymupdf.open(sys.argv[1])
 print("PAGES", doc.page_count)
@@ -330,16 +363,18 @@ for i, page in enumerate(doc):
     ratio = content / w
     print(f"PAGE {i+1} width={w} content={content} ratio={ratio:.3f}")
 `, pdfPath], { encoding: "utf8" });
-    if (measure.status !== 0) {
-      fail(`pdf measure failed: ${measure.stderr || measure.stdout}`);
-    } else {
-      console.log(measure.stdout.trim());
-      const lines = measure.stdout.trim().split("\n").filter((line) => line.startsWith("PAGE "));
-      if (lines.length < 2) fail("pdf should contain question and answer pages");
-      for (const line of lines) {
-        if (line.includes("EMPTY")) fail(line);
-        const ratio = Number((line.match(/ratio=([0-9.]+)/) || [])[1] || 0);
-        if (ratio < 0.85) fail(`pdf content width below 85%: ${line}`);
+      if (measure.status !== 0) {
+        fail(`pdf measure failed for ${year}: ${measure.stderr || measure.stdout}`);
+      } else {
+        console.log(`PDF year=${year}`);
+        console.log(measure.stdout.trim());
+        const lines = measure.stdout.trim().split("\n").filter((line) => line.startsWith("PAGE "));
+        if (lines.length < 2) fail(`pdf year ${year} should contain question and answer pages`);
+        for (const line of lines) {
+          if (line.includes("EMPTY")) fail(`year ${year} ${line}`);
+          const ratio = Number((line.match(/ratio=([0-9.]+)/) || [])[1] || 0);
+          if (ratio < 0.85) fail(`pdf content width below 85% year ${year}: ${line}`);
+        }
       }
     }
   } finally {
@@ -355,7 +390,7 @@ if (!years.length) {
   process.exit(1);
 }
 await verifyYears(years);
-if (args.pdf) await verifyPdf();
+if (args.pdf) await verifyPdf(years);
 if (failures.length) {
   console.error(`verify:social failed (${failures.length})`);
   for (const message of failures) console.error(`- ${message}`);

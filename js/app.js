@@ -1136,9 +1136,15 @@ function renderTopics(year) {
   return section;
 }
 
+function socialCapIncludedYears() {
+  return [112, 113, 114, 115];
+}
+
 function paperUnitHasPractice(unit) {
   if (state.paperSubject === "nature") return Boolean(NATURE_UNITS[unit]);
-  if (state.paperSubject === "social") return (SOCIAL_ITEMS[115] || []).some(([, id]) => id === unit);
+  if (state.paperSubject === "social") {
+    return socialCapIncludedYears().some((year) => (SOCIAL_ITEMS[year] || []).some(([, id]) => id === unit));
+  }
   if (state.paperSubject === "math") return unitsFor("cap").some((item) => item.id === unit);
   return false;
 }
@@ -2495,8 +2501,8 @@ async function runSelftest() {
     assert(document.querySelector(".kicker").textContent === "國中會考社會", "social cap heading");
     assert(document.querySelector("#filter-subject").value === "social", "social subject select");
     assert(document.querySelectorAll("#filter-unit optgroup").length === 3, "social domains");
-    assert(document.querySelectorAll("#filter-unit option").length === 26, "social units");
-    assert(document.querySelector("#filter-year").options.length === 2, "social years");
+    assert(document.querySelectorAll("#filter-unit option").length === 28, "social units");
+    assert(document.querySelector("#filter-year").options.length === 5, "social years");
     assert(document.querySelector(".source").textContent.includes("社會科"), "social source");
     const socialCards = [...problemsEl.querySelectorAll(".card")];
     assert(socialCards.length >= 1 && socialCards.length <= 10, "social cards");
