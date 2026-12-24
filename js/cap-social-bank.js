@@ -1,6 +1,9 @@
 import { hashString, mulberry32 } from "./engine.js";
 import { SOCIAL_DOMAIN, SOCIAL_UNITS } from "./social-topics.js";
 import { formatCitation } from "./cap-format.js";
+import { ITEMS as ITEMS_106 } from "./cap-social-items/106.js";
+import { ITEMS as ITEMS_107 } from "./cap-social-items/107.js";
+import { ITEMS as ITEMS_108 } from "./cap-social-items/108.js";
 import { ITEMS as ITEMS_109 } from "./cap-social-items/109.js";
 import { ITEMS as ITEMS_110 } from "./cap-social-items/110.js";
 import { ITEMS as ITEMS_111 } from "./cap-social-items/111.js";
@@ -15,7 +18,7 @@ export const CAP_SOCIAL_UNIT_ORDER = [
   "culture", "family", "media", "rights", "gov", "law", "econ", "intl",
 ];
 
-const RAW = [ITEMS_109, ITEMS_110, ITEMS_111, ITEMS_112, ITEMS_113, ITEMS_114, ITEMS_115].flat().map((item) => ({
+const RAW = [ITEMS_106, ITEMS_107, ITEMS_108, ITEMS_109, ITEMS_110, ITEMS_111, ITEMS_112, ITEMS_113, ITEMS_114, ITEMS_115].flat().map((item) => ({
   ...item,
   figures: item.figures || [],
   passage: item.passage || "",
@@ -75,7 +78,7 @@ export function socialCapVariantKey(date, unitId, year = 0) {
 }
 
 export function socialCapYears() {
-  return [...new Set(CAP_SOCIAL_BANK.map((item) => item.year))].sort((left, right) => left - right);
+  return [...new Set(CAP_SOCIAL_BANK.map((item) => item.year))].sort((left, right) => right - left);
 }
 
 export function socialCapRailUnits() {

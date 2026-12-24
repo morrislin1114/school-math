@@ -16,6 +16,7 @@ import {
   socialCapRailUnits,
   socialCapUnitForDate,
   socialCapVariantKey,
+  socialCapYears,
   sampleSocialCapSet,
 } from "../js/cap-social-bank.js";
 import {
@@ -567,6 +568,9 @@ test("every 2026 nature cap day uses a unit that has real items", () => {
 });
 
 const OFFICIAL_SOCIAL_ANSWERS = {
+  106: "BABCBDCCDABDCBCCCBBCBDADCBDBDDABACABDCDACDDDBDCCBDCBABCCDDCAACB",
+  107: "DDCBBADCADBDDACDBDCCDCDBBDBDCCBBCDDCCCCDCBDCBCADABAADCAADBACACA",
+  108: "DCCACCACCBADBDDDBBAAACBCBDDCBAADBACDBCCDABCCDDCBDDCDABDCBBDCADA",
   109: "BABADCBBBAADBDBBDBCDCBABBDABBADDADCACCACADDBDACCACCDDDBDABDCDBC",
   110: "CBBABBACBACADADBCDBDDCBDCBDBCCBAADDCCCDBCBBADCADADBABBCABCBACCD",
   111: "CBCADBCCBCBABCDCBCCABDDBCBDDDBDAADDDCCCDBDABBAABCDCABA",
@@ -577,6 +581,9 @@ const OFFICIAL_SOCIAL_ANSWERS = {
 };
 
 const SOCIAL_PASSAGE_GROUPS = {
+  106: { "56-58": [56, 57, 58], "59-60": [59, 60], "61-63": [61, 62, 63] },
+  107: { "57-59": [57, 58, 59], "60-61": [60, 61], "62-63": [62, 63] },
+  108: { "54-56": [54, 55, 56], "57-58": [57, 58], "59-61": [59, 60, 61], "62-63": [62, 63] },
   109: { "55-57": [55, 56, 57], "58-60": [58, 59, 60], "61-63": [61, 62, 63] },
   110: { "56-57": [56, 57], "58-60": [58, 59, 60], "61-63": [61, 62, 63] },
   111: { "44-45": [44, 45], "46-48": [46, 47, 48], "49-51": [49, 50, 51], "52-54": [52, 53, 54] },
@@ -586,9 +593,9 @@ const SOCIAL_PASSAGE_GROUPS = {
   115: { "44-45": [44, 45], "46-48": [46, 47, 48], "49-51": [49, 50, 51], "52-54": [52, 53, 54] },
 };
 
-test("social cap bank matches official 109-115 choice items", () => {
-  assert.equal(CAP_SOCIAL_BANK.length, 396);
-  for (const year of [109, 110, 111, 112, 113, 114, 115]) {
+test("social cap bank matches official 106-115 choice items", () => {
+  assert.equal(CAP_SOCIAL_BANK.length, 585);
+  for (const year of [106, 107, 108, 109, 110, 111, 112, 113, 114, 115]) {
     const official = SOCIAL_ITEMS[year];
     const rows = CAP_SOCIAL_BANK.filter((item) => item.year === year).sort((left, right) => left.number - right.number);
     assert.equal(rows.length, year <= 110 ? 63 : 54, String(year));
@@ -627,6 +634,10 @@ test("social cap bank matches official 109-115 choice items", () => {
     }
   }
   assert.equal(socialCapRailUnits().length, 29);
+  assert.deepEqual(socialCapYears(), [115, 114, 113, 112, 111, 110, 109, 108, 107, 106]);
+  const socialYearApp = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.equal(socialYearApp.includes('addOption(year, "0", "各年", state.capYear === 0);'), true);
+  assert.equal(socialYearApp.includes('各年,115年,114年,113年,112年,111年,110年,109年,108年,107年,106年'), true);
   assert.equal(socialCapRailUnits().some((unit) => unit.id === "earlycn"), true);
   assert.equal(socialCapRailUnits().some((unit) => unit.id === "intl"), true);
   assert.equal(socialCapRailUnits().some((unit) => unit.id === "indig"), true);
@@ -634,6 +645,10 @@ test("social cap bank matches official 109-115 choice items", () => {
   assert.equal(sampleSocialCapSet("earlycn", 7, 112).length > 0, true);
   assert.equal(sampleSocialCapSet("intl", 7, 112).length > 0, true);
   assert.equal(sampleSocialCapSet("indig", 7, 109).length > 0, true);
+  assert.equal(sampleSocialCapSet("indig", 7, 106).length > 0, true);
+  assert.equal(sampleSocialCapSet("earlycn", 7, 106).length > 0, true);
+  assert.equal(sampleSocialCapSet("intl", 7, 107).length > 0, true);
+  assert.deepEqual(socialCapRailUnits().map((unit) => unit.id).sort(), Object.keys(SOCIAL_UNITS).sort());
 });
 
 test("every 2026 social cap day uses a unit that has real items", () => {
@@ -691,24 +706,26 @@ test("social papers and focus expose practice links for units with included year
   assert.equal(hasPractice.includes("socialCapIncludedYears()"), true);
   assert.equal(hasPractice.includes("(SOCIAL_ITEMS[year] || []).some(([, id]) => id === unit)"), true);
   assert.equal(app.includes("function socialCapIncludedYears()"), true);
-  assert.equal(app.includes("return [109, 110, 111, 112, 113, 114, 115];"), true);
+  assert.equal(app.includes("return [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];"), true);
   assert.equal(href.includes('state.paperSubject === "social"'), true);
   assert.equal(href.includes("./?track=cap&subject=social&unit=${unit}"), true);
 
-  const includedYears = [109, 110, 111, 112, 113, 114, 115];
+  const includedYears = [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];
   const active = new Set(includedYears.flatMap((year) => (SOCIAL_ITEMS[year] || []).map(([, unit]) => unit)));
   assert.equal(active.size, 29);
   assert.equal(active.has("earlycn"), true);
   assert.equal(active.has("intl"), true);
   assert.equal(active.has("indig"), true);
   for (const unit of Object.keys(SOCIAL_UNITS)) {
-    const expected = active.has(unit);
-    assert.equal(socialCapRailUnits().some((item) => item.id === unit), expected, unit);
-    if (expected) {
-      assert.equal(`./?track=cap&subject=social&unit=${unit}`.includes(`unit=${unit}`), true);
-    }
+    assert.equal(active.has(unit), true, unit);
+    assert.equal(socialCapRailUnits().some((item) => item.id === unit), true, unit);
+    assert.equal(socialCapPool(unit).length > 0, true, unit);
+    assert.equal(`./?track=cap&subject=social&unit=${unit}`.includes(`unit=${unit}`), true);
   }
   assert.equal(socialCapRailUnits().length, 29);
+  assert.equal(socialCapPool("indig").length > 0, true);
+  assert.equal(socialCapPool("earlycn").length > 0, true);
+  assert.equal(socialCapPool("intl").length > 0, true);
 });
 
 test("social subject load ignores stale requests and retries after failure", async () => {
