@@ -1137,7 +1137,7 @@ function renderTopics(year) {
 }
 
 function socialCapIncludedYears() {
-  return [112, 113, 114, 115];
+  return [109, 110, 111, 112, 113, 114, 115];
 }
 
 function paperUnitHasPractice(unit) {

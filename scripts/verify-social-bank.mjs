@@ -12,6 +12,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ITEMS_DIR = join(ROOT, "js/cap-social-items");
 const FIGURE_ROOT = join(ROOT, "assets/cap-social-figures");
 const OFFICIAL_ANSWERS = {
+  109: "BABADCBBBAADBDBBDBCDCBABBDABBADDADCACCACADDBDACCACCDDDBDABDCDBC",
+  110: "CBBABBACBACADADBCDBDDCBDCBDBCCBAADDCCCDBCBBADCADADBABBCABCBACCD",
+  111: "CBCADBCCBCBABCDCBCCABDDBCBDDDBDAADDDCCCDBDABBAABCDCABA",
   112: "CDAAACCDCCBDABACAADABDBBABDBADCDBDDCBDAACDCCDBCDBAADBC",
   113: "BABABCDCACCBCDCCACDABCBABCABACDADDBBCDCBADACABDCADBDBC",
   114: "AABBBCDCCBCDDCCCABDCACADDADBBCABDCBACAADDCBADDDCABDCBD",
@@ -22,6 +25,22 @@ const EXPECTED_COUNTS = {
   111: 54, 112: 54, 113: 54, 114: 54, 115: 54,
 };
 const PASSAGE_GROUPS = {
+  109: [
+    { group: "55-57", numbers: [55, 56, 57] },
+    { group: "58-60", numbers: [58, 59, 60] },
+    { group: "61-63", numbers: [61, 62, 63] },
+  ],
+  110: [
+    { group: "56-57", numbers: [56, 57] },
+    { group: "58-60", numbers: [58, 59, 60] },
+    { group: "61-63", numbers: [61, 62, 63] },
+  ],
+  111: [
+    { group: "44-45", numbers: [44, 45] },
+    { group: "46-48", numbers: [46, 47, 48] },
+    { group: "49-51", numbers: [49, 50, 51] },
+    { group: "52-54", numbers: [52, 53, 54] },
+  ],
   112: [
     { group: "44-45", numbers: [44, 45] },
     { group: "46-48", numbers: [46, 47, 48] },
@@ -49,7 +68,7 @@ const PASSAGE_GROUPS = {
 };
 const FIGURE_CUE = /圖\([一二三四五六七八九十]+\)|表\([一二三四五六七八九十]+\)|如圖|下圖|附圖|地圖|如下圖/;
 const CITATION_RE = /^\(\d{3}年，第[一二三四五六七八九十]+題\)$/;
-const SIMPLIFIED = /[国门开关东车马龙凤无与专业丛丝丢两严丧个丰临为丽举么义乌乐乔习乡书买乱争于云亚产亩亲亵亿仅从仑仓仪们价众优伙会伞伟传伤伦体佣侠侣侥侦侧侨侩侪侬俣俩俪俭债倾偿储兑党兰关兴兹养兽内冈册写军农冯冲决况冻净凄凉凌减凑凫凭凯刍劝办务动努劫励劲劳势勋匀匆横气体电压温图]/;
+const SIMPLIFIED = /[国门开关东车马龙凤无与专业丛丝丢两严丧个丰临为丽举么义乌乐乔习乡书买乱争于云亚产亩亲亵亿仅从仑仓仪们价众优伙会伞伟传伤伦体佣侠侣侥侦侧侨侩侪侬俣俩俪俭债倾偿储兑党兰关兴兹养兽内冈册写军农冯冲决况冻净凄凉减凑凫凭凯刍劝办务动励劲劳势勋匀匆横气体电压温图]/;
 const PAGE_NOISE = /請翻頁繼續作答|試題結束|第\s*\d+\s*頁|請不要翻到次頁/;
 const failures = [];
 
