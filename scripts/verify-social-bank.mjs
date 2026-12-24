@@ -12,10 +12,72 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ITEMS_DIR = join(ROOT, "js/cap-social-items");
 const FIGURE_ROOT = join(ROOT, "assets/cap-social-figures");
 const OFFICIAL_ANSWERS = {
+  106: "BABCBDCCDABDCBCCCBBCBDADCBDBDDABACABDCDACDDDBDCCBDCBABCCDDCAACB",
+  107: "DDCBBADCADBDDACDBDCCDCDBBDBDCCBBCDDCCCCDCBDCBCADABAADCAADBACACA",
+  108: "DCCACCACCBADBDDDBBAAACBCBDDCBAADBACDBCCDABCCDDCBDDCDABDCBBDCADA",
+  109: "BABADCBBBAADBDBBDBCDCBABBDABBADDADCACCACADDBDACCACCDDDBDABDCDBC",
+  110: "CBBABBACBACADADBCDBDDCBDCBDBCCBAADDCCCDBCBBADCADADBABBCABCBACCD",
+  111: "CBCADBCCBCBABCDCBCCABDDBCBDDDBDAADDDCCCDBDABBAABCDCABA",
+  112: "CDAAACCDCCBDABACAADABDBBABDBADCDBDDCBDAACDCCDBCDBAADBC",
+  113: "BABABCDCACCBCDCCACDABCBABCABACDADDBBCDCBADACABDCADBDBC",
+  114: "AABBBCDCCBCDDCCCABDCACADDADBBCABDCBACAADDCBADDDCABDCBD",
   115: "ADCAADDBACCDCACABBABDCBBABAABABDACCCDDBABDBDCACBDACBBD",
 };
-const EXPECTED_COUNTS = { 115: 54 };
+const EXPECTED_COUNTS = {
+  106: 63, 107: 63, 108: 63, 109: 63, 110: 63,
+  111: 54, 112: 54, 113: 54, 114: 54, 115: 54,
+};
 const PASSAGE_GROUPS = {
+  106: [
+    { group: "56-58", numbers: [56, 57, 58] },
+    { group: "59-60", numbers: [59, 60] },
+    { group: "61-63", numbers: [61, 62, 63] },
+  ],
+  107: [
+    { group: "57-59", numbers: [57, 58, 59] },
+    { group: "60-61", numbers: [60, 61] },
+    { group: "62-63", numbers: [62, 63] },
+  ],
+  108: [
+    { group: "54-56", numbers: [54, 55, 56] },
+    { group: "57-58", numbers: [57, 58] },
+    { group: "59-61", numbers: [59, 60, 61] },
+    { group: "62-63", numbers: [62, 63] },
+  ],
+  109: [
+    { group: "55-57", numbers: [55, 56, 57] },
+    { group: "58-60", numbers: [58, 59, 60] },
+    { group: "61-63", numbers: [61, 62, 63] },
+  ],
+  110: [
+    { group: "56-57", numbers: [56, 57] },
+    { group: "58-60", numbers: [58, 59, 60] },
+    { group: "61-63", numbers: [61, 62, 63] },
+  ],
+  111: [
+    { group: "44-45", numbers: [44, 45] },
+    { group: "46-48", numbers: [46, 47, 48] },
+    { group: "49-51", numbers: [49, 50, 51] },
+    { group: "52-54", numbers: [52, 53, 54] },
+  ],
+  112: [
+    { group: "44-45", numbers: [44, 45] },
+    { group: "46-48", numbers: [46, 47, 48] },
+    { group: "49-51", numbers: [49, 50, 51] },
+    { group: "52-54", numbers: [52, 53, 54] },
+  ],
+  113: [
+    { group: "44-45", numbers: [44, 45] },
+    { group: "46-48", numbers: [46, 47, 48] },
+    { group: "49-51", numbers: [49, 50, 51] },
+    { group: "52-54", numbers: [52, 53, 54] },
+  ],
+  114: [
+    { group: "43-45", numbers: [43, 44, 45] },
+    { group: "46-48", numbers: [46, 47, 48] },
+    { group: "49-51", numbers: [49, 50, 51] },
+    { group: "52-54", numbers: [52, 53, 54] },
+  ],
   115: [
     { group: "44-45", numbers: [44, 45] },
     { group: "46-48", numbers: [46, 47, 48] },
@@ -23,10 +85,12 @@ const PASSAGE_GROUPS = {
     { group: "52-54", numbers: [52, 53, 54] },
   ],
 };
-const FIGURE_CUE = /圖\([一二三四五六七八九十]+\)|表\([一二三四五六七八九十]+\)|如圖|下圖|附圖|地圖|如下圖/;
+const FIGURE_CUE = /圖\([一二三四五六七八九十]+\)|表\([一二三四五六七八九十]+\)|如圖|下圖|附圖|如下圖/;
 const CITATION_RE = /^\(\d{3}年，第[一二三四五六七八九十]+題\)$/;
-const SIMPLIFIED = /[国门开关东车马龙凤无与专业丛丝丢两严丧个丰临为丽举么义乌乐乔习乡书买乱争于云亚产亩亲亵亿仅从仑仓仪们价众优伙会伞伟传伤伦体佣侠侣侥侦侧侨侩侪侬俣俩俪俭债倾偿储兑党兰关兴兹养兽内冈册写军农冯冲决况冻净凄凉凌减凑凫凭凯刍劝办务动努劫励劲劳势勋匀匆横气体电压温图]/;
+const SIMPLIFIED = /[国门开关东车马龙凤无与专业丛丝丢两严丧个丰临为丽举么义乌乐乔习乡书买乱争于云亚产亩亲亵亿仅从仑仓仪们价众优伙会伞伟传伤伦体佣侠侣侥侦侧侨侩侪侬俣俩俪俭债倾偿储兑党兰关兴兹养兽内冈册写军农冯冲决况冻净凄凉减凑凫凭凯刍劝办务动励劲劳势勋匀匆横气体电压温图]/;
 const PAGE_NOISE = /請翻頁繼續作答|試題結束|第\s*\d+\s*頁|請不要翻到次頁/;
+const BOILERPLATE_STEPS = /依題意判斷|依題幹判斷|正確選項是|其餘選項與題幹的時間、地點或概念不合|與題幹的時間、地點或概念不合|其餘選項與題幹的時間、地點或條件不合|此選項符合題目所考的/;
+const GENERIC_STEPS = /^(所以選[ABCD]。?|正確。?|見解析。?|略。?|待補。?|TODO|TBD|placeholder)$/i;
 const failures = [];
 
 function fail(message) {
@@ -146,6 +210,39 @@ function textFields(item) {
   return [item.stem || "", item.passage || "", item.options?.A || "", item.options?.B || "", item.options?.C || "", item.options?.D || "", ...steps];
 }
 
+function promptAndOptionFields(item) {
+  return [item.stem || "", item.prompt || "", item.passage || "", item.options?.A || "", item.options?.B || "", item.options?.C || "", item.options?.D || ""];
+}
+
+function hasFootnoteArtifact(text) {
+  if (!text) return false;
+  if (text.includes("※") || /(^|\n)\s*※/.test(text)) return true;
+  // Keep legitimate brand-style ampersands such as A&W or R&D, but flag exam footnote markers.
+  const withoutBrands = text.replace(/[A-Za-z0-9][&＆][A-Za-z0-9]/g, "");
+  return /[&＆]/.test(withoutBrands);
+}
+
+function stepsBlob(item) {
+  return (item.steps || []).map((step) => `${step?.t || ""}${step?.m || ""}`).join("");
+}
+
+function isBoilerplateSteps(item) {
+  const blob = stepsBlob(item);
+  if (!blob.trim()) return true;
+  if (BOILERPLATE_STEPS.test(blob)) return true;
+  const compact = blob.replace(/\s+/g, "");
+  if (compact.length < 36) return true;
+  if ((item.steps || []).every((step) => GENERIC_STEPS.test(String(step?.t || "").trim()))) return true;
+  return false;
+}
+
+function belongsToPassageGroup(item, passageNumbers) {
+  if (passageNumbers.has(item.number)) return true;
+  if (item.passage && String(item.passage).trim()) return true;
+  if (item.group != null && String(item.group).length) return true;
+  return false;
+}
+
 async function verifyYears(years) {
   const referenced = new Map();
   for (const year of years) {
@@ -180,6 +277,10 @@ async function verifyYears(years) {
       if (!Array.isArray(item.steps) || !item.steps.length || item.steps.some((step) => !step.t || !String(step.t).trim())) {
         fail(`${key}: missing explanation`);
       }
+      if (isBoilerplateSteps(item)) fail(`${key}: boilerplate or generic steps`);
+      for (const text of promptAndOptionFields(item)) {
+        if (hasFootnoteArtifact(text)) fail(`${key}: footnote artifact in ${text.slice(0, 32)}`);
+      }
       const citation = formatCitation(item.year, item.number);
       if (!CITATION_RE.test(citation) || citation.includes("一十") || citation.includes("零")) {
         fail(`${key}: bad citation ${citation}`);
@@ -210,20 +311,34 @@ async function verifyYears(years) {
     });
 
     const groups = PASSAGE_GROUPS[year] || [];
-    if (year === 115) {
-      const passageItems = sorted.filter((item) => item.number >= 44 && item.number <= 54);
-      if (passageItems.length !== 11) fail("115: Q44-54 incomplete");
+    if (groups.length) {
+      const passageNumbers = new Set(groups.flatMap((group) => group.numbers));
+      const passageItems = sorted.filter((item) => belongsToPassageGroup(item, passageNumbers));
+      if (sorted.filter((item) => passageNumbers.has(item.number)).length !== passageNumbers.size) {
+        fail(`${year}: passage-group questions incomplete`);
+      }
       for (const item of passageItems) {
-        if (!item.passage || !item.passage.trim()) fail(`115-${item.number}: missing passage`);
+        if (!item.passage || !item.passage.trim()) fail(`${year}-${item.number}: missing passage`);
+        if (typeof item.group !== "string" || !item.group.trim()) {
+          fail(`${year}-${item.number}: passage-group item missing non-empty group`);
+        }
       }
       for (const group of groups) {
         const rows = group.numbers.map((number) => sorted.find((item) => item.number === number));
+        if (rows.some((item) => !item)) {
+          fail(`${year} group ${group.group}: missing questions`);
+          continue;
+        }
         const passages = new Set(rows.map((item) => item.passage));
-        if (passages.size !== 1) fail(`115 group ${group.group}: passage text differs`);
-        if (rows.some((item) => item.group && item.group !== group.group)) fail(`115 group ${group.group}: group label mismatch`);
+        if (passages.size !== 1) fail(`${year} group ${group.group}: passage text differs`);
+        if (rows.some((item) => typeof item.group !== "string" || item.group.trim() !== group.group)) {
+          fail(`${year} group ${group.group}: group label mismatch`);
+        }
       }
-      const groupIds = new Set(passageItems.map((item) => item.group).filter(Boolean));
-      if (groupIds.size && groupIds.size !== 4) fail(`115: expected 4 passage groups, got ${[...groupIds].join(",")}`);
+      const groupIds = new Set(passageItems.map((item) => String(item.group || "").trim()).filter(Boolean));
+      if (groupIds.size !== groups.length) {
+        fail(`${year}: expected ${groups.length} passage groups, got ${[...groupIds].join(",") || "none"}`);
+      }
     }
 
     const figDir = join(FIGURE_ROOT, String(year));
@@ -280,7 +395,7 @@ function startServer() {
   });
 }
 
-async function verifyPdf() {
+async function verifyPdf(years) {
   let playwright;
   try {
     playwright = await import("playwright");
@@ -300,15 +415,17 @@ async function verifyPdf() {
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
   });
   const page = await browser.newPage({ acceptDownloads: true, viewport: { width: 1280, height: 800 } });
+  const pdfYears = (years && years.length ? years : availableYears()).filter((year) => existsSync(join(ITEMS_DIR, `${year}.js`)));
   try {
-    await page.goto(`http://127.0.0.1:${port}/?track=cap&subject=social&unit=law&year=115`, { waitUntil: "networkidle" });
-    await page.waitForSelector(".card", { timeout: 20000 });
-    const downloadPromise = page.waitForEvent("download", { timeout: 60000 });
-    await page.click("[data-action='download-pdf']");
-    const download = await downloadPromise;
-    const pdfPath = join("/tmp", `social-verify-${Date.now()}.pdf`);
-    await download.saveAs(pdfPath);
-    const measure = spawnSync("python3", ["-c", `
+    for (const year of pdfYears) {
+      await page.goto(`http://127.0.0.1:${port}/?track=cap&subject=social&unit=law&year=${year}`, { waitUntil: "networkidle" });
+      await page.waitForSelector(".card", { timeout: 20000 });
+      const downloadPromise = page.waitForEvent("download", { timeout: 60000 });
+      await page.click("[data-action='download-pdf']");
+      const download = await downloadPromise;
+      const pdfPath = join("/tmp", `social-verify-${year}-${Date.now()}.pdf`);
+      await download.saveAs(pdfPath);
+      const measure = spawnSync("python3", ["-c", `
 import sys, pymupdf
 doc = pymupdf.open(sys.argv[1])
 print("PAGES", doc.page_count)
@@ -330,16 +447,18 @@ for i, page in enumerate(doc):
     ratio = content / w
     print(f"PAGE {i+1} width={w} content={content} ratio={ratio:.3f}")
 `, pdfPath], { encoding: "utf8" });
-    if (measure.status !== 0) {
-      fail(`pdf measure failed: ${measure.stderr || measure.stdout}`);
-    } else {
-      console.log(measure.stdout.trim());
-      const lines = measure.stdout.trim().split("\n").filter((line) => line.startsWith("PAGE "));
-      if (lines.length < 2) fail("pdf should contain question and answer pages");
-      for (const line of lines) {
-        if (line.includes("EMPTY")) fail(line);
-        const ratio = Number((line.match(/ratio=([0-9.]+)/) || [])[1] || 0);
-        if (ratio < 0.85) fail(`pdf content width below 85%: ${line}`);
+      if (measure.status !== 0) {
+        fail(`pdf measure failed for ${year}: ${measure.stderr || measure.stdout}`);
+      } else {
+        console.log(`PDF year=${year}`);
+        console.log(measure.stdout.trim());
+        const lines = measure.stdout.trim().split("\n").filter((line) => line.startsWith("PAGE "));
+        if (lines.length < 2) fail(`pdf year ${year} should contain question and answer pages`);
+        for (const line of lines) {
+          if (line.includes("EMPTY")) fail(`year ${year} ${line}`);
+          const ratio = Number((line.match(/ratio=([0-9.]+)/) || [])[1] || 0);
+          if (ratio < 0.85) fail(`pdf content width below 85% year ${year}: ${line}`);
+        }
       }
     }
   } finally {
@@ -355,7 +474,7 @@ if (!years.length) {
   process.exit(1);
 }
 await verifyYears(years);
-if (args.pdf) await verifyPdf();
+if (args.pdf) await verifyPdf(years);
 if (failures.length) {
   console.error(`verify:social failed (${failures.length})`);
   for (const message of failures) console.error(`- ${message}`);
