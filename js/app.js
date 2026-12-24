@@ -11,7 +11,8 @@ import {
 } from "./units.js";
 import { capDraftKey, capPool, capRailUnits, capSeed, capUnitForDate, capVariantKey, sampleCapSet, toProblem } from "./cap-bank.js";
 import { createNatureBankLoader, createRequestGate } from "./cap-nature-load.js";
-import { CAP_NATURE_SOURCE_NOTE, CAP_SOURCE_NOTE } from "./cap-format.js";
+import { createSocialBankLoader } from "./cap-social-load.js";
+import { CAP_NATURE_SOURCE_NOTE, CAP_SOCIAL_SOURCE_NOTE, CAP_SOURCE_NOTE } from "./cap-format.js";
 import { recordVisit } from "./visits.js";
 import { PAPERS, SUBJECTS, driveFile, paperByYear, paperFile, subjectById } from "./papers.js";
 import { PAPER_ITEMS, TOPIC_DOMAIN, TOPIC_DOMAIN_ORDER, TOPIC_UNITS, examFocus, itemCaption, itemsByUnit } from "./paper-topics.js";
@@ -53,12 +54,17 @@ const state = {
   paperUnit: "angle",
   paperFocus: "",
   capYear: 0,
-  capSubject: params.get("track") === "cap" && params.get("subject") === "nature" ? "nature" : "math",
+  capSubject: params.get("track") === "cap" && (params.get("subject") === "nature" || params.get("subject") === "social")
+    ? params.get("subject")
+    : "math",
 };
 let natureApi = null;
+let socialApi = null;
 let natureBootFailed = false;
+let socialBootFailed = false;
 const capSubjectGate = createRequestGate();
 const natureBankLoader = createNatureBankLoader(() => import("./cap-nature-bank.js"));
+const socialBankLoader = createSocialBankLoader(() => import("./cap-social-bank.js"));
 let store = loadStore();
 
 const filterEl = document.getElementById("filter-bar");
@@ -95,6 +101,17 @@ async function boot() {
       natureBootFailed = true;
     }
   }
+  if (isCap() && isSocialCap()) {
+    setNatureLoadNote("載入社會科題庫中…");
+    try {
+      await ensureSocialBank();
+    } catch (error) {
+      console.error(error);
+      state.capSubject = "math";
+      store = loadStore();
+      socialBootFailed = true;
+    }
+  }
   if (isPapers()) {
     applyPaperRoute();
     renderPapers();
@@ -104,6 +121,7 @@ async function boot() {
   applyInitialRoute();
   renderAll();
   if (natureBootFailed) setNatureLoadNote("自然科題庫載入失敗，請再試一次", true);
+  if (socialBootFailed) setNatureLoadNote("社會科題庫載入失敗，請再試一次", true);
   if (SELFTEST) await runSelftest();
   else recordVisit();
 }
@@ -112,6 +130,12 @@ async function ensureNatureBank() {
   if (natureApi) return natureApi;
   natureApi = await natureBankLoader.load();
   return natureApi;
+}
+
+async function ensureSocialBank() {
+  if (socialApi) return socialApi;
+  socialApi = await socialBankLoader.load();
+  return socialApi;
 }
 
 function setNatureLoadNote(text, isError = false) {
@@ -128,11 +152,17 @@ function setNatureLoadNote(text, isError = false) {
 
 function storageKey() {
   if (state.track !== "cap") return STORAGE_KEY;
-  return isNatureCap() ? "school-math-cap-nature-v1" : "school-math-cap-v2";
+  if (isNatureCap()) return "school-math-cap-nature-v1";
+  if (isSocialCap()) return "school-math-cap-social-v1";
+  return "school-math-cap-v2";
 }
 
 function units() {
-  if (isCap()) return isNatureCap() ? natureApi.natureCapRailUnits() : capRailUnits();
+  if (isCap()) {
+    if (isNatureCap()) return natureApi.natureCapRailUnits();
+    if (isSocialCap()) return socialApi.socialCapRailUnits();
+    return capRailUnits();
+  }
   return unitsFor(state.track);
 }
 
@@ -143,7 +173,11 @@ function ensurePracticeDate() {
 
 function dayUnit(date = state.date) {
   const effectiveDate = validDate(date) || todayIso();
-  if (isCap()) return isNatureCap() ? natureApi.natureCapUnitForDate(effectiveDate) : capUnitForDate(effectiveDate);
+  if (isCap()) {
+    if (isNatureCap()) return natureApi.natureCapUnitForDate(effectiveDate);
+    if (isSocialCap()) return socialApi.socialCapUnitForDate(effectiveDate);
+    return capUnitForDate(effectiveDate);
+  }
   return unitForDate(effectiveDate, state.track);
 }
 
@@ -155,12 +189,29 @@ function isNatureCap() {
   return state.track === "cap" && state.capSubject === "nature";
 }
 
+function isSocialCap() {
+  return state.track === "cap" && state.capSubject === "social";
+}
+
+function normalizeCapSubject(subject) {
+  return subject === "nature" || subject === "social" ? subject : "math";
+}
+
 function currentCapPool(unitId, year = 0) {
-  return isNatureCap() ? natureApi.natureCapPool(unitId, year) : capPool(unitId, year);
+  if (isNatureCap()) return natureApi.natureCapPool(unitId, year);
+  if (isSocialCap()) return socialApi.socialCapPool(unitId, year);
+  return capPool(unitId, year);
 }
 
 function currentCapSource() {
-  return isNatureCap() ? CAP_NATURE_SOURCE_NOTE : CAP_SOURCE_NOTE;
+  if (isNatureCap()) return CAP_NATURE_SOURCE_NOTE;
+  if (isSocialCap()) return CAP_SOCIAL_SOURCE_NOTE;
+  return CAP_SOURCE_NOTE;
+}
+
+function currentCapYears() {
+  if (isSocialCap()) return socialApi.socialCapYears();
+  return PAPERS.map((paper) => paper.year);
 }
 
 function isPapers() {
@@ -245,11 +296,15 @@ function draftKey() {
   if (isCap() && isNatureCap()) {
     return natureApi.natureCapDraftKey(state.date, state.unitId, state.variant, state.capYear);
   }
+  if (isCap() && isSocialCap()) {
+    return socialApi.socialCapDraftKey(state.date, state.unitId, state.variant, state.capYear);
+  }
   if (isCap()) return capDraftKey(state.date, state.unitId, state.variant, state.capYear);
   return `${state.date}|${state.unitId}|${state.variant}`;
 }
 
 function variantKey() {
+  if (isCap() && isSocialCap()) return socialApi.socialCapVariantKey(state.date, state.unitId, state.capYear);
   if (isCap()) return capVariantKey(state.date, state.unitId, state.capYear);
   return `${state.date}|${state.unitId}`;
 }
@@ -371,7 +426,8 @@ function applyInitialRoute() {
   state.date = validDate(params.get("date")) || todayIso();
   const year = Number(params.get("year"));
   state.capYear = isCap() && year >= 106 && year <= 115 ? year : 0;
-  if (isCap()) state.capSubject = params.get("subject") === "nature" ? "nature" : "math";
+  if (isCap()) state.capSubject = normalizeCapSubject(params.get("subject"));
+  if (isSocialCap() && state.capYear && !socialApi.socialCapYears().includes(state.capYear)) state.capYear = 0;
   const requested = units().find((unit) => unit.id === params.get("unit"));
   state.unitId = (requested || dayUnit()).id;
   const fromUrl = Number(params.get("variant"));
@@ -385,6 +441,7 @@ function syncUrl() {
   if (isCap()) {
     next.set("track", "cap");
     if (isNatureCap()) next.set("subject", "nature");
+    if (isSocialCap()) next.set("subject", "social");
     if (state.capYear) next.set("year", String(state.capYear));
   }
   next.set("date", state.date);
@@ -404,8 +461,14 @@ function loadProblems() {
           natureApi.natureCapSeed(state.date, state.unitId, state.variant, state.capYear),
           state.capYear,
         )
-        : sampleCapSet(state.unitId, capSeed(state.date, state.unitId, state.variant, state.capYear), state.capYear);
-      state.problems = picked.map(isNatureCap() ? natureApi.natureToProblem : toProblem);
+        : isSocialCap()
+          ? socialApi.sampleSocialCapSet(
+            state.unitId,
+            socialApi.socialCapSeed(state.date, state.unitId, state.variant, state.capYear),
+            state.capYear,
+          )
+          : sampleCapSet(state.unitId, capSeed(state.date, state.unitId, state.variant, state.capYear), state.capYear);
+      state.problems = picked.map(isNatureCap() ? natureApi.natureToProblem : isSocialCap() ? socialApi.socialToProblem : toProblem);
       state.error = state.problems.length ? "" : "這個範圍沒有歷屆選擇題。";
     } else {
       state.problems = buildSet(unit, seedFor(state.date, unit.id, state.variant), planFor(state.track));
@@ -433,7 +496,7 @@ function renderAll() {
   renderMast();
   renderProblems();
   markNav();
-  document.title = `${isCap() ? (isNatureCap() ? "自然會考每日十題" : "會考每日十題") : "每日十題"}・${currentUnit().name}`;
+  document.title = `${isCap() ? (isNatureCap() ? "自然會考每日十題" : isSocialCap() ? "社會會考每日十題" : "會考每日十題") : "每日十題"}・${currentUnit().name}`;
   document.body.dataset.track = state.track;
   document.body.dataset.unit = state.unitId;
   document.body.dataset.date = state.date;
@@ -500,6 +563,7 @@ function renderFilterBar() {
     const subject = makeSelect("filter-subject", "cap-subject");
     addOption(subject, "math", "數學", state.capSubject === "math");
     addOption(subject, "nature", "自然", state.capSubject === "nature");
+    addOption(subject, "social", "社會", state.capSubject === "social");
     filterEl.append(filterField("科目", subject));
   }
   const unit = makeSelect("filter-unit", "unit");
@@ -512,7 +576,7 @@ function renderFilterBar() {
   if (isCap()) {
     const year = makeSelect("filter-year", "cap-year");
     addOption(year, "0", "各年", state.capYear === 0);
-    for (const paper of PAPERS) addOption(year, String(paper.year), `${paper.year}年`, state.capYear === paper.year);
+    for (const yearValue of currentCapYears()) addOption(year, String(yearValue), `${yearValue}年`, state.capYear === yearValue);
     filterEl.append(filterField("年份", year));
   }
 }
@@ -524,7 +588,7 @@ function renderMast() {
 
   const kicker = document.createElement("p");
   kicker.className = "kicker";
-  kicker.textContent = isCap() ? (isNatureCap() ? "國中會考自然" : "國中會考數學") : "國中數學基本功";
+  kicker.textContent = isCap() ? (isNatureCap() ? "國中會考自然" : isSocialCap() ? "國中會考社會" : "國中會考數學") : "國中數學基本功";
 
   const heading = document.createElement("h1");
   heading.textContent = unit.name;
@@ -1499,7 +1563,9 @@ function selectTrack(track, subject = "", view = "") {
     if (nextView !== "year") nextSubject = focusSubject(nextSubject);
   }
   const nextCapSubject = track === "cap"
-    ? (subject === "nature" || (!subject && isCap() && state.capSubject === "nature") ? "nature" : "math")
+    ? (subject === "nature" || subject === "social"
+      ? subject
+      : (!subject && isCap() ? normalizeCapSubject(state.capSubject) : "math"))
     : "math";
   const samePapers = track === "papers" && nextSubject === state.paperSubject && (
     nextView === "year" ? state.paperView === "year" : nextView === "focus" ? state.paperView === "focus" : state.paperView === "unit"
@@ -1526,10 +1592,11 @@ function selectTrack(track, subject = "", view = "") {
   ensurePracticeDate();
   if (!Number.isInteger(state.variant) || state.variant < 0) state.variant = 0;
   if (!(state.capYear === 0 || (state.capYear >= 106 && state.capYear <= 115))) state.capYear = 0;
-  if (state.capSubject !== "nature") state.capSubject = "math";
+  state.capSubject = normalizeCapSubject(state.capSubject);
   const finishCap = (subjectId) => {
     ensurePracticeDate();
-    state.capSubject = subjectId === "nature" ? "nature" : "math";
+    state.capSubject = normalizeCapSubject(subjectId);
+    if (isSocialCap() && state.capYear && !socialApi.socialCapYears().includes(state.capYear)) state.capYear = 0;
     store = loadStore();
     const keep = units().find((unit) => unit.id === keepId);
     state.unitId = (keep || dayUnit()).id;
@@ -1557,6 +1624,26 @@ function selectTrack(track, subject = "", view = "") {
       });
     return;
   }
+  if (track === "cap" && nextCapSubject === "social" && !socialApi) {
+    const reqId = capSubjectGate.next();
+    setNatureLoadNote("載入社會科題庫中…");
+    ensureSocialBank()
+      .then(() => {
+        if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
+        finishCap("social");
+      })
+      .catch((error) => {
+        console.error(error);
+        if (!capSubjectGate.isCurrent(reqId)) return;
+        state.track = previousTrack;
+        state.capSubject = previousSubject;
+        store = loadStore();
+        if (state.track === "papers") renderPapers();
+        else renderAll();
+        setNatureLoadNote("社會科題庫載入失敗，請再試一次", true);
+      });
+    return;
+  }
   if (track === "cap") finishCap(nextCapSubject);
   else {
     ensurePracticeDate();
@@ -1570,7 +1657,7 @@ function selectTrack(track, subject = "", view = "") {
 
 async function selectCapSubject(subject) {
   if (!isCap()) return;
-  const next = subject === "nature" ? "nature" : "math";
+  const next = normalizeCapSubject(subject);
   if (next === state.capSubject && next === "math") {
     capSubjectGate.next();
     setNatureLoadNote("");
@@ -1586,6 +1673,19 @@ async function selectCapSubject(subject) {
       console.error(error);
       if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
       setNatureLoadNote("自然科題庫載入失敗，請再試一次", true);
+      renderFilterBar();
+      return;
+    }
+    if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
+  }
+  if (next === "social") {
+    setNatureLoadNote("載入社會科題庫中…");
+    try {
+      await ensureSocialBank();
+    } catch (error) {
+      console.error(error);
+      if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
+      setNatureLoadNote("社會科題庫載入失敗，請再試一次", true);
       renderFilterBar();
       return;
     }
@@ -1673,7 +1773,8 @@ function selectUnit(unitId) {
 function selectCapYear(year) {
   if (!isCap()) return;
   ensurePracticeDate();
-  state.capYear = year >= 106 && year <= 115 ? year : 0;
+  const allowed = currentCapYears();
+  state.capYear = allowed.includes(year) ? year : 0;
   state.variant = store.variant[variantKey()] || 0;
   renderAll();
 }
@@ -2387,6 +2488,30 @@ async function runSelftest() {
     natureCard.querySelector(`[data-choice='${state.problems[0].answer.letter}']`).click();
     natureCard.querySelector("[data-action='check']").click();
     assert(natureCard.dataset.status === "ok", "nature correct");
+
+    setFilter("#filter-subject", "social");
+    await waitFor(() => state.capSubject === "social" && problemsEl.querySelectorAll(".card").length >= 1, "social cap load");
+    assert(document.querySelector(".kicker").textContent === "國中會考社會", "social cap heading");
+    assert(document.querySelector("#filter-subject").value === "social", "social subject select");
+    assert(document.querySelectorAll("#filter-unit optgroup").length === 3, "social domains");
+    assert(document.querySelectorAll("#filter-unit option").length === 26, "social units");
+    assert(document.querySelector("#filter-year").options.length === 2, "social years");
+    assert(document.querySelector(".source").textContent.includes("社會科"), "social source");
+    const socialCards = [...problemsEl.querySelectorAll(".card")];
+    assert(socialCards.length >= 1 && socialCards.length <= 10, "social cards");
+    const socialCitation = document.querySelector(".citation").textContent;
+    assert(/^\(\d{3}年，第[一二三四五六七八九十]+題\)$/.test(socialCitation), `social citation ${socialCitation}`);
+    const socialCard = socialCards[0];
+    socialCard.querySelector(`[data-choice='${state.problems[0].answer.letter}']`).click();
+    socialCard.querySelector("[data-action='check']").click();
+    assert(socialCard.dataset.status === "ok", "social correct");
+    setFilter("#filter-year", "115");
+    assert(state.capYear === 115, "social year 115");
+    setFilter("#filter-year", "0");
+    assert(state.capYear === 0, "social year all");
+    setFilter("#filter-unit", "law");
+    assert(state.unitId === "law", "social unit law");
+    assert(problemsEl.querySelectorAll(".card").length >= 1, "social law cards");
 
     document.querySelector("#nav-drill").click();
     assert(state.track === "drill", "back to drill");

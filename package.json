@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test test/drill.test.js",
-    "start": "python3 -m http.server 8731"
+    "start": "python3 -m http.server 8731",
+    "verify:social": "node scripts/verify-social-bank.mjs"
   }
 }
