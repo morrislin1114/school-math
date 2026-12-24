@@ -125,7 +125,7 @@ export const SOCIAL_ITEMS = {
     ["1", "ancworld"], ["2", "twland"], ["3", "cngeo"], ["4", "twclim"], ["5", "postwar"],
     ["6", "midcn"], ["7", "ancworld"], ["8", "indig"], ["9", "rights"], ["10", "law"],
     ["11", "econ"], ["12", "whuman"], ["13", "law"], ["14", "econ"], ["15", "wphys"],
-    ["16", "wphys"], ["17", "twhuman"], ["18", "mapskill"], ["19", "jptw"], ["20", "postwar"],
+    ["16", "wphys"], ["17", "twhuman"], ["18", "mapskill"], ["19", "jptw"], ["20", "jptw"],
     ["21", "modworld"], ["22", "contemp"], ["23", "media"], ["24", "gov"], ["25", "gov"],
     ["26", "mapskill"], ["27", "cngeo"], ["28", "whuman"], ["29", "twclim"], ["30", "moderncn"],
     ["31", "latecn"], ["32", "law"], ["33", "gov"], ["34", "gov"], ["35", "law"],
