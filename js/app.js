@@ -32,8 +32,15 @@ const SELFTEST = params.get("selftest") === "1";
 let pdfBusy = false;
 let pdfUrl = "";
 
+const FOCUS_SUBJECTS = ["math", "chinese", "english", "social", "nature"];
+const DRILL_GRADES = ["國一上", "國一下", "國二上", "國二下", "國三上"];
+
+function papersTrackParam(track = params.get("track")) {
+  return track === "papers" || track === "focus";
+}
+
 const state = {
-  track: params.get("track") === "cap" ? "cap" : params.get("track") === "papers" ? "papers" : "drill",
+  track: params.get("track") === "cap" ? "cap" : papersTrackParam() ? "papers" : "drill",
   date: "",
   unitId: "",
   variant: 0,
@@ -54,12 +61,13 @@ const capSubjectGate = createRequestGate();
 const natureBankLoader = createNatureBankLoader(() => import("./cap-nature-bank.js"));
 let store = loadStore();
 
-const railEl = document.getElementById("rail");
+const filterEl = document.getElementById("filter-bar");
 const mastEl = document.getElementById("mast");
 const problemsEl = document.getElementById("problems");
 const loadNote = document.getElementById("load-note");
 
 document.body.addEventListener("click", onClick);
+document.body.addEventListener("change", onChange);
 syncNavHeight();
 window.addEventListener("resize", syncNavHeight);
 problemsEl.addEventListener("input", onInput);
@@ -95,7 +103,7 @@ async function boot() {
   applyInitialRoute();
   renderAll();
   if (natureBootFailed) setNatureLoadNote("自然科題庫載入失敗，請再試一次", true);
-  if (SELFTEST) runSelftest();
+  if (SELFTEST) await runSelftest();
   else recordVisit();
 }
 
@@ -150,6 +158,14 @@ function currentCapSource() {
 
 function isPapers() {
   return state.track === "papers";
+}
+
+function isFocusSection() {
+  return isPapers() && (state.paperView === "focus" || state.paperView === "unit");
+}
+
+function focusSubject(subject) {
+  return FOCUS_SUBJECTS.includes(subject) ? subject : "math";
 }
 
 function shownLabel(problem) {
@@ -298,12 +314,17 @@ function applyPaperRoute() {
   const year = Number(params.get("year"));
   state.paperYear = PAPERS.some((paper) => paper.year === year) ? year : PAPERS[0].year;
   const requested = params.get("subject");
-  state.paperSubject = SUBJECTS.some((item) => item.id === requested) ? requested : "math";
+  const view = params.get("view");
+  const focusAlias = params.get("track") === "focus";
+  const wantsFocus = focusAlias || view === "focus" || view === "unit";
+  if (wantsFocus) state.paperSubject = focusSubject(requested);
+  else state.paperSubject = SUBJECTS.some((item) => item.id === requested) ? requested : "math";
   const doc = params.get("doc");
   state.paperDoc = doc === "key" || doc === "listen" ? doc : "exam";
-  const view = params.get("view");
   const catalog = topicCatalog();
-  state.paperView = catalog && (view === "unit" || view === "focus") ? view : "year";
+  if (catalog && view === "unit") state.paperView = "unit";
+  else if (catalog && (view === "focus" || focusAlias)) state.paperView = "focus";
+  else state.paperView = "year";
   state.paperUnit = catalog?.units[params.get("unit")] ? params.get("unit") : (catalog?.defaultUnit || "angle");
   state.paperFocus = params.get("focus") || "";
   preferEnglishReadingInUnit();
@@ -401,7 +422,7 @@ function renderAll() {
     paperPanel.hidden = true;
     paperPanel.replaceChildren();
   }
-  renderRail();
+  renderFilterBar();
   renderMast();
   renderProblems();
   markNav();
@@ -411,53 +432,81 @@ function renderAll() {
   document.body.dataset.date = state.date;
 }
 
-function renderRail() {
+function filterField(label, select) {
+  const field = document.createElement("label");
+  field.className = "filter-field";
+  const caption = document.createElement("span");
+  caption.textContent = label;
+  field.append(caption, select);
+  return field;
+}
+
+function makeSelect(id, filter) {
+  const select = document.createElement("select");
+  select.id = id;
+  select.dataset.filter = filter;
+  return select;
+}
+
+function addOption(parent, value, text, selected) {
+  const option = document.createElement("option");
+  option.value = value;
+  option.textContent = text;
+  option.selected = selected;
+  parent.append(option);
+  return option;
+}
+
+function dayMark() {
+  return state.date === todayIso() ? "今日" : "當日";
+}
+
+function unitOptionLabel(unit, scheduledId) {
+  return unit.id === scheduledId ? `${unit.name}（${dayMark()}）` : unit.name;
+}
+
+function fillGroupedUnits(select, list, groupKey, selectedId, scheduledId) {
+  const groups = [];
+  const seen = new Map();
+  for (const unit of list) {
+    const key = unit[groupKey] || "";
+    if (!seen.has(key)) {
+      const group = document.createElement("optgroup");
+      group.label = key;
+      seen.set(key, group);
+      groups.push(group);
+    }
+    addOption(seen.get(key), unit.id, unitOptionLabel(unit, scheduledId), unit.id === selectedId);
+  }
+  select.append(...groups);
+}
+
+function renderFilterBar() {
+  if (!filterEl) return;
+  filterEl.replaceChildren();
+  if (isPapers()) {
+    renderPaperFilterBar();
+    return;
+  }
   const scheduled = dayUnit();
-  const mark = state.date === todayIso() ? "今日" : "當日";
-  railEl.classList.remove("is-unit-index");
-  railEl.replaceChildren();
-  const kicker = document.createElement("p");
-  kicker.className = "rail-kicker";
-  kicker.textContent = isCap() ? (isNatureCap() ? "自然會考每日十題" : "會考每日十題") : "每日十題";
-  const switcher = document.createElement("div");
-  switcher.className = "track-switch";
-  switcher.append(trackButton("基本功", "drill"), trackButton("會考", "cap"), trackButton("數學歷屆試題", "papers", "math"));
-  if (isCap()) railEl.append(kicker, switcher, capSubjectSwitch());
-  else railEl.append(kicker, switcher);
-  const title = document.createElement("p");
-  title.className = "rail-title";
-  title.textContent = isCap() ? "主題" : "單元";
-  railEl.append(title);
-  let domain = "";
-  for (const unit of units()) {
-    if (isCap() && unit.domain !== domain) {
-      domain = unit.domain;
-      const head = document.createElement("p");
-      head.className = "rail-domain";
-      head.textContent = domain;
-      railEl.append(head);
-    }
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "unit-btn";
-    button.dataset.action = "unit";
-    button.dataset.unit = unit.id;
-    if (unit.id === state.unitId) button.classList.add("is-active");
-    button.setAttribute("aria-current", unit.id === state.unitId ? "true" : "false");
-    const grade = document.createElement("span");
-    grade.className = "grade";
-    grade.textContent = unit.grade;
-    const name = document.createElement("span");
-    name.className = "unit-name";
-    name.textContent = unit.name;
-    button.append(grade, name);
-    if (unit.id === scheduled.id) {
-      const flag = document.createElement("span");
-      flag.className = "day-mark";
-      flag.textContent = mark;
-      button.append(flag);
-    }
-    railEl.append(button);
+  if (isCap()) {
+    const subject = makeSelect("filter-subject", "cap-subject");
+    addOption(subject, "math", "數學", state.capSubject === "math");
+    addOption(subject, "nature", "自然", state.capSubject === "nature");
+    filterEl.append(filterField("科目", subject));
+  }
+  const unit = makeSelect("filter-unit", "unit");
+  if (isCap()) fillGroupedUnits(unit, units(), "domain", state.unitId, scheduled.id);
+  else {
+    const ordered = [...units()].sort((left, right) => DRILL_GRADES.indexOf(left.grade) - DRILL_GRADES.indexOf(right.grade));
+    fillGroupedUnits(unit, ordered, "grade", state.unitId, scheduled.id);
+  }
+  filterEl.append(filterField("單元", unit));
+  if (isCap()) {
+    const year = makeSelect("filter-year", "cap-year");
+    addOption(year, "0", "各年", state.capYear === 0);
+    for (const paper of PAPERS) addOption(year, String(paper.year), `${paper.year}年`, state.capYear === paper.year);
+    filterEl.append(filterField("年份", year));
   }
 }
 
@@ -550,7 +599,7 @@ function renderMast() {
   scoreline.append(score, streak);
 
   const pieces = [kicker, heading, rule, meta, blurb, mix];
-  if (isCap()) pieces.push(capYearSwitch(), capSource());
+  if (isCap()) pieces.push(capSource());
   pieces.push(toolbar, pdfStatus, help, scoreline);
   mastEl.append(...pieces);
 }
@@ -565,45 +614,6 @@ function capMixText() {
   return `基本 ${bands.basic} 題、進階 ${bands.advanced} 題。同一天同一組不變，按換一組才換。`;
 }
 
-function capYearSwitch() {
-  const wrap = document.createElement("div");
-  wrap.className = "year-switch";
-  const years = [0, 115, 114, 113, 112, 111, 110, 109, 108, 107, 106];
-  for (const year of years) {
-    const node = document.createElement("button");
-    node.type = "button";
-    node.className = "track-btn";
-    node.dataset.action = "cap-year";
-    node.dataset.year = String(year);
-    node.textContent = year ? `${year}年` : "各年";
-    const active = state.capYear === year;
-    node.classList.toggle("is-active", active);
-    node.setAttribute("aria-pressed", active ? "true" : "false");
-    wrap.append(node);
-  }
-  return wrap;
-}
-
-function capSubjectSwitch() {
-  const wrap = document.createElement("div");
-  wrap.className = "track-switch cap-subject-switch";
-  wrap.append(capSubjectButton("數學", "math"), capSubjectButton("自然", "nature"));
-  return wrap;
-}
-
-function capSubjectButton(label, subject) {
-  const node = document.createElement("button");
-  node.type = "button";
-  node.className = "track-btn";
-  node.dataset.action = "cap-subject";
-  node.dataset.subject = subject;
-  node.textContent = label;
-  const active = state.capSubject === subject;
-  node.classList.toggle("is-active", active);
-  node.setAttribute("aria-pressed", active ? "true" : "false");
-  return node;
-}
-
 function capSource() {
   const source = document.createElement("p");
   source.className = "source";
@@ -613,23 +623,25 @@ function capSource() {
 
 function markNav() {
   document.documentElement.dataset.track = state.track;
-  if (isPapers()) document.documentElement.dataset.subject = state.paperSubject;
-  else if (isCap()) document.documentElement.dataset.subject = state.capSubject;
-  else delete document.documentElement.dataset.subject;
-  const drill = document.getElementById("nav-drill");
-  const cap = document.getElementById("nav-cap");
-  if (drill) {
-    drill.classList.toggle("is-active", state.track === "drill");
-    drill.setAttribute("aria-current", state.track === "drill" ? "page" : "false");
+  if (isPapers()) {
+    document.documentElement.dataset.subject = state.paperSubject;
+    document.documentElement.dataset.section = isFocusSection() ? "focus" : "papers";
+  } else if (isCap()) {
+    document.documentElement.dataset.subject = state.capSubject;
+    delete document.documentElement.dataset.section;
+  } else {
+    delete document.documentElement.dataset.subject;
+    delete document.documentElement.dataset.section;
   }
-  if (cap) {
-    cap.classList.toggle("is-active", isCap());
-    cap.setAttribute("aria-current", isCap() ? "page" : "false");
-  }
-  for (const subject of SUBJECTS) {
-    const link = document.getElementById(`nav-paper-${subject.id}`);
+  const items = [
+    ["nav-drill", state.track === "drill"],
+    ["nav-cap", isCap()],
+    ["nav-focus", isFocusSection()],
+    ["nav-papers", isPapers() && !isFocusSection()],
+  ];
+  for (const [id, active] of items) {
+    const link = document.getElementById(id);
     if (!link) continue;
-    const active = isPapers() && state.paperSubject === subject.id;
     link.classList.toggle("is-active", active);
     link.setAttribute("aria-current", active ? "page" : "false");
   }
@@ -643,7 +655,7 @@ function renderPapers() {
   loadNote.hidden = true;
   problemsEl.hidden = true;
   problemsEl.replaceChildren();
-  renderPaperRail();
+  renderFilterBar();
   renderPaperMast();
   renderPaperFrame();
   markNav();
@@ -687,110 +699,31 @@ function syncPaperUrl() {
   history.replaceState(null, "", `?${next}`);
 }
 
-function renderPaperRail() {
-  railEl.classList.toggle("is-unit-index", state.paperView === "unit" || state.paperView === "focus");
-  railEl.replaceChildren();
-  const kicker = document.createElement("p");
-  kicker.className = "rail-kicker";
-  kicker.textContent = subjectById(state.paperSubject).nav;
-  railEl.append(kicker);
-  if (topicCatalog()) {
-    const views = document.createElement("div");
-    views.className = "track-switch";
-    views.append(viewButton("依年份", "year"), viewButton("依單元", "unit"), viewButton("考試重點", "focus"));
-    railEl.append(views);
-  }
-  const title = document.createElement("p");
-  title.className = "rail-title";
-  title.textContent = state.paperView === "unit" ? "單元" : state.paperView === "focus" ? "十年都有" : "年份";
-  railEl.append(title);
-  if (state.paperView === "unit") {
-    renderUnitRail();
+function renderPaperFilterBar() {
+  const subject = makeSelect("filter-subject", "paper-subject");
+  const subjects = isFocusSection() ? SUBJECTS.filter((item) => FOCUS_SUBJECTS.includes(item.id)) : SUBJECTS;
+  for (const item of subjects) addOption(subject, item.id, item.name, state.paperSubject === item.id);
+  filterEl.append(filterField("科目", subject));
+  if (isFocusSection()) {
+    const view = makeSelect("filter-view", "focus-view");
+    addOption(view, "overview", "十年考試重點（總覽）", state.paperView !== "unit");
+    const catalog = topicCatalog();
+    if (catalog) {
+      for (const name of catalog.domainOrder) {
+        const listed = Object.keys(catalog.units).filter((id) => catalog.domainOf[id] === name && catalog.itemsByUnit(id).length);
+        if (!listed.length) continue;
+        const group = document.createElement("optgroup");
+        group.label = name;
+        for (const id of listed) addOption(group, id, catalog.units[id], state.paperView === "unit" && state.paperUnit === id);
+        view.append(group);
+      }
+    }
+    filterEl.append(filterField("檢視", view));
     return;
   }
-  if (state.paperView === "focus") {
-    renderFocusRail();
-    return;
-  }
-  for (const paper of PAPERS) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "unit-btn";
-    button.dataset.action = "year";
-    button.dataset.year = String(paper.year);
-    if (paper.year === state.paperYear) button.classList.add("is-active");
-    button.setAttribute("aria-current", paper.year === state.paperYear ? "true" : "false");
-    const name = document.createElement("span");
-    name.className = "unit-name";
-    name.textContent = `${paper.year}年`;
-    button.append(name);
-    railEl.append(button);
-  }
-}
-
-function renderUnitRail() {
-  const catalog = topicCatalog();
-  let domain = "";
-  for (const name of catalog.domainOrder) {
-    const listed = Object.keys(catalog.units).filter((id) => catalog.domainOf[id] === name && catalog.itemsByUnit(id).length);
-    if (!listed.length) continue;
-    if (name !== domain) {
-      domain = name;
-      const head = document.createElement("p");
-      head.className = "rail-domain";
-      head.textContent = domain;
-      railEl.append(head);
-    }
-    for (const id of listed) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "unit-btn";
-      button.dataset.action = "paper-unit";
-      button.dataset.unit = id;
-      if (id === state.paperUnit) button.classList.add("is-active");
-      button.setAttribute("aria-current", id === state.paperUnit ? "true" : "false");
-      const count = document.createElement("span");
-      count.className = "grade";
-      count.textContent = String(catalog.itemsByUnit(id).length);
-      const label = document.createElement("span");
-      label.className = "unit-name";
-      label.textContent = catalog.units[id];
-      button.append(count, label);
-      railEl.append(button);
-    }
-  }
-}
-
-function viewButton(label, view) {
-  const node = document.createElement("button");
-  node.type = "button";
-  node.className = "track-btn";
-  node.dataset.action = "paper-view";
-  node.dataset.view = view;
-  node.textContent = label;
-  node.setAttribute("aria-pressed", state.paperView === view ? "true" : "false");
-  if (state.paperView === view) node.classList.add("is-active");
-  return node;
-}
-
-function renderFocusRail() {
-  const focus = topicCatalog().examFocus();
-  const everyYear = focus.rows.filter((row) => row.yearCount === focus.years.length);
-  for (const row of everyYear) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "unit-btn";
-    button.dataset.action = "paper-unit";
-    button.dataset.unit = row.id;
-    const count = document.createElement("span");
-    count.className = "grade";
-    count.textContent = String(row.count);
-    const label = document.createElement("span");
-    label.className = "unit-name";
-    label.textContent = row.name;
-    button.append(count, label);
-    railEl.append(button);
-  }
+  const year = makeSelect("filter-year", "paper-year");
+  for (const paper of PAPERS) addOption(year, String(paper.year), `${paper.year}年`, state.paperYear === paper.year);
+  filterEl.append(filterField("年份", year));
 }
 
 function renderFocusMast() {
@@ -1098,8 +1031,8 @@ function renderTopics(year) {
   const items = catalog.items[year] || [];
   const practiced = items.some(([, unit]) => paperUnitHasPractice(unit));
   note.textContent = practiced
-    ? "依題幹用到的主要觀念分類，一題一個單元。點上方的單元，會把十年的題號集中在一起。題號旁邊的名稱，有每日練習的可以點進去。"
-    : "依題幹用到的主要觀念分類，一題一個單元。點上方的單元，會把十年的題號集中在一起。";
+    ? "依題幹用到的主要觀念分類，一題一個單元。點單元名稱，會把十年的題號集中在一起。題號旁邊的名稱，有每日練習的可以點進去。"
+    : "依題幹用到的主要觀念分類，一題一個單元。點單元名稱，會把十年的題號集中在一起。";
   const counts = new Map();
   for (const [, unit] of items) counts.set(unit, (counts.get(unit) || 0) + 1);
   const summary = document.createElement("div");
@@ -1223,22 +1156,6 @@ function docButton(label, doc) {
   node.textContent = label;
   node.setAttribute("aria-pressed", state.paperDoc === doc ? "true" : "false");
   if (state.paperDoc === doc) node.classList.add("is-active");
-  return node;
-}
-
-function trackButton(label, track, subject = "") {
-  const node = document.createElement("button");
-  node.type = "button";
-  node.className = "track-btn";
-  node.dataset.action = "track";
-  node.dataset.track = track;
-  if (subject) node.dataset.subject = subject;
-  const active = track === "papers"
-    ? state.track === "papers" && state.paperSubject === (subject || "math")
-    : state.track === track;
-  node.textContent = label;
-  node.setAttribute("aria-pressed", active ? "true" : "false");
-  if (active) node.classList.add("is-active");
   return node;
 }
 
@@ -1505,7 +1422,7 @@ function onClick(event) {
   const action = trigger.dataset.action;
   if (action === "track") {
     event.preventDefault();
-    selectTrack(trigger.dataset.track, trigger.dataset.subject || "");
+    selectTrack(trigger.dataset.track, trigger.dataset.subject || "", trigger.dataset.view || "");
   }
   else if (action === "year") selectYear(Number(trigger.dataset.year));
   else if (action === "paper-doc") selectPaperDoc(trigger.dataset.doc);
@@ -1527,6 +1444,21 @@ function onClick(event) {
   else if (action === "download-pdf") downloadWorksheet(trigger);
 }
 
+function onChange(event) {
+  const select = event.target.closest("select[data-filter]");
+  if (!select) return;
+  const filter = select.dataset.filter;
+  if (filter === "unit") selectUnit(select.value);
+  else if (filter === "cap-subject") selectCapSubject(select.value);
+  else if (filter === "cap-year") selectCapYear(Number(select.value));
+  else if (filter === "paper-subject") selectPaperSubject(select.value);
+  else if (filter === "paper-year") selectYear(Number(select.value));
+  else if (filter === "focus-view") {
+    if (select.value === "overview") selectPaperView("focus");
+    else selectPaperUnit(select.value);
+  }
+}
+
 function onInput(event) {
   if (event.target.tagName !== "INPUT") return;
   const card = event.target.closest(".card");
@@ -1546,13 +1478,26 @@ function onKeydown(event) {
   if (next) next.focus();
 }
 
-function selectTrack(track, subject = "") {
+function selectTrack(track, subject = "", view = "") {
+  if (track === "focus") {
+    track = "papers";
+    view = view || "focus";
+  }
   if (track !== "drill" && track !== "cap" && track !== "papers") return;
-  const nextSubject = track === "papers"
-    ? (SUBJECTS.some((item) => item.id === subject) ? subject : "math")
-    : "";
-  const nextCapSubject = track === "cap" && subject === "nature" ? "nature" : "math";
-  if (track === state.track && (track !== "papers" || nextSubject === state.paperSubject) && (track !== "cap" || nextCapSubject === state.capSubject)) return;
+  const nextView = track === "papers" ? (view === "focus" || view === "unit" ? view : "year") : "";
+  let nextSubject = "";
+  if (track === "papers") {
+    if (subject) nextSubject = SUBJECTS.some((item) => item.id === subject) ? subject : "math";
+    else nextSubject = isPapers() ? state.paperSubject : "math";
+    if (nextView !== "year") nextSubject = focusSubject(nextSubject);
+  }
+  const nextCapSubject = track === "cap"
+    ? (subject === "nature" || (!subject && isCap() && state.capSubject === "nature") ? "nature" : "math")
+    : "math";
+  const samePapers = track === "papers" && nextSubject === state.paperSubject && (
+    nextView === "year" ? state.paperView === "year" : nextView === "focus" ? state.paperView === "focus" : state.paperView === "unit"
+  );
+  if (track === state.track && (track !== "papers" || samePapers) && (track !== "cap" || nextCapSubject === state.capSubject)) return;
   capSubjectGate.next();
   setNatureLoadNote("");
   if (state.track !== "papers") saveStore();
@@ -1563,8 +1508,10 @@ function selectTrack(track, subject = "") {
   if (track === "papers") {
     state.paperSubject = nextSubject;
     const catalog = topicCatalog();
-    if (!catalog) state.paperView = "year";
-    else if (state.paperView === "unit" && !catalog.units[state.paperUnit]) state.paperView = "year";
+    if (nextView === "year" || !catalog) state.paperView = "year";
+    else if (nextView === "unit") state.paperView = "unit";
+    else state.paperView = "focus";
+    if (state.paperView === "unit" && catalog && !catalog.units[state.paperUnit]) state.paperUnit = catalog.defaultUnit;
     if (state.paperDoc === "listen" && state.paperSubject !== "english") state.paperDoc = "exam";
     renderPapers();
     return;
@@ -1626,6 +1573,7 @@ async function selectCapSubject(subject) {
       console.error(error);
       if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
       setNatureLoadNote("自然科題庫載入失敗，請再試一次", true);
+      renderFilterBar();
       return;
     }
     if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
@@ -1638,6 +1586,23 @@ async function selectCapSubject(subject) {
   state.variant = store.variant[variantKey()] || 0;
   setNatureLoadNote("");
   renderAll();
+}
+
+function selectPaperSubject(subject) {
+  if (!isPapers()) return;
+  const next = isFocusSection()
+    ? focusSubject(subject)
+    : (SUBJECTS.some((item) => item.id === subject) ? subject : "math");
+  if (next === state.paperSubject) return;
+  state.paperSubject = next;
+  const catalog = topicCatalog();
+  if (!catalog) state.paperView = "year";
+  else if (state.paperView === "unit" && !catalog.units[state.paperUnit]) {
+    state.paperView = "focus";
+    state.paperUnit = catalog.defaultUnit;
+  }
+  if (state.paperDoc === "listen" && state.paperSubject !== "english") state.paperDoc = "exam";
+  renderPapers();
 }
 
 function selectYear(year) {
@@ -2258,13 +2223,40 @@ function showFatal(error) {
   box.textContent = `SELFTEST fail\n${error && error.stack ? error.stack : error}`;
 }
 
-function runSelftest() {
+function setFilter(selector, value) {
+  const node = document.querySelector(selector);
+  assert(node, `missing ${selector}`);
+  node.value = value;
+  node.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+async function waitFor(predicate, message, timeout = 20000) {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    if (predicate()) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error(message);
+}
+
+function navLabels() {
+  return [...document.querySelectorAll(".site-nav a")].map((node) => node.textContent);
+}
+
+async function runSelftest() {
   const box = document.getElementById("selftest");
   const openedOn = state.date;
   const openedUnit = state.unitId;
   try {
     assert(openedUnit === unitForDate(openedOn).id, "opened unit is not the day's unit");
     assert(unitForDate("2026-11-12").id === "intfrac", "2026-11-12 should be 整數與分數");
+    assert(navLabels().join(",") === "基本功,單元會考,重點整理,歷屆試題", `nav ${navLabels().join(",")}`);
+    assert(document.querySelectorAll(".site-nav a").length === 4, "four nav items");
+    assert(!document.getElementById("rail"), "rail removed");
+    assert(document.getElementById("nav-drill").classList.contains("is-active"), "nav drill active");
+    assert(document.querySelector("#filter-unit"), "drill unit select");
+    assert(document.querySelectorAll("#filter-unit optgroup").length === 5, "drill grades");
+    assert([...document.querySelectorAll("#filter-unit option")].some((option) => /（今日）|（當日）/.test(option.textContent)), "drill today mark");
     assert(problemsEl.querySelectorAll(".card").length === 10, "card count");
     const labels = [...problemsEl.querySelectorAll(".diff")].map((node) => node.textContent).join(",");
     assert(labels === "基礎,基礎,中等,中等,中等,中等,中等,中等,進階,進階", `difficulty ${labels}`);
@@ -2306,6 +2298,12 @@ function runSelftest() {
     assert(!document.querySelector("[data-action='print-key']"), "no print key button");
     assert(!document.querySelector("[data-action='ibon-pdf']"), "no ibon button");
     assert(!document.querySelector(".ibon-note"), "no ibon note");
+    pdfButton.click();
+    await waitFor(() => {
+      const status = document.getElementById("pdf-status");
+      return status && (status.textContent.includes("PDF 已下載") || status.classList.contains("is-error"));
+    }, "pdf download timeout", 45000);
+    assert(document.getElementById("pdf-status").textContent.includes("PDF 已下載"), document.getElementById("pdf-status").textContent);
 
     const before = state.problems.map((problem) => problem.stem).join("\n");
     const variantBefore = state.variant;
@@ -2313,18 +2311,25 @@ function runSelftest() {
     assert(state.variant === variantBefore + 1, "variant");
     assert(state.problems.map((problem) => problem.stem).join("\n") !== before, "reshuffle stems");
     assert(problemsEl.querySelectorAll(".card").length === 10, "reshuffle count");
+    assert(document.querySelector("[data-action='prev-set']"), "prev set");
 
-    document.querySelector("[data-unit='quad']").click();
+    setFilter("#filter-unit", "quad");
     assert(state.unitId === "quad", "unit switch");
+    assert(document.querySelector("#filter-unit").value === "quad", "unit select synced");
     assert(document.querySelector("h1").textContent === "一元二次方程式", "quad heading");
     assert(problemsEl.querySelectorAll(".card").length === 10, "quad count");
     assert(problemsEl.querySelectorAll(".stem .katex").length === 10, "quad katex");
 
-    document.querySelector("[data-track='cap']").click();
+    document.querySelector("#nav-cap").click();
     assert(state.track === "cap", "cap track");
-    assert(document.getElementById("nav-cap").textContent === "會考", "nav cap");
+    assert(document.getElementById("nav-cap").textContent === "單元會考", "nav cap");
     assert(document.getElementById("nav-cap").classList.contains("is-active"), "nav cap active");
     assert(document.querySelector(".kicker").textContent === "國中會考數學", "cap heading");
+    assert(document.querySelector("#filter-subject").value === "math", "cap math subject");
+    assert(document.querySelectorAll("#filter-unit optgroup").length === 4, "cap domains");
+    assert(document.querySelectorAll("#filter-unit option").length === 34, "cap units");
+    assert(document.querySelector("#filter-year").options.length === 11, "cap years");
+    assert([...document.querySelectorAll("#filter-unit option")].some((option) => /（今日）|（當日）/.test(option.textContent)), "cap today mark");
     const capCards = [...problemsEl.querySelectorAll(".card")];
     assert(capCards.length >= 1 && capCards.length <= 10, "cap cards");
     const capLabels = capCards.map((card) => card.querySelector(".diff").textContent);
@@ -2334,7 +2339,6 @@ function runSelftest() {
       const advanced = capLabels.filter((label) => label === "進階").length;
       assert(basic === 6 && advanced === 4, `cap mix ${capLabels.join(",")}`);
     }
-    assert(document.querySelectorAll(".rail-domain").length === 4, "cap domains");
     assert(document.querySelector(".source").textContent.includes("心測中心"), "cap source");
     assert(document.querySelector(".source").textContent.includes("僅供個人學習練習使用"), "cap use");
     const citation = document.querySelector(".citation").textContent;
@@ -2346,39 +2350,66 @@ function runSelftest() {
     capCard.querySelector(`[data-choice='${capLetter}']`).click();
     capCard.querySelector("[data-action='check']").click();
     assert(capCard.dataset.status === "ok", "cap correct");
-    document.querySelector("[data-track='drill']").click();
+    setFilter("#filter-year", "115");
+    assert(state.capYear === 115, "cap year 115");
+    setFilter("#filter-unit", "circle");
+    assert(state.unitId === "circle", "cap unit circle");
+    document.querySelector("[data-action='today']").click();
+    assert(state.date === todayIso(), "cap today date");
+    assert(state.unitId === dayUnit().id, "cap today unit");
+
+    setFilter("#filter-subject", "nature");
+    await waitFor(() => state.capSubject === "nature" && problemsEl.querySelectorAll(".card").length >= 1, "nature cap load");
+    assert(document.querySelector(".kicker").textContent === "國中會考自然", "nature cap heading");
+    assert(document.querySelector("#filter-subject").value === "nature", "nature subject select");
+    assert(document.querySelectorAll("#filter-unit optgroup").length === 5, "nature domains");
+    assert(document.querySelectorAll("#filter-unit option").length === 33, "nature units");
+    assert(document.querySelector(".source").textContent.includes("自然科"), "nature source");
+    const natureCards = [...problemsEl.querySelectorAll(".card")];
+    assert(natureCards.length >= 1 && natureCards.length <= 10, "nature cards");
+    const natureCard = natureCards[0];
+    natureCard.querySelector(`[data-choice='${state.problems[0].answer.letter}']`).click();
+    natureCard.querySelector("[data-action='check']").click();
+    assert(natureCard.dataset.status === "ok", "nature correct");
+
+    document.querySelector("#nav-drill").click();
     assert(state.track === "drill", "back to drill");
     assert(document.getElementById("nav-drill").classList.contains("is-active"), "nav drill active");
     assert(document.querySelector(".diff").textContent === "基礎", "drill label restored");
 
-    document.querySelector("#nav-paper-math").click();
+    document.querySelector("#nav-papers").click();
     assert(state.track === "papers", "papers track");
-    assert(document.getElementById("nav-paper-math").textContent === "數學歷屆試題", "nav papers");
-    assert(document.getElementById("nav-paper-math").classList.contains("is-active"), "nav papers active");
-    assert(document.getElementById("nav-paper-english").textContent === "英文歷屆試題", "nav english");
-    assert(document.getElementById("nav-paper-chinese").textContent === "國文歷屆試題", "nav chinese");
-    assert(document.querySelectorAll("[data-action='year']").length === 10, "paper years");
+    assert(document.getElementById("nav-papers").textContent === "歷屆試題", "nav papers");
+    assert(document.getElementById("nav-papers").classList.contains("is-active"), "nav papers active");
+    assert(document.querySelector("#filter-subject").options.length === 6, "paper subjects");
+    assert(document.querySelector("#filter-year").options.length === 10, "paper years");
     assert(document.querySelector(".paper-frame").getAttribute("src").includes("/preview"), "paper frame");
     assert(document.querySelector(".topic-row").textContent.includes("二元一次聯立方程式"), "115 q1 unit");
-    document.querySelector("[data-year='106']").click();
+    setFilter("#filter-year", "106");
     assert(document.querySelector("h1").textContent === "106年數學科", "106 heading");
     assert(document.querySelector(".topic-row").textContent.includes("整數與分數的四則運算"), "106 q1 unit");
-    document.querySelector("[data-view='unit']").click();
-    assert(document.querySelector("h1").textContent === "三角形與多邊形的角", "unit heading");
-    document.querySelector("[data-action='paper-unit'][data-unit='circle']").click();
-    assert(document.querySelectorAll("[data-action='paper-item']").length === 20, "circle items");
-    assert(document.querySelector("[data-action='paper-item']").textContent.includes("115年"), "circle year");
     document.querySelector("[data-doc='key']").click();
     assert(document.querySelector(".paper-frame").title.includes("參考答案"), "answer frame");
-    document.querySelector("[data-view='focus']").click();
+
+    document.querySelector("#nav-focus").click();
+    assert(document.getElementById("nav-focus").classList.contains("is-active"), "nav focus active");
+    assert(document.querySelector("#filter-subject").options.length === 5, "focus subjects");
+    assert(![...document.querySelector("#filter-subject").options].some((option) => option.value === "writing"), "focus hides writing");
+    assert(document.querySelector("#filter-view").value === "overview", "focus overview");
     assert(document.querySelector("h1").textContent === "十年考試重點", "focus heading");
     assert(document.querySelector(".focus-table [data-unit='quadfn']").closest("tr").textContent.includes("10"), "quadfn every year");
     assert(document.querySelector(".focus-table [data-unit='angle']").closest("tr").textContent.includes("22"), "angle count");
     assert(document.getElementById("paper-panel").hidden, "focus hides pdf");
-    document.querySelector("#nav-paper-english").click();
-    assert(document.getElementById("nav-paper-english").classList.contains("is-active"), "english active");
-    assert(document.querySelector("[data-view='focus']"), "english has focus");
-    document.querySelector("[data-view='focus']").click();
+    document.querySelector(".focus-table [data-unit='circle']").click();
+    assert(document.querySelector("h1").textContent === "圓", "circle unit heading");
+    assert(document.querySelector("#filter-view").value === "circle", "focus select synced");
+    assert(document.querySelectorAll("[data-action='paper-item']").length === 20, "circle items");
+    assert(document.querySelector("[data-action='paper-item']").textContent.includes("115年"), "circle year");
+    assert([...document.querySelectorAll("a")].some((node) => node.textContent.includes("練這個單元")), "math unit practice link");
+    setFilter("#filter-view", "overview");
+    assert(document.querySelector("h1").textContent === "十年考試重點", "back to focus overview");
+
+    setFilter("#filter-subject", "english");
     assert(document.querySelector("h1").textContent === "十年考試重點", "english focus heading");
     assert(document.querySelector(".kicker").textContent.includes("英文閱讀"), "english focus kicker");
     assert(document.querySelector(".blurb").textContent.includes("420"), "english total");
@@ -2387,10 +2418,52 @@ function runSelftest() {
     assert(document.getElementById("paper-panel").hidden, "english focus hides pdf");
     document.querySelector(".focus-table [data-unit='eread']").click();
     assert(document.querySelector("h1").textContent === "篇章閱讀", "english unit heading");
+    assert(document.querySelector("#filter-view").value === "eread", "english unit select");
     assert(![...document.querySelectorAll("a")].some((node) => node.textContent.includes("練這個單元")), "english unit has no math drill link");
     assert(document.querySelectorAll("[data-action='paper-item']").length === 107, "eread items");
     assert(!document.getElementById("paper-panel").hidden, "english unit shows pdf");
-    document.querySelector("[data-view='year']").click();
+    assert(location.search.includes("view=unit"), "english unit url");
+    assert(!document.querySelector("[data-doc='listen']"), "english unit hides listen");
+    document.querySelector("[data-doc='exam']").click();
+    assert(document.querySelector(".paper-frame").title.includes("閱讀"), "english unit reading pdf");
+
+    setFilter("#filter-subject", "chinese");
+    if (document.querySelector("#filter-view").value !== "overview") setFilter("#filter-view", "overview");
+    assert(document.querySelector("h1").textContent === "十年考試重點", "chinese focus heading");
+    assert(document.querySelector(".kicker").textContent.includes("國文科"), "chinese focus kicker");
+    assert(document.querySelector(".blurb").textContent.includes("450"), "chinese total");
+    assert(document.querySelector(".focus-table [data-unit='modern']").closest("tr").textContent.includes("150"), "modern count");
+    document.querySelector(".focus-table [data-unit='classical']").click();
+    assert(document.querySelector("h1").textContent === "文言文閱讀", "chinese unit heading");
+    assert(document.querySelectorAll("[data-action='paper-item']").length === 98, "classical items");
+
+    setFilter("#filter-subject", "nature");
+    if (document.querySelector("#filter-view").value !== "overview") setFilter("#filter-view", "overview");
+    assert(document.querySelector("h1").textContent === "十年考試重點", "nature focus heading");
+    assert(document.querySelector(".kicker").textContent.includes("自然科"), "nature focus kicker");
+    assert(document.querySelector(".blurb").textContent.includes("520"), "nature total");
+    assert(document.querySelector(".focus-table [data-unit='force']").closest("tr").textContent.includes("46"), "force count");
+    document.querySelector(".focus-table [data-unit='force']").click();
+    assert(document.querySelector("h1").textContent === "力與運動", "nature unit heading");
+    assert(document.querySelectorAll("[data-action='paper-item']").length === 46, "force items");
+
+    setFilter("#filter-subject", "social");
+    if (document.querySelector("#filter-view").value !== "overview") setFilter("#filter-view", "overview");
+    assert(document.querySelector("h1").textContent === "十年考試重點", "social focus heading");
+    assert(document.querySelector(".kicker").textContent.includes("社會科"), "social focus kicker");
+    assert(document.querySelector(".blurb").textContent.includes("585"), "social total");
+    assert(document.querySelectorAll(".focus-table tr").length === 31, "social focus rows");
+    document.querySelector(".focus-table [data-unit='law']").click();
+    assert(document.querySelector("h1").textContent === "法律責任與權利救濟", "social unit heading");
+    assert(document.querySelectorAll("[data-action='paper-item']").length === 48, "law items");
+
+    selectTrack("focus", "writing");
+    assert(state.paperSubject === "math", "focus writing falls back to math");
+    assert(document.querySelector("h1").textContent === "十年考試重點", "writing fallback focus");
+
+    document.querySelector("#nav-papers").click();
+    setFilter("#filter-subject", "english");
+    setFilter("#filter-year", "115");
     document.querySelector("[data-doc='exam']").click();
     assert(document.querySelector("h1").textContent === "115年英文閱讀", "english heading");
     assert(document.querySelector(".paper-frame").title.includes("閱讀"), "reading frame");
@@ -2400,56 +2473,18 @@ function runSelftest() {
     assert(document.querySelector(".paper-frame").title.includes("聽力"), "listen frame");
     assert(!document.querySelector(".topic-board"), "listen hides reading units");
     assert(location.search.includes("doc=listen"), "listen url");
-    document.querySelector("[data-view='unit']").click();
-    assert(!location.search.includes("doc=listen"), "english unit drops listen");
-    assert(location.search.includes("view=unit"), "english unit url");
-    assert(!document.querySelector("[data-doc='listen']"), "english unit hides listen");
-    assert(document.querySelector(".paper-frame").title.includes("閱讀"), "english unit reading pdf");
-    document.querySelector("[data-view='year']").click();
-    document.querySelector("[data-year='109']").click();
+    setFilter("#filter-year", "109");
+    assert(document.querySelector("h1").textContent === "109年英文閱讀", "109 english heading");
     assert(!document.querySelector("[data-doc='listen']"), "109 no listen");
-    document.querySelector("#nav-paper-chinese").click();
-    assert(document.querySelector("h1").textContent === "109年國文科", "chinese heading");
-    assert(!document.querySelector(".rail [data-track]"), "papers rail has no practice switch");
-    assert(document.querySelector("[data-view='focus']"), "chinese has focus");
-    document.querySelector("[data-view='focus']").click();
-    assert(document.querySelector("h1").textContent === "十年考試重點", "chinese focus heading");
-    assert(document.querySelector(".kicker").textContent.includes("國文科"), "chinese focus kicker");
-    assert(document.querySelector(".blurb").textContent.includes("450"), "chinese total");
-    assert(document.querySelector(".focus-table [data-unit='modern']").closest("tr").textContent.includes("150"), "modern count");
-    assert(document.getElementById("paper-panel").hidden, "chinese focus hides pdf");
-    document.querySelector(".focus-table [data-unit='classical']").click();
-    assert(document.querySelector("h1").textContent === "文言文閱讀", "chinese unit heading");
-    assert(document.querySelectorAll("[data-action='paper-item']").length === 98, "classical items");
-    document.querySelector("[data-view='year']").click();
-    document.querySelector("#nav-paper-nature").click();
-    assert(document.querySelector("h1").textContent === "115年自然科", "nature heading");
-    assert(document.querySelector("[data-view='focus']"), "nature has focus");
-    document.querySelector("[data-view='focus']").click();
-    assert(document.querySelector("h1").textContent === "十年考試重點", "nature focus heading");
-    assert(document.querySelector(".kicker").textContent.includes("自然科"), "nature focus kicker");
-    assert(document.querySelector(".blurb").textContent.includes("520"), "nature total");
-    assert(document.querySelector(".focus-table [data-unit='force']").closest("tr").textContent.includes("46"), "force count");
-    assert(document.getElementById("paper-panel").hidden, "nature focus hides pdf");
-    document.querySelector(".focus-table [data-unit='force']").click();
-    assert(document.querySelector("h1").textContent === "力與運動", "nature unit heading");
-    assert(document.querySelectorAll("[data-action='paper-item']").length === 46, "force items");
-    assert(document.querySelector("[data-action='paper-item']").textContent.includes("115年"), "force year");
-    assert(!document.getElementById("paper-panel").hidden, "nature unit shows pdf");
-    document.querySelector("#nav-paper-social").click();
-    assert(document.querySelector("h1").textContent === "115年社會科", "social heading");
-    assert(document.querySelector("[data-view='focus']"), "social has focus");
-    document.querySelector("[data-view='focus']").click();
-    assert(document.querySelector("h1").textContent === "十年考試重點", "social focus heading");
-    assert(document.querySelector(".kicker").textContent.includes("社會科"), "social focus kicker");
-    assert(document.querySelector(".blurb").textContent.includes("585"), "social total");
-    assert(document.querySelectorAll(".focus-table tr").length === 31, "social focus rows");
-    assert(document.querySelector(".focus-table [data-unit='law']").closest("tr").textContent.includes("48"), "law count");
-    assert(document.getElementById("paper-panel").hidden, "social focus hides pdf");
-    document.querySelector(".focus-table [data-unit='law']").click();
-    assert(document.querySelector("h1").textContent === "法律責任與權利救濟", "social unit heading");
-    assert(document.querySelectorAll("[data-action='paper-item']").length === 48, "law items");
-    document.querySelector("[data-track='drill']").click();
+    setFilter("#filter-subject", "writing");
+    assert(document.querySelector("h1").textContent.includes("寫作"), "writing heading");
+    assert(document.querySelector("#filter-subject").options.length === 6, "papers keep writing");
+    assert(document.querySelector(".paper-frame").getAttribute("src").includes("/preview"), "writing frame");
+    setFilter("#filter-subject", "chinese");
+    assert(document.querySelector("h1").textContent.includes("國文科"), "chinese papers heading");
+    assert(!document.getElementById("rail"), "papers still no rail");
+
+    document.querySelector("#nav-drill").click();
     assert(state.track === "drill", "back from papers");
     assert(document.querySelector(".diff").textContent === "基礎", "drill after papers");
 
@@ -2477,6 +2512,8 @@ function runSelftest() {
       "reshuffle=1",
       "unitSwitch=quad",
       "dateNav=1",
+      "nav=4",
+      "filters=1",
     ].join("\n");
   } catch (error) {
     box.hidden = false;

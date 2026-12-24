@@ -730,6 +730,34 @@ test("nature explanations keep inline math paired for katex", () => {
   }
 });
 
+test("primary navigation is four tabs with dropdown filters and no rail", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../css/app.css", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.equal(html.includes('id="rail"'), false);
+  assert.equal(html.includes('id="filter-bar"'), true);
+  assert.equal(html.includes("css/app.css?v=20261224a"), true);
+  assert.equal(html.includes("js/app.js?v=20261224a"), true);
+  const nav = html.slice(html.indexOf('<nav class="site-nav'), html.indexOf("</nav>"));
+  assert.equal((nav.match(/<a /g) || []).length, 4);
+  assert.equal(nav.includes(">基本功<"), true);
+  assert.equal(nav.includes(">單元會考<"), true);
+  assert.equal(nav.includes(">重點整理<"), true);
+  assert.equal(nav.includes(">歷屆試題<"), true);
+  assert.equal(nav.includes("數學歷屆試題"), false);
+  assert.equal(css.includes("max-width: 920px"), true);
+  assert.equal(css.includes(".filter-bar"), true);
+  assert.equal(app.includes("function renderFilterBar"), true);
+  assert.equal(app.includes('params.get("track") === "focus"') || app.includes('track === "focus"'), true);
+  assert.equal(app.includes("focusSubject"), true);
+  assert.equal(app.includes("十年考試重點（總覽）"), true);
+  assert.equal(app.includes("school-math-v1"), true);
+  assert.equal(app.includes("school-math-cap-v2"), true);
+  assert.equal(app.includes("school-math-cap-nature-v1"), true);
+  assert.equal(html.includes('track === "focus"'), true);
+  assert.equal(html.includes('subject=writing') || html.includes("writing"), true);
+});
+
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {
   const prob = CAP_TRACK.find((unit) => unit.id === "prob");
   const angle = CAP_TRACK.find((unit) => unit.id === "angle");

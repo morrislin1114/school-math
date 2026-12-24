@@ -36,7 +36,7 @@ body {
   line-height: 1.55;
 }
 
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 
 button { cursor: pointer; }
 
@@ -63,20 +63,22 @@ button { cursor: pointer; }
   top: 0;
   z-index: 5;
   display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
   align-items: center;
   min-height: var(--nav-h);
   height: auto;
   padding: 10px 18px;
+  overflow: hidden;
   background: rgba(239, 228, 210, 0.96);
   border-bottom: 1px solid #ddcfb8;
 }
 
 .site-nav a {
   display: inline-block;
+  flex: 1 1 0;
   min-width: 0;
-  padding: 7px 12px;
+  padding: 7px 8px;
   border: 1px solid var(--rule);
   border-radius: 999px;
   background: rgba(255, 250, 243, 0.72);
@@ -86,15 +88,12 @@ button { cursor: pointer; }
   letter-spacing: 0.04em;
   text-align: center;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 html[data-track="cap"] #nav-cap,
-html[data-track="papers"][data-subject="math"] #nav-paper-math,
-html[data-track="papers"][data-subject="chinese"] #nav-paper-chinese,
-html[data-track="papers"][data-subject="english"] #nav-paper-english,
-html[data-track="papers"][data-subject="social"] #nav-paper-social,
-html[data-track="papers"][data-subject="nature"] #nav-paper-nature,
-html[data-track="papers"][data-subject="writing"] #nav-paper-writing,
+html[data-section="focus"] #nav-focus,
+html[data-section="papers"] #nav-papers,
 html:not([data-track="cap"]):not([data-track="papers"]) #nav-drill,
 .site-nav a.is-active {
   background: var(--paper);
@@ -103,47 +102,46 @@ html:not([data-track="cap"]):not([data-track="papers"]) #nav-drill,
   font-weight: 700;
 }
 
-.app {
-  display: grid;
-  grid-template-columns: 304px minmax(0, 1fr);
-  min-height: calc(100vh - var(--nav-h));
-}
-
-.rail {
+.filter-bar {
   position: sticky;
   top: var(--nav-h);
-  align-self: start;
-  height: calc(100vh - var(--nav-h));
-  overflow: auto;
-  padding: 22px 14px 28px;
-}
-
-.rail-kicker {
-  margin: 0 10px 4px;
-  font-family: var(--serif);
-  font-size: 13px;
-  letter-spacing: 0.16em;
-  color: var(--seal);
-}
-
-.rail-title {
-  margin: 0 10px 8px;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.rail-domain {
-  margin: 14px 10px 4px;
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  color: var(--seal);
-}
-
-.track-switch {
+  z-index: 4;
   display: flex;
   flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 8px 18px;
+  background: rgba(239, 228, 210, 0.96);
+  border-bottom: 1px solid #ddcfb8;
+}
+
+.filter-field {
+  display: flex;
+  align-items: center;
   gap: 6px;
-  margin: 0 10px 12px;
+  min-width: 0;
+  flex: 1 1 160px;
+}
+
+.filter-field span {
+  flex: none;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.filter-field select {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.app {
+  display: block;
+  min-height: calc(100vh - var(--nav-h));
 }
 
 .track-btn {
@@ -162,44 +160,8 @@ html:not([data-track="cap"]):not([data-track="papers"]) #nav-drill,
   font-weight: 700;
 }
 
-.unit-btn {
-  display: grid;
-  grid-template-columns: 3.6em minmax(0, 1fr) auto;
-  gap: 6px;
-  align-items: baseline;
-  width: 100%;
-  margin: 0 0 2px;
-  padding: 7px 10px;
-  text-align: left;
-  background: transparent;
-  border: 0;
-  border-left: 3px solid transparent;
-  border-radius: 0 6px 6px 0;
-}
-
-.unit-btn:hover { background: rgba(255, 250, 243, 0.55); }
-
-.unit-btn.is-active {
-  background: rgba(255, 250, 243, 0.92);
-  border-left-color: var(--seal);
-  font-weight: 700;
-}
-
-.grade {
-  font-size: 12px;
-  color: var(--ink-soft);
-}
-
-.unit-name { font-size: 14px; line-height: 1.35; }
-
-.day-mark {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: var(--seal);
-}
-
 .sheet {
-  max-width: 820px;
+  max-width: 920px;
   width: 100%;
   margin: 28px auto;
   padding: 36px 44px 72px;
@@ -855,74 +817,26 @@ a.topic-name { border-bottom: 1px solid var(--rule); }
 
 @media (max-width: 860px) {
   .site-nav {
-    gap: 8px;
-    padding: 8px 10px;
+    gap: 6px;
+    padding: 8px 8px;
   }
 
   .site-nav a {
-    padding: 6px 10px;
-    font-size: 14px;
+    padding: 6px 4px;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+
+  .filter-bar {
+    gap: 6px 8px;
+    padding: 8px;
+  }
+
+  .filter-field {
+    flex: 1 1 140px;
   }
 
   .app { display: block; }
-
-  .rail {
-    position: sticky;
-    top: var(--nav-h);
-    z-index: 3;
-    display: flex;
-    gap: 6px;
-    height: auto;
-    overflow-x: auto;
-    padding: 10px;
-    background: #efe4d2;
-    border-bottom: 1px solid #ddcfb8;
-  }
-
-  .rail-kicker, .rail-title, .rail-domain { display: none; }
-
-  .rail.is-unit-index {
-    flex-wrap: wrap;
-    align-content: flex-start;
-    max-height: 46vh;
-    overflow: auto;
-  }
-
-  .rail.is-unit-index .rail-domain {
-    display: block;
-    flex: 1 0 100%;
-    margin: 8px 2px 0;
-  }
-
-  .rail.is-unit-index .unit-btn {
-    flex: 1 1 auto;
-    max-width: 100%;
-    white-space: normal;
-  }
-
-  .track-switch {
-    display: flex;
-    margin: 0;
-    flex: 0 0 auto;
-  }
-
-  .unit-btn {
-    width: auto;
-    white-space: nowrap;
-    grid-template-columns: auto auto;
-    align-items: center;
-    border: 1px solid #ddcfb8;
-    border-radius: 999px;
-    padding: 6px 10px;
-    background: rgba(255, 250, 243, 0.7);
-  }
-
-  .unit-btn.is-active {
-    border-color: var(--seal);
-    background: var(--paper);
-  }
-
-  .day-mark { margin-left: 4px; }
 
   .sheet {
     margin: 0;
@@ -943,7 +857,7 @@ a.topic-name { border-bottom: 1px solid var(--rule); }
 @media print {
   body { background: white; }
   .sheet { box-shadow: none; margin: 0; max-width: none; padding: 0; }
-  .no-print, .answer-row, .feedback, .reveal, .rail, .toolbar, .scoreline, .help, .selftest, .load-note, .pdf-root {
+  .no-print, .answer-row, .feedback, .reveal, .filter-bar, .toolbar, .scoreline, .help, .selftest, .load-note, .pdf-root {
     display: none !important;
   }
   .write-line { display: flex; }
@@ -973,8 +887,8 @@ body.print-blank .feedback,
 body.print-key .feedback,
 body.print-blank .reveal,
 body.print-key .reveal,
-body.print-blank .rail,
-body.print-key .rail,
+body.print-blank .filter-bar,
+body.print-key .filter-bar,
 body.print-blank .toolbar,
 body.print-key .toolbar,
 body.print-blank .scoreline,
