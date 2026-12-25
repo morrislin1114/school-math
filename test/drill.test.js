@@ -781,7 +781,7 @@ const ENGLISH_ACTIVE_115 = ["evword", "eprep", "eclause", "epron", "erel", "eten
 const ENGLISH_INACTIVE_115 = ["evphrase", "evoice", "ecomp", "everb", "econj", "eagree", "eorder", "edialog", "epoem"];
 
 test("english cap bank matches official 115 reading items", () => {
-  assert.equal(CAP_ENGLISH_BANK.length, 172);
+  assert.equal(CAP_ENGLISH_BANK.length, 297);
   const official = ENGLISH_ITEMS[115];
   const rows = CAP_ENGLISH_BANK.filter((item) => item.year === 115).sort((left, right) => left.number - right.number);
   assert.equal(rows.length, 43);
@@ -820,13 +820,13 @@ test("english cap bank matches official 115 reading items", () => {
   assert.equal(rows[40].passage.includes("41"), true);
   assert.equal(rows[41].passage.includes("42"), true);
   assert.equal(rows[42].passage.includes("43"), true);
-  assert.deepEqual(englishCapYears(), [115, 114, 113, 112]);
-  assert.equal(englishCapRailUnits().length, 20);
+  assert.deepEqual(englishCapYears(), [115, 114, 113, 112, 111, 110, 109]);
+  assert.equal(englishCapRailUnits().length, 21);
   for (const unit of ENGLISH_ACTIVE_115) {
     assert.equal(englishCapRailUnits().some((item) => item.id === unit), true, unit);
   }
-  assert.equal(englishCapRailUnits().some((item) => item.id === "epoem"), false);
-  assert.equal(englishCapPool("epoem").length, 0);
+  assert.equal(englishCapRailUnits().some((item) => item.id === "epoem"), true);
+  assert.equal(englishCapPool("epoem").length, 2);
   const counts = Object.fromEntries(ENGLISH_ACTIVE_115.map((unit) => [unit, englishCapPool(unit, 115).length]));
   assert.deepEqual(counts, { evword: 9, eprep: 1, eclause: 2, epron: 3, erel: 1, etense: 3, euse: 4, ecomic: 2, echart: 1, eread: 12, ecross: 1, ecloze: 4 });
   assert.equal(sampleEnglishCapSet("eread", 7, 115).length, 10);
@@ -836,7 +836,7 @@ test("english cap bank matches official 115 reading items", () => {
 
 test("every 2026 english cap day uses a unit that has real items", () => {
   const rail = englishCapRailUnits();
-  assert.equal(rail.length, 20);
+  assert.equal(rail.length, 21);
   for (let month = 1; month <= 12; month += 1) {
     const last = new Date(2026, month, 0).getDate();
     for (let day = 1; day <= last; day += 1) {

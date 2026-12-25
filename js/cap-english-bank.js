@@ -1,6 +1,9 @@
 import { hashString, mulberry32 } from "./engine.js";
 import { ENGLISH_DOMAIN, ENGLISH_UNITS } from "./english-topics.js";
 import { formatCitation } from "./cap-format.js";
+import { ITEMS as ITEMS_109 } from "./cap-english-items/109.js";
+import { ITEMS as ITEMS_110 } from "./cap-english-items/110.js";
+import { ITEMS as ITEMS_111 } from "./cap-english-items/111.js";
 import { ITEMS as ITEMS_112 } from "./cap-english-items/112.js";
 import { ITEMS as ITEMS_113 } from "./cap-english-items/113.js";
 import { ITEMS as ITEMS_114 } from "./cap-english-items/114.js";
@@ -13,7 +16,7 @@ export const CAP_ENGLISH_UNIT_ORDER = [
   "euse", "echart", "eread", "ecross", "edialog", "epoem", "ecomic",
 ];
 
-const RAW = [ITEMS_112, ITEMS_113, ITEMS_114, ITEMS_115].flat().map((item) => ({
+const RAW = [ITEMS_109, ITEMS_110, ITEMS_111, ITEMS_112, ITEMS_113, ITEMS_114, ITEMS_115].flat().map((item) => ({
   ...item,
   figures: item.figures || [],
   passage: item.passage || "",

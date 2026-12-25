@@ -28,6 +28,38 @@ const EXPECTED_COUNTS = {
   111: 43, 112: 43, 113: 43, 114: 43, 115: 43,
 };
 const PASSAGE_GROUPS = {
+  109: [
+    { group: "16-17", numbers: [16, 17] },
+    { group: "18-19", numbers: [18, 19] },
+    { group: "20-21", numbers: [20, 21] },
+    { group: "22-24", numbers: [22, 23, 24] },
+    { group: "25-27", numbers: [25, 26, 27] },
+    { group: "28-30", numbers: [28, 29, 30] },
+    { group: "31-34", numbers: [31, 32, 33, 34] },
+    { group: "35-37", numbers: [35, 36, 37] },
+    { group: "38-41", numbers: [38, 39, 40, 41] },
+  ],
+  110: [
+    { group: "15-16", numbers: [15, 16] },
+    { group: "17-18", numbers: [17, 18] },
+    { group: "19-21", numbers: [19, 20, 21] },
+    { group: "22-24", numbers: [22, 23, 24] },
+    { group: "25-28", numbers: [25, 26, 27, 28] },
+    { group: "29-31", numbers: [29, 30, 31] },
+    { group: "32-34", numbers: [32, 33, 34] },
+    { group: "35-37", numbers: [35, 36, 37] },
+    { group: "38-41", numbers: [38, 39, 40, 41] },
+  ],
+  111: [
+    { group: "21-22", numbers: [21, 22] },
+    { group: "23-24", numbers: [23, 24] },
+    { group: "25-26", numbers: [25, 26] },
+    { group: "27-29", numbers: [27, 28, 29] },
+    { group: "30-32", numbers: [30, 31, 32] },
+    { group: "33-36", numbers: [33, 34, 35, 36] },
+    { group: "37-39", numbers: [37, 38, 39] },
+    { group: "40-43", numbers: [40, 41, 42, 43] },
+  ],
   112: [
     { group: "24-25", numbers: [24, 25] },
     { group: "26-27", numbers: [26, 27] },
@@ -70,18 +102,41 @@ const PASSAGE_GROUPS = {
   ],
 };
 const FIGURE_REQUIRED = {
+  109: new Set([1, 18, 19, 20, 21, 22, 23, 24]),
+  110: new Set([1, 15, 16, 17, 18, 20, 22, 23, 24, 29, 30, 31]),
+  111: new Set([1, 21, 22, 23, 24, 30, 31, 32, 33, 37, 38, 39, 40, 41, 42, 43]),
   112: new Set([1, 24, 25, 26, 27, 28, 29, 42, 43]),
   113: new Set([1, 24, 25, 26, 27, 40, 41, 42, 43]),
   114: new Set([1, 22, 23, 24, 25, 29, 30, 31, 35, 36, 37]),
   115: new Set([1, 20, 21, 22, 23, 24, 25, 26, 27, 28, 32, 33, 34]),
 };
 const CLOZE_BLANKS = {
+  109: { group: "38-41", blanks: ["38", "39", "40", "41"] },
+  110: { group: "38-41", blanks: ["38", "39", "40", "41"] },
+  111: { group: "40-43", blanks: ["40", "41", "42", "43"] },
   112: { group: "42-43", blanks: ["42", "43"] },
   113: { group: "40-43", blanks: ["40", "41", "42", "43"] },
   114: { group: "38-43", blanks: ["38", "39", "40", "41", "42", "43"] },
   115: { group: "40-43", blanks: ["40", "41", "42", "43"] },
 };
 const FIGURE_PROBES = {
+  109: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "edialog", figures: ["fig-q18-1.png"] },
+    { unit: "euse", figures: ["fig-q20-1.png", "fig-q22-1.png"] },
+  ],
+  110: [
+    { unit: "evphrase", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q15-1.png", "fig-q29-1.png"] },
+    { unit: "edialog", figures: ["fig-q17-1.png"] },
+    { unit: "eread", figures: ["fig-q20-1.png", "fig-q22-1.png"] },
+  ],
+  111: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q21-1.png", "fig-q22-1.png", "fig-q37-1.png"] },
+    { unit: "echart", figures: ["fig-q23-1.png", "fig-q30-1.png", "fig-q33-1.png"] },
+    { unit: "ecloze", figures: ["fig-q40-1.png"] },
+  ],
   112: [
     { unit: "evword", figures: ["fig-q01-1.png"] },
     { unit: "euse", figures: ["fig-q24-1.png", "fig-q26-1.png"] },
