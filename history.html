@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>雙軌闖關史：台灣與中國的平行時空（完整版）｜國中社會科互動動畫</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      background: #f0f9ff;
+      color: #0f172a;
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    @keyframes waveDrift {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-48px); }
+    }
+    .wave-layer { animation: waveDrift 8s linear infinite; }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+    .route-dash {
+      stroke-dasharray: 8 6;
+      animation: dashFlow 1.2s linear infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+    .pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 1.8s ease-out infinite;
+    }
+
+    @keyframes cannonBoom {
+      0% { transform: scale(0.2); opacity: 1; }
+      60% { transform: scale(1.3); opacity: 0.9; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
+    .boom-fx {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: cannonBoom 0.65s ease-out forwards;
+    }
+
+    .ship-unit {
+      transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+    }
+    .territory-path {
+      transition: fill 0.8s ease, stroke 0.8s ease, opacity 0.6s ease;
+    }
+    .view-layer {
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+
+    .kw-hl { background: #fef08a; color: #854d0e; font-weight: 700; padding: 0 4px; border-radius: 4px; }
+    .kw-tw { background: #ccfbf1; color: #115e59; font-weight: 700; padding: 0 4px; border-radius: 4px; }
+    .kw-cn { background: #fef3c7; color: #92400e; font-weight: 700; padding: 0 4px; border-radius: 4px; }
+    .kw-war { background: #fee2e2; color: #991b1b; font-weight: 700; padding: 0 4px; border-radius: 4px; }
+    .kw-zheng { background: #e0e7ff; color: #3730a3; font-weight: 700; padding: 0 4px; border-radius: 4px; }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- 頂部標題列 -->
+  <header class="bg-slate-900 text-white shadow-md px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-teal-500 flex items-center justify-center font-black text-slate-900 shadow-inner text-sm">
+        雙軌
+      </div>
+      <div>
+        <h1 class="text-base sm:text-xl font-black tracking-wide leading-tight">
+          雙軌闖關史：台灣與中國的平行時空（完整版）
+        </h1>
+        <p class="text-[11px] sm:text-xs text-slate-300">
+          從史前文化／先秦一路演變至現代台灣｜含雙視角地圖、策略攻防與中文語音旁白
+        </p>
+      </div>
+    </div>
+    <span class="px-3 py-1 rounded-full text-xs font-bold bg-teal-500/20 text-teal-200 border border-teal-400/40">
+      108 課綱國中社會科（8 幕完整版）
+    </span>
+  </header>
+
+  <!-- 主畫面 -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+    <!-- 左側／中央：互動 SVG 地圖舞台 -->
+    <section class="lg:col-span-8 bg-white rounded-2xl shadow-lg border border-sky-200 overflow-hidden flex flex-col relative">
+      <!-- 地圖狀態列 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-sky-50 border-b border-sky-100">
+        <div class="flex items-center gap-2">
+          <span id="stageYearBadge" class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-white text-xs sm:text-sm font-black">前30000–220</span>
+          <h2 id="stageTitle" class="text-sm sm:text-base font-extrabold text-slate-800">史前台灣 × 先秦至秦漢</h2>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] font-bold">
+          <span id="cameraModeBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
+            🌏 東亞視角
+          </span>
+        </div>
+      </div>
+
+      <!-- SVG 地圖容器 -->
+      <div class="relative flex-1 bg-gradient-to-br from-sky-200 via-sky-100 to-cyan-200 min-h-[380px] sm:min-h-[460px] flex items-center justify-center overflow-hidden">
+        <svg id="historyMap" viewBox="0 0 800 540" class="w-full h-full max-h-[540px] select-none" aria-label="台灣與中國歷史互動地圖">
+          <defs>
+            <linearGradient id="seaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#bae6fd" />
+              <stop offset="50%" stop-color="#e0f2fe" />
+              <stop offset="100%" stop-color="#cffafe" />
+            </linearGradient>
+            <marker id="arrowAmber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+            </marker>
+            <marker id="arrowRed" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+            </marker>
+            <marker id="arrowIndigo" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#4338ca" />
+            </marker>
+            <marker id="arrowTeal" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488" />
+            </marker>
+            <filter id="landShadow" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="2" dy="5" stdDeviation="3.5" flood-color="#0c4a6e" flood-opacity="0.22" />
+            </filter>
+          </defs>
+
+          <!-- 背景海洋與網格 -->
+          <rect x="0" y="0" width="800" height="540" fill="url(#seaGrad)" />
+          <g stroke="#7dd3fc" stroke-width="1" opacity="0.5">
+            <line x1="0" y1="108" x2="800" y2="108" />
+            <line x1="0" y1="216" x2="800" y2="216" />
+            <line x1="0" y1="324" x2="800" y2="324" />
+            <line x1="0" y1="432" x2="800" y2="432" />
+            <line x1="160" y1="0" x2="160" y2="540" />
+            <line x1="320" y1="0" x2="320" y2="540" />
+            <line x1="480" y1="0" x2="480" y2="540" />
+            <line x1="640" y1="0" x2="640" y2="540" />
+          </g>
+          <g class="wave-layer" stroke="#38bdf8" stroke-width="2" fill="none" opacity="0.35">
+            <path d="M 60 470 q 12 -8 24 0 t 24 0" />
+            <path d="M 610 180 q 12 -8 24 0 t 24 0" />
+            <path d="M 640 390 q 12 -8 24 0 t 24 0" />
+          </g>
+
+          <!-- 羅盤 -->
+          <g transform="translate(735, 68)">
+            <circle cx="0" cy="0" r="30" fill="#ffffff" fill-opacity="0.88" stroke="#0284c7" stroke-width="2" />
+            <polygon points="0,-22 6,0 0,-3 -6,0" fill="#dc2626" />
+            <polygon points="0,22 6,0 0,3 -6,0" fill="#334155" />
+            <text x="0" y="-26" text-anchor="middle" font-size="9" font-weight="900" fill="#dc2626">N</text>
+          </g>
+
+          <!-- ==================== 視角 A：東亞簡圖 ==================== -->
+          <g id="eastAsiaView" class="view-layer" opacity="1">
+            <!-- 歐亞大陸與中國簡圖 -->
+            <path id="eaChinaLand" class="territory-path" filter="url(#landShadow)"
+              d="M 40 70 L 230 55 L 430 45 L 555 85 L 570 165 L 510 215 L 535 280 L 490 365 L 415 415 L 330 405 L 250 385 L 185 335 L 95 295 L 45 200 Z"
+              fill="#fde68a" stroke="#b45309" stroke-width="2.5" />
+            <!-- 朝鮮半島與日本簡圖 -->
+            <path d="M 555 155 L 595 162 L 605 225 L 575 235 L 555 190 Z" fill="#cbd5e1" stroke="#475569" stroke-width="1.5" filter="url(#landShadow)" />
+            <path id="eaJapanLand" class="territory-path" d="M 655 140 L 685 125 L 705 195 L 675 265 L 642 290 L 630 250 L 658 195 Z" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" filter="url(#landShadow)" />
+
+            <!-- 東亞視角中的台灣 -->
+            <g transform="translate(530, 395)">
+              <path id="eaTaiwanLand" class="territory-path" d="M 0 -24 C 12 -18 16 4 10 22 C 3 34 -10 26 -14 10 C -18 -8 -10 -20 0 -24 Z" fill="#10b981" stroke="#065f46" stroke-width="2" />
+              <circle class="pulse-ring" cx="0" cy="0" r="14" fill="none" stroke="#0f766e" stroke-width="2" />
+              <text x="20" y="5" font-size="13" font-weight="900" fill="#0f766e">台灣</text>
+            </g>
+
+            <!-- 黃河與長江示意 -->
+            <path d="M 210 185 Q 290 165 360 195 T 495 185" fill="none" stroke="#0ea5e9" stroke-width="2.5" opacity="0.65" />
+            <path d="M 190 275 Q 310 250 405 270 T 520 260" fill="none" stroke="#0284c7" stroke-width="2.5" opacity="0.65" />
+
+            <!-- 關鍵城市標點 -->
+            <g font-weight="800" font-size="11" fill="#1e293b">
+              <circle cx="385" cy="215" r="4.5" fill="#b45309" />
+              <text x="385" y="232" text-anchor="middle">長安／西安</text>
+              <circle cx="485" cy="145" r="4.5" fill="#1e293b" />
+              <text x="485" y="135" text-anchor="middle">北京</text>
+              <circle cx="480" cy="268" r="4" fill="#0f766e" />
+              <text x="480" y="284" text-anchor="middle">南京／杭州</text>
+              <circle cx="428" cy="368" r="4" fill="#4338ca" />
+              <text x="428" y="384" text-anchor="middle">廣州／廈門</text>
+            </g>
+
+            <!-- 第 1 幕：絲路與台灣史前小卡 -->
+            <g id="eaScene1Layer" opacity="0">
+              <path d="M 380 215 Q 260 180 65 155" fill="none" stroke="#d97706" stroke-width="4" class="route-dash" marker-end="url(#arrowAmber)" />
+              <rect x="78" y="112" width="142" height="30" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5" />
+              <text x="149" y="131" text-anchor="middle" font-size="11.5" font-weight="900" fill="#92400e">張騫通西域（絲路）</text>
+              <rect x="572" y="330" width="182" height="72" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2" />
+              <text x="663" y="350" text-anchor="middle" font-size="12" font-weight="900" fill="#115e59">台灣史前文化聚落</text>
+              <text x="586" y="370" font-size="10.5" font-weight="700" fill="#0f172a">• 長濱（舊）：採集狩獵</text>
+              <text x="586" y="385" font-size="10.5" font-weight="700" fill="#0f172a">• 大坌坑（新）：農耕繩紋陶</text>
+              <text x="586" y="400" font-size="10.5" font-weight="700" fill="#0f172a">• 十三行（金屬）：煉鐵貿易</text>
+            </g>
+
+            <!-- 第 2 幕：大運河與蒙古擴張 -->
+            <g id="eaScene2Layer" opacity="0">
+              <path d="M 485 150 Q 500 205 480 264" fill="none" stroke="#0d9488" stroke-width="4" class="route-dash" marker-end="url(#arrowTeal)" />
+              <rect x="498" y="192" width="84" height="24" rx="6" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5" />
+              <text x="540" y="208" text-anchor="middle" font-size="10.5" font-weight="900" fill="#115e59">隋大運河</text>
+              <path d="M 320 75 Q 200 100 75 160" fill="none" stroke="#dc2626" stroke-width="4.5" class="route-dash" marker-end="url(#arrowRed)" />
+              <path d="M 320 75 Q 400 110 475 140" fill="none" stroke="#dc2626" stroke-width="4.5" class="route-dash" marker-end="url(#arrowRed)" />
+              <rect x="198" y="54" width="150" height="26" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5" />
+              <text x="273" y="71" text-anchor="middle" font-size="11" font-weight="900" fill="#991b1b">元朝：蒙古帝國西征</text>
+              <rect x="572" y="346" width="166" height="46" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2" />
+              <text x="655" y="366" text-anchor="middle" font-size="11.5" font-weight="900" fill="#065f46">南島語族（原住民族）</text>
+              <text x="655" y="382" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">多元部落自由生活</text>
+            </g>
+
+            <!-- 第 6 幕：甲午戰爭、辛亥、軍閥割據、抗戰 -->
+            <g id="eaScene6Layer" opacity="0">
+              <path d="M 650 185 Q 585 200 542 185" fill="none" stroke="#dc2626" stroke-width="4.5" class="route-dash" marker-end="url(#arrowRed)" />
+              <path d="M 642 255 Q 595 320 548 380" fill="none" stroke="#dc2626" stroke-width="4.5" class="route-dash" marker-end="url(#arrowRed)" />
+              <rect x="575" y="295" width="162" height="36" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5" />
+              <text x="656" y="311" text-anchor="middle" font-size="11" font-weight="900" fill="#991b1b">1895《馬關條約》割台</text>
+              <text x="656" y="325" text-anchor="middle" font-size="9.5" font-weight="700" fill="#7f1d1d">日治 50 年開始</text>
+              <rect x="115" y="160" width="198" height="72" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2" />
+              <text x="214" y="180" text-anchor="middle" font-size="11.5" font-weight="900" fill="#92400e">1912 民國建立與軍閥割據</text>
+              <text x="128" y="199" font-size="10" font-weight="700" fill="#1e293b">• 袁世凱病逝後北洋軍分裂</text>
+              <text x="128" y="214" font-size="10" font-weight="700" fill="#1e293b">• 1926–28 北伐形式統一</text>
+              <text x="128" y="227" font-size="10" font-weight="700" fill="#991b1b">• 1937–45 八年對日抗戰</text>
+            </g>
+
+            <!-- 第 7 幕：1946-1949 國共內戰與遷台 -->
+            <g id="eaScene7Layer" opacity="0">
+              <path d="M 465 155 Q 445 235 435 340" fill="none" stroke="#dc2626" stroke-width="5" class="route-dash" marker-end="url(#arrowRed)" />
+              <path d="M 435 368 Q 478 380 514 392" fill="none" stroke="#4338ca" stroke-width="5" class="route-dash" marker-end="url(#arrowIndigo)" />
+              <rect x="118" y="195" width="215" height="60" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2" />
+              <text x="225" y="215" text-anchor="middle" font-size="12" font-weight="900" fill="#991b1b">1946–1949 國共內戰</text>
+              <text x="130" y="233" font-size="10" font-weight="700" fill="#1e293b">協商破裂・國共爭奪政權</text>
+              <text x="130" y="248" font-size="10" font-weight="700" fill="#3730a3">1949 中華民國政府遷台</text>
+              <rect x="572" y="346" width="166" height="48" rx="10" fill="#e0e7ff" stroke="#4338ca" stroke-width="2" />
+              <text x="655" y="366" text-anchor="middle" font-size="11.5" font-weight="900" fill="#3730a3">1949 台灣戒嚴開始</text>
+              <text x="655" y="383" text-anchor="middle" font-size="10" font-weight="700" fill="#312e81">土地改革・加工出口區</text>
+            </g>
+
+            <!-- 第 8 幕：1971 退出聯合國、全球化現代台灣 -->
+            <g id="eaScene8Layer" opacity="0">
+              <path d="M 545 390 Q 640 360 755 310" fill="none" stroke="#0d9488" stroke-width="4" class="route-dash" marker-end="url(#arrowTeal)" />
+              <path d="M 545 405 Q 630 445 750 455" fill="none" stroke="#4338ca" stroke-width="4" class="route-dash" marker-end="url(#arrowIndigo)" />
+              <rect x="112" y="135" width="235" height="78" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2" />
+              <text x="229" y="156" text-anchor="middle" font-size="12" font-weight="900" fill="#9a3412">冷戰外交與全球化轉折</text>
+              <text x="126" y="176" font-size="10.5" font-weight="700" fill="#1e293b">• 1971 退出聯合國、1979 台美斷交</text>
+              <text x="126" y="192" font-size="10.5" font-weight="700" fill="#1e293b">• 十大建設 → 台灣經濟奇蹟</text>
+              <text x="126" y="206" font-size="10.5" font-weight="700" fill="#0f766e">• 轉向務實外交與全球貿易</text>
+              <rect x="572" y="346" width="182" height="58" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2" />
+              <text x="663" y="366" text-anchor="middle" font-size="11.5" font-weight="900" fill="#115e59">民主自由 × 半導體樞紐</text>
+              <text x="663" y="383" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">1987 解嚴・1996 總統直選</text>
+              <text x="663" y="397" text-anchor="middle" font-size="10" font-weight="700" fill="#0d9488">多元文化與科技晶片島</text>
+            </g>
+          </g>
+
+          <!-- ==================== 視角 B：台灣放大視角（第 3, 4, 5 幕） ==================== -->
+          <g id="taiwanView" class="view-layer" opacity="0" style="pointer-events: none;">
+            <!-- 澎湖群島 -->
+            <g filter="url(#landShadow)">
+              <path d="M 192 296 c 8 -6 18 2 14 12 c -4 8 -14 10 -18 2 z" fill="#10b981" stroke="#065f46" stroke-width="2" />
+              <text x="195" y="330" text-anchor="middle" font-size="12" font-weight="900" fill="#0f172a">澎湖</text>
+            </g>
+
+            <!-- 台灣本島（北 / 中南 / 東） -->
+            <g filter="url(#landShadow)">
+              <path id="twEast" class="territory-path" d="M 480 86 L 472 135 L 448 210 L 424 295 L 408 380 L 392 448 L 410 470 L 434 420 L 456 340 L 484 250 L 506 168 L 520 112 Z" fill="#10b981" stroke="#065f46" stroke-width="2" />
+              <path id="twNorth" class="territory-path" d="M 434 72 L 472 68 L 502 82 L 520 112 L 480 86 L 472 135 L 385 162 L 368 130 L 398 95 Z" fill="#10b981" stroke="#065f46" stroke-width="2" />
+              <path id="twSouth" class="territory-path" d="M 385 162 L 472 135 L 448 210 L 424 295 L 408 380 L 392 448 L 368 428 L 336 376 L 318 320 L 326 262 L 348 206 Z" fill="#10b981" stroke="#065f46" stroke-width="2" />
+            </g>
+
+            <!-- 關鍵城市座標 -->
+            <g font-weight="900">
+              <circle cx="476" cy="72" r="6" fill="#dc2626" stroke="#ffffff" stroke-width="2" />
+              <text x="488" y="66" font-size="12" fill="#0f172a">雞籠（基隆）</text>
+              <circle cx="424" cy="78" r="5.5" fill="#dc2626" stroke="#ffffff" stroke-width="2" />
+              <text x="412" y="72" text-anchor="end" font-size="12" fill="#0f172a">淡水</text>
+              <circle cx="332" cy="362" r="6.5" fill="#ea580c" stroke="#ffffff" stroke-width="2" />
+              <text x="346" y="362" font-size="12" fill="#0f172a">安平／熱蘭遮城</text>
+              <circle id="cityKaohsiungDot" cx="362" cy="422" r="5" fill="#0f766e" stroke="#ffffff" stroke-width="2" opacity="0" />
+              <text id="cityKaohsiungTxt" x="350" y="428" text-anchor="end" font-size="11.5" fill="#0f172a" opacity="0">打狗（高雄）</text>
+            </g>
+
+            <!-- 航線層 -->
+            <path id="twRouteNL1642" d="M 320 352 Q 285 210 385 92 Q 425 56 462 62" fill="none" stroke="#ea580c" stroke-width="4.5" class="route-dash" marker-end="url(#arrowAmber)" opacity="0" />
+            <path id="twRouteZheng" d="M 148 185 Q 178 250 196 296 Q 260 326 322 350" fill="none" stroke="#4338ca" stroke-width="4.5" class="route-dash" marker-end="url(#arrowIndigo)" opacity="0" />
+            <!-- 第 5 幕：清代開港與劉銘傳鐵路 -->
+            <path id="twRailLine" d="M 476 74 L 440 94 L 410 132" fill="none" stroke="#1e293b" stroke-width="4" stroke-dasharray="6 4" opacity="0" />
+            <g id="twTradeIcons" opacity="0">
+              <rect x="520" y="135" width="132" height="44" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2" />
+              <text x="586" y="155" text-anchor="middle" font-size="11.5" font-weight="900" fill="#115e59">開港通商（1860s）</text>
+              <text x="586" y="171" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">🍵茶 ・ 🍬糖 ・ 🌲樟腦</text>
+              <rect x="200" y="110" width="138" height="28" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1.5" />
+              <text x="269" y="128" text-anchor="middle" font-size="10.5" font-weight="900" fill="#92400e">劉銘傳：北基鐵路／電報</text>
+            </g>
+
+            <!-- 動態旗幟 -->
+            <g id="twFlagNorth" transform="translate(476, 44)" opacity="0">
+              <line x1="0" y1="0" x2="0" y2="26" stroke="#1e293b" stroke-width="2.5" />
+              <rect id="twFlagNorthRect" x="0" y="0" width="24" height="16" rx="2" fill="#dc2626" stroke="#fff" stroke-width="1" />
+              <text id="twFlagNorthText" x="12" y="12" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fff">西</text>
+            </g>
+            <g id="twFlagSouth" transform="translate(324, 332)" opacity="0">
+              <line x1="0" y1="0" x2="0" y2="28" stroke="#1e293b" stroke-width="2.5" />
+              <rect id="twFlagSouthRect" x="0" y="0" width="24" height="16" rx="2" fill="#ea580c" stroke="#fff" stroke-width="1" />
+              <text id="twFlagSouthText" x="12" y="12" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fff">荷</text>
+            </g>
+
+            <!-- 動態船隊 -->
+            <g id="twShipNL" class="ship-unit" transform="translate(315, 345)" opacity="0">
+              <rect x="-18" y="-12" width="36" height="20" rx="6" fill="#ea580c" stroke="#fff" stroke-width="2" />
+              <text x="0" y="2" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">⛵荷</text>
+            </g>
+            <g id="twShipZheng" class="ship-unit" transform="translate(145, 185)" opacity="0">
+              <rect x="-20" y="-12" width="40" height="20" rx="6" fill="#4338ca" stroke="#fff" stroke-width="2" />
+              <text x="0" y="2" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">🚢鄭</text>
+            </g>
+
+            <!-- HP 血條 -->
+            <g id="twHpNorth" transform="translate(432, 16)" opacity="0">
+              <rect x="0" y="0" width="90" height="22" rx="6" fill="#0f172a" fill-opacity="0.9" />
+              <text x="45" y="10" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fecaca">聖薩爾瓦多城 HP</text>
+              <rect x="6" y="13" width="78" height="5.5" rx="2.5" fill="#475569" />
+              <rect id="twHpNorthFill" x="6" y="13" width="78" height="5.5" rx="2.5" fill="#ef4444" style="transition: width 1s ease;" />
+            </g>
+            <g id="twHpSouth" transform="translate(285, 304)" opacity="0">
+              <rect x="0" y="0" width="92" height="22" rx="6" fill="#0f172a" fill-opacity="0.9" />
+              <text x="46" y="10" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fed7aa">熱蘭遮城 HP</text>
+              <rect x="6" y="13" width="80" height="5.5" rx="2.5" fill="#475569" />
+              <rect id="twHpSouthFill" x="6" y="13" width="80" height="5.5" rx="2.5" fill="#f97316" style="transition: width 1s ease;" />
+            </g>
+          </g>
+
+          <!-- 砲擊火花特效層 -->
+          <g id="fxLayer"></g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 右側：人・事・時・地・物重點摘要卡 -->
+    <aside class="lg:col-span-4 bg-white rounded-2xl shadow-lg border border-sky-200 p-4 sm:p-5 flex flex-col justify-between gap-4">
+      <div>
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+          <span class="text-xs font-black tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">
+            本章重點｜人・事・時・地・物
+          </span>
+          <span id="sceneCounter" class="text-xs font-bold text-slate-400">第 1 / 8 幕</span>
+        </div>
+
+        <h3 id="cardHeading" class="text-lg sm:text-xl font-black text-slate-900 mb-3">
+          史前台灣 × 先秦至秦漢
+        </h3>
+
+        <div class="space-y-2.5 text-sm">
+          <div class="flex gap-2.5 items-start bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <span class="shrink-0 w-7 h-7 rounded-lg bg-amber-100 text-amber-800 font-black flex items-center justify-center text-xs">時</span>
+            <p id="infoTime" class="text-slate-700 leading-snug pt-0.5"></p>
+          </div>
+          <div class="flex gap-2.5 items-start bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <span class="shrink-0 w-7 h-7 rounded-lg bg-rose-100 text-rose-800 font-black flex items-center justify-center text-xs">地</span>
+            <p id="infoPlace" class="text-slate-700 leading-snug pt-0.5"></p>
+          </div>
+          <div class="flex gap-2.5 items-start bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <span class="shrink-0 w-7 h-7 rounded-lg bg-sky-100 text-sky-800 font-black flex items-center justify-center text-xs">人</span>
+            <p id="infoPeople" class="text-slate-700 leading-snug pt-0.5"></p>
+          </div>
+          <div class="flex gap-2.5 items-start bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <span class="shrink-0 w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-black flex items-center justify-center text-xs">事</span>
+            <p id="infoEvent" class="text-slate-700 leading-snug pt-0.5"></p>
+          </div>
+          <div class="flex gap-2.5 items-start bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <span class="shrink-0 w-7 h-7 rounded-lg bg-indigo-100 text-indigo-800 font-black flex items-center justify-center text-xs">物</span>
+            <p id="infoThing" class="text-slate-700 leading-snug pt-0.5"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 leading-relaxed">
+        <strong class="font-black">💡 學習小提示：</strong>
+        點擊下方<strong>雙軌時間軸</strong>可隨時跳轉到任意一幕。鏡頭會自動在「東亞視角」與「台灣放大視角」之間切換！
+      </div>
+    </aside>
+  </main>
+
+  <!-- 底部：水平雙軌時間軸 + 同步字幕 + 播放控制 -->
+  <footer class="bg-slate-900 text-white px-3 sm:px-6 py-3 shadow-[0_-4px_20px_rgba(15,23,42,0.25)]">
+    <div class="max-w-[1440px] mx-auto space-y-2.5">
+
+      <!-- 8 幕水平雙軌時間軸 -->
+      <div class="overflow-x-auto pb-1">
+        <div class="grid grid-cols-8 gap-1.5 min-w-[780px]">
+          <button data-scene="0" class="timeline-btn p-1.5 rounded-lg text-[10px] font-bold transition border border-slate-700 bg-slate-800 text-slate-300 text-left">
+            <div class="text-teal-300 truncate">台：史前文化</div>
+            <div class="text-amber-400 font-black text-[11px]">前30000–220</div>
+            <div class="text-amber-200 truncate">中：先秦秦漢</div>
+          </button>
+          <button data-scene="1" class="timeline-btn p-1.5 rounded-lg text-[10px] font-bold transition border border-slate-700 bg-slate-800 text-slate-300 text-left">
+            <div class="text-teal-300 truncate">台：原住民族</div>
+            <div class="text-amber-400 font-black text-[11px]">220–1368</div>
+            <div class="text-amber-200 truncate">中：魏晉唐宋元</div>
+          </button>
+          <button data-scene="2" class="timeline-btn p-1.5 rounded-lg text-[10px] font-bold transition border border-slate-700 bg-slate-800 text-slate-300 text-left">
+            <div class="text-teal-300 truncate">台：荷西對決</div>
+            <div class="text-rose-400 font-black text-[11px]">1624–1642</div>
+            <div class="text-amber-200 truncate">中：明朝海禁</div>
+          </button>
+          <button data-scene="3" class="timeline-btn p-1.5 rounded-lg text-[10px] font-bold transition border border-slate-700 bg-slate-800 text-slate-300 text-left">
+            <div class="text-teal-300 truncate">台：鄭氏時期</div>
+            <div class="text-indigo-300 font-black text-[11px]">1661–1683</div>
+            <div class="text-amber-200 truncate">中：明末清初</div>
+          </button>
+          <button data-scene="4" class="timeline-btn p-1.5 rounded-lg text-[10px] font-bold transition border border-slate-700 bg-slate-800 text-slate-300 text-left">
+            <div class="text-teal-300 truncate">台：開港現代化</div>
+            <div class="text-amber-400 font-black text-[11px]">1683–1895</div>
+            <div class="text-amber-200 truncate">中：盛世與晚清</div>
+          </button>
+          <button data-scene="5" class="timeline-btn p-1.5 rounded-lg text-[10px] font-bold transition border border-slate-700 bg-slate-800 text-slate-300 text-left">
+            <div class="text-teal-300 truncate">台：日治50年</div>
+            <div class="text-rose-400 font-black text-[11px]">1895–1945</div>
+            <div class="text-amber-200 truncate">中：辛亥・抗戰</div>
+          </button>
+          <button data-scene="6" class="timeline-btn p-1.5 rounded-lg text-[10px] font-bold transition border border-slate-700 bg-slate-800 text-slate-300 text-left">
+            <div class="text-teal-300 truncate">台：光復與戒嚴</div>
+            <div class="text-indigo-300 font-black text-[11px]">1945–1970</div>
+            <div class="text-amber-200 truncate">中：國共內戰</div>
+          </button>
+          <button data-scene="7" class="timeline-btn p-1.5 rounded-lg text-[10px] font-bold transition border border-slate-700 bg-slate-800 text-slate-300 text-left">
+            <div class="text-teal-300 truncate">台：解嚴民主化</div>
+            <div class="text-teal-300 font-black text-[11px]">1971–至今</div>
+            <div class="text-amber-200 truncate">世：冷戰全球化</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 同步字幕框 -->
+      <div class="bg-slate-800/95 border border-slate-700 rounded-xl px-4 py-2.5 text-sm sm:text-base leading-relaxed min-h-[52px] flex items-center justify-center text-center">
+        <p id="subtitleBox" class="text-slate-100 font-medium"></p>
+      </div>
+
+      <!-- 播放控制列 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-1.5">
+          <button id="btnPrev" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold">◀ 上一幕</button>
+          <button id="btnPlayPause" class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 font-black">▶ 播放本幕</button>
+          <button id="btnNext" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold">下一幕 ▶</button>
+          <button id="btnReplay" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold">↻ 重播</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="flex items-center gap-1 cursor-pointer bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
+            <input id="chkAutoPlay" type="checkbox" checked class="accent-amber-500" />
+            <span>自動連播</span>
+          </label>
+          <label class="flex items-center gap-1 cursor-pointer bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
+            <input id="chkVoice" type="checkbox" checked class="accent-teal-500" />
+            <span>語音朗讀</span>
+          </label>
+          <label class="flex items-center gap-1 cursor-pointer bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
+            <input id="chkSfx" type="checkbox" checked class="accent-rose-500" />
+            <span>音效</span>
+          </label>
+          <select id="selRate" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 font-bold text-slate-100">
+            <option value="0.9">語速 0.9x</option>
+            <option value="1.0" selected>語速 1.0x</option>
+            <option value="1.2">語速 1.2x</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const SCENES = [
+      {
+        year: '前30000–220',
+        title: '史前台灣 × 先秦至秦漢',
+        view: 'ea',
+        cardHeading: '第 1 幕：文字與帝國的誕生',
+        time: '約前 30000 年 ～ 西元 220 年',
+        place: '台灣（長濱／大坌坑／十三行）× 中國黃河長江與絲路',
+        people: '史前住民、秦始皇、漢武帝、張騫',
+        event: '台灣經歷舊石器、新石器與金屬器時代；中國從商周封建走向春秋戰國百家爭鳴、秦統一與漢通絲路。',
+        thing: '打製石器、繩紋陶、煉鐵器物；甲骨文、郡縣制、獨尊儒術。',
+        speech: '故事開始！在沒有文字的時代，台灣經歷了長濱的舊石器採集狩獵、大坌坑的新石器農耕與繩紋陶，以及會煉鐵貿易的十三行文化。同一時間，中國從商周甲骨文與春秋戰國百家爭鳴，走到秦始皇統一與漢武帝獨尊儒術、派張騫開通絲路。',
+        subtitle: '台灣：<span class="kw-tw">長濱（舊）／大坌坑（新）／十三行（金屬）</span>｜中國：<span class="kw-cn">商周甲骨文 → 春秋戰國 → 秦統一 → 漢通絲路</span>。'
+      },
+      {
+        year: '220–1368',
+        title: '原住民族的島嶼 × 魏晉至唐宋元',
+        view: 'ea',
+        cardHeading: '第 2 幕：分裂、盛世與融合',
+        time: '西元 220 年 ～ 1368 年',
+        place: '台灣各地部落 × 長安、隋大運河與歐亞大陸',
+        people: '台灣南島語族、北魏孝文帝、唐太宗、蒙古帝國',
+        event: '台灣原住民族自由生活；中國歷經魏晉漢化融合、隋開運河創科舉、唐朝開放盛世、宋朝商業科技爆發與元朝東西交流。',
+        thing: '大運河、科舉制度、交子紙幣、指南針、活字印刷。',
+        speech: '當台灣由多元的南島語族原住民族自由生活時，中國經歷了魏晉南北朝的族群融合、隋朝開大運河與科舉、唐朝貞觀之治的開放盛世。到了宋朝商業大爆發，發明活字印刷與指南針；元朝則由蒙古帝國橫跨歐亞，促進東西文化交流。',
+        subtitle: '台灣：<span class="kw-tw">南島語族原住民族</span>｜中國：<span class="kw-cn">魏晉融合 → 隋運河科舉 → 唐盛世 → 宋商業科技 → 元蒙古帝國</span>。'
+      },
+      {
+        year: '1624–1642',
+        title: '大航海時代：荷西登陸與對決 × 明朝',
+        view: 'tw',
+        cardHeading: '第 3 幕：大航海與荷西之戰',
+        time: '1624–1642 年（明朝：1368–1644）',
+        place: '台南安平（熱蘭遮城）、基隆（聖薩爾瓦多城）、淡水',
+        people: '荷蘭東印度公司、西班牙守軍、明朝（鄭和與海禁）',
+        event: '明朝後期實施海禁；荷蘭 1624 進駐南部、西班牙 1626 進駐北部；1642 荷蘭北上發動戰爭逐出西班牙。',
+        thing: '熱蘭遮城、聖薩爾瓦多城、鹿皮與蔗糖貿易。',
+        speech: '明朝鄭和曾七下西洋，後來採取海禁。大航海時代來臨，1624 年荷蘭人進駐台南安平，1626 年西班牙人進駐北台灣。到了 1642 年，荷蘭艦隊北上進攻雞籠，砲擊聖薩爾瓦多城，防禦歸零後逐出西班牙，統一台灣西部！',
+        subtitle: '1624 荷蘭佔南、1626 西班牙佔北；<span class="kw-war">1642 荷西之戰</span>荷軍砲轟聖薩爾瓦多城，統一西部！',
+        battle: 'nl-vs-es'
+      },
+      {
+        year: '1661–1683',
+        title: '鄭氏時期 × 明末清初',
+        view: 'tw',
+        cardHeading: '第 4 幕：鄭成功攻台與拓墾',
+        time: '1661–1683 年（明末清初）',
+        place: '廈門／金門 → 澎湖 → 鹿耳門、熱蘭遮城',
+        people: '鄭成功、鄭經、陳永華 vs. 荷蘭長官揆一',
+        event: '1661 鄭成功趁漲潮由鹿耳門登陸，圍攻普羅民遮城與熱蘭遮城；1662 荷蘭投降，鄭氏以「反清復明」開啟拓墾與文教。',
+        thing: '鄭字戰船、軍屯制、台南孔廟。',
+        speech: '1661 年，鄭成功率領戰船從廈門渡海，經澎湖趁漲潮從鹿耳門登陸，猛烈圍攻熱蘭遮城！1662 年荷蘭人投降撤離，鄭氏時期開始，漢人大量來台軍屯開墾、興建台南孔廟並設立學校。',
+        subtitle: '<span class="kw-zheng">1661 鄭成功鹿耳門登陸</span>圍攻雙城！1662 荷蘭投降換旗，開啟<span class="kw-zheng">鄭氏時期（反清復明・建孔廟）</span>。',
+        battle: 'zheng-vs-nl'
+      },
+      {
+        year: '1683–1895',
+        title: '清帝國時期 × 晚清劇變',
+        view: 'tw',
+        cardHeading: '第 5 幕：從開墾到開港現代化',
+        time: '1683–1895 年（清領台灣 212 年）',
+        place: '八堡圳、淡水／雞籠、安平／打狗、北基鐵路',
+        people: '施琅、郊商、劉銘傳、馬偕',
+        event: '前期頒布渡台禁令、興修水利與分類械鬥；1860 年代因鴉片戰爭與英法聯軍被迫開港通商；劉銘傳推動現代化。',
+        thing: '茶、糖、樟腦、鐵路、電報、郵政。',
+        speech: '1683 年清廷把台灣納入版圖。前期頒布渡台禁令，漢人合資蓋八堡圳、組成郊商。1860 年代清朝因對外戰爭失敗被迫開港通商，茶葉、糖與樟腦賣爆全球，經濟重心移到北部！首任巡撫劉銘傳也修建鐵路與電報，帶台灣走向現代化。',
+        subtitle: '清領台灣：<span class="kw-tw">1860s 開港通商</span>（茶、糖、樟腦外銷）＋<span class="kw-hl">劉銘傳鐵路電報</span>現代化建設！'
+      },
+      {
+        year: '1895–1945',
+        title: '日治時期 × 辛亥、軍閥割據與抗戰',
+        view: 'ea',
+        cardHeading: '第 6 幕：割台 50 年與民國動盪',
+        time: '1895–1945 年',
+        place: '台灣全島 × 中國（武昌、北京、各地軍閥）',
+        people: '八田與一、蔣渭水、孫中山、袁世凱、蔣中正',
+        event: '1895 馬關條約割台，展開 50 年日治；中國 1911 辛亥革命、1912 建國後因袁世凱病逝、北洋軍分裂陷入軍閥割據，直到 1928 北伐統一與 1937 抗戰。',
+        thing: '警察保甲、縱貫鐵路、嘉南大圳、皇民化運動。',
+        speech: '1895 年甲午戰敗簽訂馬關條約，台灣進入 50 年日治時期，日本建立警察保甲、縱貫鐵路與嘉南大圳，後期推動皇民化運動。同時的中國，1911 辛亥革命推翻清朝、1912 建立中華民國；隨後因袁世凱病逝、北洋軍分裂進入軍閥割據，直到 1928 北伐形式統一，接著迎來八年對日抗戰。',
+        subtitle: '<span class="kw-war">1895 馬關割台</span>（日治 50 年）｜中國：<span class="kw-cn">1912 建國 → 袁死後軍閥割據 → 1928 北伐 → 八年抗戰</span>。'
+      },
+      {
+        year: '1945–1970',
+        title: '戰後初期與國共內戰',
+        view: 'ea',
+        cardHeading: '第 7 幕：戰後分治與經濟打底',
+        time: '1945–1970 年',
+        place: '中國大陸內戰區 × 台灣全島',
+        people: '蔣中正、毛澤東',
+        event: '1945 二戰結束台灣光復；1946–1949 因戰後協商破裂與政權爭奪爆發國共內戰；1949 政府遷台並實施戒嚴，推動土地改革與加工出口區。',
+        thing: '二二八事件、戒嚴令、三七五減租、加工出口區。',
+        speech: '1945 年二戰結束，台灣光復。但在中國，抗戰後政治協商破裂，國民黨與共產黨爭奪政權，爆發 1946 到 1949 年的國共內戰。1949 年中華民國政府遷台，台灣經歷二二八與戒嚴時期，並推動土地改革與加工出口區，為經濟起飛打下基礎。',
+        subtitle: '<span class="kw-war">1946–1949 國共內戰</span>導致 1949 兩岸分治；台灣實施<span class="kw-hl">戒嚴・土地改革・加工出口區</span>。'
+      },
+      {
+        year: '1971–至今',
+        title: '冷戰轉折、民主化與全球化台灣',
+        view: 'ea',
+        cardHeading: '第 8 幕：外交挑戰、民主與科技島',
+        time: '1971 年 ～ 至今',
+        place: '台灣與全球貿易供應鏈',
+        people: '蔣經國、李登輝、現代科技與多元族群',
+        event: '1971 台灣退出聯合國、1979 台美斷交，面對孤立轉向務實外交與全球貿易；推動十大建設創造經濟奇蹟；1987 解嚴、1996 總統直選。',
+        thing: '十大建設、新竹科學園區、半導體晶片、總統選票。',
+        speech: '1971 年台灣退出聯合國、1979 年台美斷交，在國際孤立下轉向務實外交與全球貿易。同時推動十大建設，創造經濟奇蹟並發展高科技晶片產業。1987 年解嚴、1996 年首度總統直選，台灣成為民主自由與科技並存的現代島嶼！',
+        subtitle: '<span class="kw-war">1971 退出聯合國</span>轉向務實外交｜<span class="kw-tw">十大建設 → 1987 解嚴 → 1996 總統直選 → 半導體科技島</span>！'
+      }
+    ];
+
+    let currentIndex = 0;
+    let isPlaying = false;
+    let timers = [];
+    let autoNextTimer = null;
+    const $ = (id) => document.getElementById(id);
+
+    // 簡易 Web Audio 音效
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+    function playCannon() {
+      if (!$('chkSfx').checked) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(140, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(32, ctx.currentTime + 0.25);
+      gain.gain.setValueAtTime(0.16, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.29);
+    }
+    function playChime() {
+      if (!$('chkSfx').checked) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      [523.25, 659.25, 783.99].forEach((f, i) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, ctx.currentTime + i * 0.11);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime + i * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.11 + 0.3);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.11); osc.stop(ctx.currentTime + i * 0.11 + 0.32);
+      });
+    }
+    function spawnBoom(x, y) {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('transform', `translate(${x},${y})`);
+      const c1 = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c1.setAttribute('r', '14'); c1.setAttribute('fill', '#facc15'); c1.setAttribute('class', 'boom-fx');
+      const c2 = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c2.setAttribute('r', '8'); c2.setAttribute('fill', '#ef4444'); c2.setAttribute('class', 'boom-fx');
+      g.appendChild(c1); g.appendChild(c2);
+      $('fxLayer').appendChild(g);
+      setTimeout(() => g.remove(), 700);
+      playCannon();
+    }
+
+    function clearAll() {
+      timers.forEach(clearTimeout);
+      timers = [];
+      if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+      $('fxLayer').innerHTML = '';
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function resetLayers() {
+      ['eaScene1Layer', 'eaScene2Layer', 'eaScene6Layer', 'eaScene7Layer', 'eaScene8Layer',
+       'twRouteNL1642', 'twRouteZheng', 'twRailLine', 'twTradeIcons',
+       'twFlagNorth', 'twFlagSouth', 'twShipNL', 'twShipZheng', 'twHpNorth', 'twHpSouth',
+       'cityKaohsiungDot', 'cityKaohsiungTxt'].forEach(id => $(id).setAttribute('opacity', '0'));
+      $('twHpNorthFill').setAttribute('width', '78');
+      $('twHpSouthFill').setAttribute('width', '80');
+      $('eaChinaLand').setAttribute('fill', '#fde68a');
+      $('eaTaiwanLand').setAttribute('fill', '#10b981');
+      $('eaJapanLand').setAttribute('fill', '#e2e8f0');
+    }
+
+    function renderScene(idx) {
+      const s = SCENES[idx];
+      resetLayers();
+
+      // 切換東亞視角 / 台灣放大視角
+      if (s.view === 'ea') {
+        $('eastAsiaView').setAttribute('opacity', '1');
+        $('taiwanView').setAttribute('opacity', '0');
+        $('cameraModeBadge').textContent = '🌏 東亞視角';
+        $('cameraModeBadge').className = 'px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200';
+      } else {
+        $('eastAsiaView').setAttribute('opacity', '0');
+        $('taiwanView').setAttribute('opacity', '1');
+        $('cameraModeBadge').textContent = '🔍 台灣放大視角';
+        $('cameraModeBadge').className = 'px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200';
+      }
+
+      if (idx === 0) $('eaScene1Layer').setAttribute('opacity', '1');
+      if (idx === 1) $('eaScene2Layer').setAttribute('opacity', '1');
+      if (idx === 2) {
+        // 1642 荷西之戰
+        $('twNorth').setAttribute('fill', '#ef4444');
+        $('twSouth').setAttribute('fill', '#f97316');
+        $('twFlagNorth').setAttribute('opacity', '1');
+        $('twFlagNorthRect').setAttribute('fill', '#dc2626'); $('twFlagNorthText').textContent = '西';
+        $('twFlagSouth').setAttribute('opacity', '1');
+        $('twFlagSouthRect').setAttribute('fill', '#ea580c'); $('twFlagSouthText').textContent = '荷';
+        $('twRouteNL1642').setAttribute('opacity', '1');
+        $('twHpNorth').setAttribute('opacity', '1');
+        $('twShipNL').setAttribute('opacity', '1');
+        $('twShipNL').setAttribute('transform', 'translate(315, 345)');
+        timers.push(setTimeout(() => $('twShipNL').setAttribute('transform', 'translate(432, 62)'), 120));
+        timers.push(setTimeout(() => { spawnBoom(476, 72); $('twHpNorthFill').setAttribute('width', '40'); }, 1400));
+        timers.push(setTimeout(() => {
+          spawnBoom(480, 68);
+          $('twHpNorthFill').setAttribute('width', '0');
+          $('twNorth').setAttribute('fill', '#f97316');
+          $('twFlagNorthRect').setAttribute('fill', '#ea580c'); $('twFlagNorthText').textContent = '荷';
+          playChime();
+        }, 2300));
+      }
+      if (idx === 3) {
+        // 1661-1662 鄭成功攻台
+        $('twNorth').setAttribute('fill', '#f97316');
+        $('twSouth').setAttribute('fill', '#f97316');
+        $('twFlagNorth').setAttribute('opacity', '1');
+        $('twFlagNorthRect').setAttribute('fill', '#ea580c'); $('twFlagNorthText').textContent = '荷';
+        $('twFlagSouth').setAttribute('opacity', '1');
+        $('twFlagSouthRect').setAttribute('fill', '#ea580c'); $('twFlagSouthText').textContent = '荷';
+        $('twRouteZheng').setAttribute('opacity', '1');
+        $('twHpSouth').setAttribute('opacity', '1');
+        $('twShipZheng').setAttribute('opacity', '1');
+        $('twShipZheng').setAttribute('transform', 'translate(145, 185)');
+        timers.push(setTimeout(() => $('twShipZheng').setAttribute('transform', 'translate(310, 355)'), 120));
+        timers.push(setTimeout(() => { spawnBoom(334, 362); $('twHpSouthFill').setAttribute('width', '36'); }, 1500));
+        timers.push(setTimeout(() => {
+          spawnBoom(338, 356);
+          $('twHpSouthFill').setAttribute('width', '0');
+          $('twNorth').setAttribute('fill', '#4338ca');
+          $('twSouth').setAttribute('fill', '#4338ca');
+          $('twFlagNorthRect').setAttribute('fill', '#3730a3'); $('twFlagNorthText').textContent = '鄭';
+          $('twFlagSouthRect').setAttribute('fill', '#3730a3'); $('twFlagSouthText').textContent = '鄭';
+          playChime();
+        }, 2400));
+      }
+      if (idx === 4) {
+        // 清代開港與劉銘傳
+        $('twNorth').setAttribute('fill', '#14b8a6');
+        $('twSouth').setAttribute('fill', '#0d9488');
+        $('twRailLine').setAttribute('opacity', '1');
+        $('twTradeIcons').setAttribute('opacity', '1');
+        $('cityKaohsiungDot').setAttribute('opacity', '1');
+        $('cityKaohsiungTxt').setAttribute('opacity', '1');
+      }
+      if (idx === 5) {
+        $('eaScene6Layer').setAttribute('opacity', '1');
+        $('eaJapanLand').setAttribute('fill', '#fca5a5');
+        $('eaTaiwanLand').setAttribute('fill', '#f87171');
+      }
+      if (idx === 6) {
+        $('eaScene7Layer').setAttribute('opacity', '1');
+        $('eaChinaLand').setAttribute('fill', '#fca5a5');
+        $('eaTaiwanLand').setAttribute('fill', '#818cf8');
+      }
+      if (idx === 7) {
+        $('eaScene8Layer').setAttribute('opacity', '1');
+        $('eaTaiwanLand').setAttribute('fill', '#14b8a6');
+        playChime();
+      }
+    }
+
+    function updateUI(idx) {
+      const s = SCENES[idx];
+      $('stageYearBadge').textContent = s.year;
+      $('stageTitle').textContent = s.title;
+      $('cardHeading').textContent = s.cardHeading;
+      $('sceneCounter').textContent = `第 ${idx + 1} / 8 幕`;
+      $('infoTime').textContent = s.time;
+      $('infoPlace').textContent = s.place;
+      $('infoPeople').textContent = s.people;
+      $('infoEvent').textContent = s.event;
+      $('infoThing').textContent = s.thing;
+      $('subtitleBox').innerHTML = s.subtitle;
+
+      document.querySelectorAll('.timeline-btn').forEach((btn, i) => {
+        btn.className = i === idx
+          ? 'timeline-btn p-1.5 rounded-lg text-[10px] font-bold transition border-2 border-amber-400 bg-slate-700 text-white text-left shadow'
+          : 'timeline-btn p-1.5 rounded-lg text-[10px] font-bold transition border border-slate-700 bg-slate-800 text-slate-300 text-left hover:bg-slate-700';
+      });
+    }
+
+    function speakScene(idx, onEnd) {
+      if (!$('chkVoice').checked || !('speechSynthesis' in window)) {
+        autoNextTimer = setTimeout(onEnd, 4500);
+        return;
+      }
+      const u = new SpeechSynthesisUtterance(SCENES[idx].speech);
+      u.lang = 'zh-TW';
+      u.rate = parseFloat($('selRate').value) || 1.0;
+      u.onend = () => { if (isPlaying) autoNextTimer = setTimeout(onEnd, 700); };
+      u.onerror = () => { if (isPlaying) autoNextTimer = setTimeout(onEnd, 3500); };
+      window.speechSynthesis.speak(u);
+    }
+
+    function goToScene(idx, play = true) {
+      clearAll();
+      currentIndex = Math.max(0, Math.min(SCENES.length - 1, idx));
+      updateUI(currentIndex);
+      renderScene(currentIndex);
+      isPlaying = play;
+      $('btnPlayPause').textContent = isPlaying ? '❚❚ 暫停' : '▶ 播放本幕';
+      if (play) {
+        speakScene(currentIndex, () => {
+          if ($('chkAutoPlay').checked && currentIndex < SCENES.length - 1) {
+            goToScene(currentIndex + 1, true);
+          } else {
+            isPlaying = false;
+            $('btnPlayPause').textContent = '▶ 播放本幕';
+          }
+        });
+      }
+    }
+
+    document.querySelectorAll('.timeline-btn').forEach(btn => {
+      btn.addEventListener('click', () => goToScene(parseInt(btn.dataset.scene, 10), true));
+    });
+    $('btnPlayPause').addEventListener('click', () => {
+      if (isPlaying) { isPlaying = false; clearAll(); $('btnPlayPause').textContent = '▶ 播放本幕'; }
+      else goToScene(currentIndex, true);
+    });
+    $('btnPrev').addEventListener('click', () => goToScene(currentIndex - 1, true));
+    $('btnNext').addEventListener('click', () => goToScene(currentIndex + 1, true));
+    $('btnReplay').addEventListener('click', () => goToScene(currentIndex, true));
+
+    goToScene(0, false);
+  </script>
+</body>
+</html>
