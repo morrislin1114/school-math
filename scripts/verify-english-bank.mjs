@@ -28,6 +28,39 @@ const EXPECTED_COUNTS = {
   111: 43, 112: 43, 113: 43, 114: 43, 115: 43,
 };
 const PASSAGE_GROUPS = {
+  106: [
+    { group: "16-18", numbers: [16, 17, 18] },
+    { group: "19-21", numbers: [19, 20, 21] },
+    { group: "22-24", numbers: [22, 23, 24] },
+    { group: "25-26", numbers: [25, 26] },
+    { group: "27-28", numbers: [27, 28] },
+    { group: "29-30", numbers: [29, 30] },
+    { group: "31-33", numbers: [31, 32, 33] },
+    { group: "34-37", numbers: [34, 35, 36, 37] },
+    { group: "38-41", numbers: [38, 39, 40, 41] },
+  ],
+  107: [
+    { group: "16-18", numbers: [16, 17, 18] },
+    { group: "19-21", numbers: [19, 20, 21] },
+    { group: "22-24", numbers: [22, 23, 24] },
+    { group: "25-26", numbers: [25, 26] },
+    { group: "27-28", numbers: [27, 28] },
+    { group: "29-31", numbers: [29, 30, 31] },
+    { group: "32-34", numbers: [32, 33, 34] },
+    { group: "35-37", numbers: [35, 36, 37] },
+    { group: "38-41", numbers: [38, 39, 40, 41] },
+  ],
+  108: [
+    { group: "16-17", numbers: [16, 17] },
+    { group: "18-19", numbers: [18, 19] },
+    { group: "20-22", numbers: [20, 21, 22] },
+    { group: "23-25", numbers: [23, 24, 25] },
+    { group: "26-28", numbers: [26, 27, 28] },
+    { group: "29-32", numbers: [29, 30, 31, 32] },
+    { group: "33-35", numbers: [33, 34, 35] },
+    { group: "36-37", numbers: [36, 37] },
+    { group: "38-41", numbers: [38, 39, 40, 41] },
+  ],
   109: [
     { group: "16-17", numbers: [16, 17] },
     { group: "18-19", numbers: [18, 19] },
@@ -102,6 +135,9 @@ const PASSAGE_GROUPS = {
   ],
 };
 const FIGURE_REQUIRED = {
+  106: new Set([1, 16, 17, 18, 27, 28, 29, 30, 31, 32, 33]),
+  107: new Set([1, 25, 26, 31]),
+  108: new Set([1, 18, 19, 31, 32, 35]),
   109: new Set([1, 18, 19, 20, 21, 22, 23, 24]),
   110: new Set([1, 15, 16, 17, 18, 20, 22, 23, 24, 29, 30, 31]),
   111: new Set([1, 21, 22, 23, 24, 30, 31, 32, 33, 37, 38, 39, 40, 41, 42, 43]),
@@ -111,6 +147,18 @@ const FIGURE_REQUIRED = {
   115: new Set([1, 20, 21, 22, 23, 24, 25, 26, 27, 28, 32, 33, 34]),
 };
 const CLOZE_BLANKS = {
+  106: [
+    { group: "34-37", blanks: ["34", "35", "36", "37"] },
+    { group: "38-41", blanks: ["38", "39", "40", "41"] },
+  ],
+  107: [
+    { group: "16-18", blanks: ["16", "17", "18"] },
+    { group: "19-21", blanks: ["19", "20", "21"] },
+  ],
+  108: [
+    { group: "36-37", blanks: ["36", "37"] },
+    { group: "38-41", blanks: ["38", "39", "40", "41"] },
+  ],
   109: { group: "38-41", blanks: ["38", "39", "40", "41"] },
   110: { group: "38-41", blanks: ["38", "39", "40", "41"] },
   111: { group: "40-43", blanks: ["40", "41", "42", "43"] },
@@ -120,6 +168,21 @@ const CLOZE_BLANKS = {
   115: { group: "40-43", blanks: ["40", "41", "42", "43"] },
 };
 const FIGURE_PROBES = {
+  106: [
+    { unit: "eprep", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q16-1.png", "fig-q27-1.png"] },
+    { unit: "echart", figures: ["fig-q18-1.png", "fig-q30-1.png", "fig-q31-1.png"] },
+  ],
+  107: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q25-1.png"] },
+    { unit: "echart", figures: ["fig-q31-1.png"] },
+  ],
+  108: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q18-1.png"] },
+    { unit: "echart", figures: ["fig-q31-1.png", "fig-q35-1.png"] },
+  ],
   109: [
     { unit: "evword", figures: ["fig-q01-1.png"] },
     { unit: "edialog", figures: ["fig-q18-1.png"] },
@@ -507,12 +570,15 @@ async function verifyYears(years) {
     if (!cloze) {
       fail(`${year}: missing CLOZE_BLANKS`);
     } else {
-      const rows = sorted.filter((item) => item.group === cloze.group);
-      if (!rows.length) fail(`${year}: missing cloze group ${cloze.group}`);
-      for (const item of rows) {
-        for (const blank of cloze.blanks) {
-          const marker = new RegExp(`(?:^|[^0-9])${blank}(?:[^0-9]|$)`);
-          if (!marker.test(item.passage || "")) fail(`${year}-${item.number}: cloze blank ${blank} missing`);
+      const clozeGroups = Array.isArray(cloze) ? cloze : [cloze];
+      for (const spec of clozeGroups) {
+        const rows = sorted.filter((item) => item.group === spec.group);
+        if (!rows.length) fail(`${year}: missing cloze group ${spec.group}`);
+        for (const item of rows) {
+          for (const blank of spec.blanks) {
+            const marker = new RegExp(`(?:^|[^0-9])${blank}(?:[^0-9]|$)`);
+            if (!marker.test(item.passage || "")) fail(`${year}-${item.number}: cloze blank ${blank} missing`);
+          }
         }
       }
     }
