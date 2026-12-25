@@ -637,6 +637,126 @@ function startServer() {
   });
 }
 
+const CURRENCY_PROBES = [
+  { year: 108, unit: "euse", number: 18, needles: ["$20 each person", "$18"] },
+  { year: 112, unit: "euse", number: 24, needles: ["$70", "$80", "$230"] },
+  { year: 114, unit: "echart", number: 25, needles: ["$20", "$50", "$70"] },
+];
+
+async function ensureEnglishCitation(page, port, year, unit, citation) {
+  await page.goto(`http://127.0.0.1:${port}/?track=cap&subject=english&unit=${unit}&year=${year}`, { waitUntil: "networkidle" });
+  await page.waitForSelector(".card", { timeout: 20000 });
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const present = await page.evaluate((needle) => [...document.querySelectorAll(".citation")].some((node) => node.textContent === needle), citation);
+    if (present) return;
+    const reshuffle = page.locator("[data-action='reshuffle']");
+    if (await reshuffle.count() && !(await reshuffle.isDisabled())) await reshuffle.click();
+    else break;
+  }
+  const present = await page.evaluate((needle) => [...document.querySelectorAll(".citation")].some((node) => node.textContent === needle), citation);
+  if (!present) fail(`english currency probe missing ${citation}`);
+}
+
+async function readCurrencySurface(page, citation, rootSelector) {
+  return page.evaluate(({ needle, rootSelector: root }) => {
+    const scope = root ? document.querySelector(root) : document;
+    if (!scope) return { missing: true, katex: -1, text: "" };
+    const cites = [...scope.querySelectorAll(".citation")].filter((node) => node.textContent === needle);
+    const hosts = cites.map((cite) => cite.closest(".card, .pdf-q, .pdf-a")).filter(Boolean);
+    return {
+      missing: !cites.length,
+      katex: hosts.reduce((sum, host) => sum + host.querySelectorAll(".katex").length, 0),
+      text: hosts.map((host) => host.textContent || "").join("\n"),
+    };
+  }, { needle: citation, rootSelector });
+}
+
+function checkCurrencySurface(label, probe, surface) {
+  if (surface.missing) {
+    fail(`${label}: missing ${probe.year}-${probe.number}`);
+    return;
+  }
+  if (surface.katex !== 0) fail(`${label}: ${probe.year}-${probe.number} rendered ${surface.katex} .katex nodes`);
+  for (const needle of probe.needles) {
+    if (!surface.text.includes(needle)) fail(`${label}: ${probe.year}-${probe.number} lost ${needle}`);
+  }
+  console.log(`${label} ${probe.year}-${probe.number} katex=${surface.katex} text-ok`);
+}
+
+async function verifyCurrencyWebOnly() {
+  let playwright;
+  try {
+    playwright = await import("playwright");
+  } catch {
+    try {
+      playwright = await import("playwright-core");
+    } catch {
+      fail("Playwright is required for English currency check");
+      return;
+    }
+  }
+  const server = await startServer();
+  const { port } = server.address();
+  const browser = await playwright.chromium.launch({
+    headless: true,
+    executablePath: chromeExecutable(),
+    args: ["--no-sandbox", "--disable-dev-shm-usage"],
+  });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    for (const probe of CURRENCY_PROBES) {
+      const citation = formatCitation(probe.year, probe.number);
+      await ensureEnglishCitation(page, port, probe.year, probe.unit, citation);
+      const web = await readCurrencySurface(page, citation, "");
+      checkCurrencySurface("web", probe, web);
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+async function verifyCurrencyAndKatex(page, port) {
+  for (const probe of CURRENCY_PROBES) {
+    const citation = formatCitation(probe.year, probe.number);
+    await ensureEnglishCitation(page, port, probe.year, probe.unit, citation);
+    const web = await readCurrencySurface(page, citation, "");
+    checkCurrencySurface("web", probe, web);
+    const downloadPromise = page.waitForEvent("download", { timeout: 90000 });
+    await page.click("[data-action='download-pdf']");
+    await page.waitForSelector(".pdf-root", { timeout: 90000 });
+    let pdf = await readCurrencySurface(page, citation, ".pdf-root");
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      if (!pdf.missing && probe.needles.every((needle) => pdf.text.includes(needle))) break;
+      await page.waitForTimeout(250);
+      pdf = await readCurrencySurface(page, citation, ".pdf-root");
+    }
+    checkCurrencySurface("pdf", probe, pdf);
+    const download = await downloadPromise;
+    await download.delete().catch(() => {});
+  }
+
+  const katexSubjects = [
+    { label: "math", url: "/?track=cap" },
+    { label: "nature", url: "/?track=cap&subject=nature" },
+    { label: "social", url: "/?track=cap&subject=social" },
+  ];
+  for (const subject of katexSubjects) {
+    await page.goto(`http://127.0.0.1:${port}${subject.url}`, { waitUntil: "networkidle" });
+    await page.waitForSelector(".card", { timeout: 20000 });
+    const count = await page.locator(".katex").count();
+    const current = await page.evaluate(() => document.documentElement.dataset.subject || "");
+    console.log(`katex ${subject.label} nodes=${count} subject=${current}`);
+    if (subject.label === "social") {
+      if (current !== "social") fail("social subject marker missing");
+      const cards = await page.locator(".card").count();
+      if (cards < 1) fail("social cards missing");
+    } else if (count < 1) {
+      fail(`${subject.label} no longer renders KaTeX`);
+    }
+  }
+}
+
 async function verifyPdf(years) {
   let playwright;
   try {
@@ -659,6 +779,7 @@ async function verifyPdf(years) {
   const page = await browser.newPage({ acceptDownloads: true, viewport: { width: 1280, height: 800 } });
   const pdfYears = (years && years.length ? years : availableYears()).filter((year) => existsSync(join(ITEMS_DIR, `${year}.js`)));
   try {
+    await verifyCurrencyAndKatex(page, port);
     for (const year of pdfYears) {
       const figureUnits = FIGURE_PROBES[year];
       if (!figureUnits) {
@@ -807,6 +928,7 @@ if (!years.length) {
 }
 await verifyYears(years);
 if (args.pdf) await verifyPdf(years);
+else await verifyCurrencyWebOnly();
 if (failures.length) {
   console.error(`verify:english failed (${failures.length})`);
   for (const message of failures) console.error(`- ${message}`);

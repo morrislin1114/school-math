@@ -1513,10 +1513,16 @@ function stepList(problem, className, textClass, mathClass) {
   return steps;
 }
 
+function rendersEnglishPlainText() {
+  if (isEnglishCap()) return true;
+  if (isPapers() && state.paperSubject === "english") return true;
+  return document.documentElement.dataset.subject === "english";
+}
+
 function typeset(node, latex, display) {
   node.replaceChildren();
   if (!latex) return;
-  if (!window.katex) {
+  if (rendersEnglishPlainText() || !window.katex) {
     node.textContent = latex;
     return;
   }
@@ -1535,6 +1541,10 @@ function typesetRich(node, source) {
   node.replaceChildren();
   const text = String(source || "");
   if (!text) return;
+  if (rendersEnglishPlainText()) {
+    node.append(document.createTextNode(text));
+    return;
+  }
   const parts = text.split(/(\$[^$]+\$)/g);
   for (const part of parts) {
     if (part.startsWith("$") && part.endsWith("$") && part.length > 2) {
