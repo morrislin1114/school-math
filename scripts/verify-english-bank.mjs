@@ -188,9 +188,14 @@ function explanationMatchesAnswer(item) {
   const blob = stepsBlob(item).toLowerCase();
   const answerText = String(item.options?.[item.answer] || "").trim().toLowerCase();
   if (!answerText) return false;
-  if (blob.includes(answerText)) return true;
   const compactAnswer = answerText.replace(/[.?!,;:]+$/g, "");
-  return compactAnswer.length >= 3 && blob.includes(compactAnswer);
+  const blobHit = blob.includes(answerText) || (compactAnswer.length >= 3 && blob.includes(compactAnswer));
+  if (!blobHit) return false;
+  const last = String(item.steps?.at(-1)?.t || "");
+  const lastLower = last.toLowerCase();
+  const letterHit = new RegExp(`(?:^|[^A-Za-z])${item.answer}(?:[^A-Za-z]|$)`).test(last);
+  const lastHit = lastLower.includes(answerText) || (compactAnswer.length >= 3 && lastLower.includes(compactAnswer));
+  return letterHit || lastHit;
 }
 
 function belongsToPassageGroup(item, passageNumbers) {
@@ -385,16 +390,110 @@ async function verifyPdf(years) {
   });
   const page = await browser.newPage({ acceptDownloads: true, viewport: { width: 1280, height: 800 } });
   const pdfYears = (years && years.length ? years : availableYears()).filter((year) => existsSync(join(ITEMS_DIR, `${year}.js`)));
+  const figureUnits = [
+    { unit: "euse", figures: ["fig-q20-1.png", "fig-q24-1.png"] },
+    { unit: "ecomic", figures: ["fig-q22-1.png"] },
+    { unit: "echart", figures: ["fig-q24-1.png"] },
+    { unit: "eread", figures: ["fig-q32-1.png"] },
+  ];
   try {
     for (const year of pdfYears) {
-      await page.goto(`http://127.0.0.1:${port}/?track=cap&subject=english&unit=eread&year=${year}`, { waitUntil: "networkidle" });
-      await page.waitForSelector(".card", { timeout: 20000 });
-      const downloadPromise = page.waitForEvent("download", { timeout: 60000 });
-      await page.click("[data-action='download-pdf']");
-      const download = await downloadPromise;
-      const pdfPath = join("/tmp", `english-verify-${year}-${Date.now()}.pdf`);
-      await download.saveAs(pdfPath);
-      const measure = spawnSync("python3", ["-c", `
+      for (const spec of figureUnits) {
+        await openEnglishPdfUnit(page, port, spec.unit, year, spec.figures);
+        const downloadPromise = page.waitForEvent("download", { timeout: 90000 });
+        await startPdfFigureProbe(page);
+        await page.click("[data-action='download-pdf']");
+        const download = await downloadPromise;
+        const pdfPath = join("/tmp", `english-verify-${year}-${spec.unit}-${Date.now()}.pdf`);
+        await download.saveAs(pdfPath);
+        const probe = await stopPdfFigureProbe(page);
+        checkPdfFigureProbe(year, spec, probe);
+        measurePdfPages(year, spec.unit, pdfPath);
+      }
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+async function openEnglishPdfUnit(page, port, unit, year, requiredFigures) {
+  await page.goto(`http://127.0.0.1:${port}/?track=cap&subject=english&unit=${unit}&year=${year}`, { waitUntil: "networkidle" });
+  await page.waitForSelector(".card", { timeout: 20000 });
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const present = await page.evaluate((needles) => {
+      const srcs = [...document.querySelectorAll(".figure")].map((img) => img.getAttribute("src") || "");
+      return needles.every((needle) => srcs.some((src) => src.includes(needle)));
+    }, requiredFigures);
+    if (present) return;
+    const reshuffle = page.locator("[data-action='reshuffle']");
+    if (await reshuffle.count() && !(await reshuffle.isDisabled())) await reshuffle.click();
+    else break;
+  }
+  const present = await page.evaluate((needles) => {
+    const srcs = [...document.querySelectorAll(".figure")].map((img) => img.getAttribute("src") || "");
+    return needles.filter((needle) => srcs.some((src) => src.includes(needle)));
+  }, requiredFigures);
+  if (present.length !== requiredFigures.length) {
+    fail(`pdf unit ${unit} year ${year} missing figures ${requiredFigures.filter((name) => !present.includes(name)).join(",")}`);
+  }
+}
+
+async function startPdfFigureProbe(page) {
+  await page.evaluate(() => {
+    window.__englishPdfProbe = { figures: [], pages: [] };
+    const record = () => {
+      for (const img of document.querySelectorAll(".pdf-root .pdf-page .figure")) {
+        const rect = img.getBoundingClientRect();
+        window.__englishPdfProbe.figures.push({
+          src: img.getAttribute("src") || "",
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        });
+      }
+      for (const pdfPage of document.querySelectorAll(".pdf-root .pdf-page")) {
+        window.__englishPdfProbe.pages.push({
+          width: pdfPage.offsetWidth,
+          height: pdfPage.offsetHeight,
+        });
+      }
+    };
+    window.__englishPdfProbe.record = record;
+    window.__englishPdfProbe.observer = new MutationObserver(record);
+    window.__englishPdfProbe.observer.observe(document.body, { childList: true, subtree: true });
+    window.__englishPdfProbe.timer = setInterval(record, 40);
+  });
+}
+
+async function stopPdfFigureProbe(page) {
+  return page.evaluate(() => {
+    const probe = window.__englishPdfProbe || { figures: [], pages: [] };
+    if (probe.record) probe.record();
+    if (probe.observer) probe.observer.disconnect();
+    if (probe.timer) clearInterval(probe.timer);
+    return { figures: probe.figures || [], pages: probe.pages || [] };
+  });
+}
+
+function checkPdfFigureProbe(year, spec, probe) {
+  const minWidth = 480;
+  const minHeight = 360;
+  for (const name of spec.figures) {
+    const hits = (probe.figures || []).filter((figure) => figure.src.includes(name) && figure.width > 0 && figure.height > 0);
+    if (!hits.length) {
+      fail(`pdf year ${year} unit ${spec.unit}: missing rendered figure ${name}`);
+      continue;
+    }
+    const best = hits.reduce((left, right) => (left.width * left.height >= right.width * right.height ? left : right));
+    console.log(`PDF figure ${spec.unit} ${name} ${best.width}x${best.height}`);
+    if (best.width < minWidth || best.height < minHeight) {
+      fail(`pdf year ${year} unit ${spec.unit}: figure ${name} rendered ${best.width}x${best.height} below ${minWidth}x${minHeight}`);
+    }
+  }
+}
+
+function measurePdfPages(year, unit, pdfPath) {
+  const measure = spawnSync("python3", ["-c", `
 import sys, pymupdf
 doc = pymupdf.open(sys.argv[1])
 print("PAGES", doc.page_count)
@@ -416,23 +515,18 @@ for i, page in enumerate(doc):
     ratio = content / w
     print(f"PAGE {i+1} width={w} content={content} ratio={ratio:.3f}")
 `, pdfPath], { encoding: "utf8" });
-      if (measure.status !== 0) {
-        fail(`pdf measure failed for ${year}: ${measure.stderr || measure.stdout}`);
-      } else {
-        console.log(`PDF year=${year}`);
-        console.log(measure.stdout.trim());
-        const lines = measure.stdout.trim().split("\n").filter((line) => line.startsWith("PAGE "));
-        if (lines.length < 2) fail(`pdf year ${year} should contain question and answer pages`);
-        for (const line of lines) {
-          if (line.includes("EMPTY")) fail(`year ${year} ${line}`);
-          const ratio = Number((line.match(/ratio=([0-9.]+)/) || [])[1] || 0);
-          if (ratio < 0.85) fail(`pdf content width below 85% year ${year}: ${line}`);
-        }
-      }
-    }
-  } finally {
-    await browser.close();
-    server.close();
+  if (measure.status !== 0) {
+    fail(`pdf measure failed for ${year} ${unit}: ${measure.stderr || measure.stdout}`);
+    return;
+  }
+  console.log(`PDF year=${year} unit=${unit}`);
+  console.log(measure.stdout.trim());
+  const lines = measure.stdout.trim().split("\n").filter((line) => line.startsWith("PAGE "));
+  if (lines.length < 2) fail(`pdf year ${year} unit ${unit} should contain question and answer pages`);
+  for (const line of lines) {
+    if (line.includes("EMPTY")) fail(`year ${year} unit ${unit} ${line}`);
+    const ratio = Number((line.match(/ratio=([0-9.]+)/) || [])[1] || 0);
+    if (ratio < 0.85) fail(`pdf content width below 85% year ${year} unit ${unit}: ${line}`);
   }
 }
 

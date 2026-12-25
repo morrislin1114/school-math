@@ -2172,12 +2172,15 @@ function blockHeight(node, gauge) {
 
 function compactPdfCard(card, limit) {
   const figures = [...card.querySelectorAll(".figure")];
+  const english = isEnglishCap();
+  const floor = english ? 400 : 52;
+  const fallback = english ? 560 : 132;
   let guard = 0;
   while (card.offsetHeight > limit && guard < 10) {
     card.classList.add("pdf-compact");
     for (const image of figures) {
-      const current = image.getBoundingClientRect().height || 132;
-      image.style.maxHeight = `${Math.max(52, Math.floor(current * 0.78))}px`;
+      const current = image.getBoundingClientRect().height || fallback;
+      image.style.maxHeight = `${Math.max(floor, Math.floor(current * 0.78))}px`;
     }
     guard += 1;
   }

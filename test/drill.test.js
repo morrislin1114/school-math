@@ -1008,6 +1008,9 @@ test("nature stems and options stay answerable across all 520 items", () => {
   assert.equal(css.includes("grid-template-columns: repeat(2, minmax(0, 1fr))"), true);
   assert.equal(app.includes("function compactPdfCard"), true);
   assert.equal(app.includes("pdf-compact"), true);
+  assert.equal(app.includes("const floor = english ? 400 : 52;"), true);
+  assert.equal(css.includes('html[data-subject="english"] .pdf-questions .figure'), true);
+  assert.equal(css.includes("max-height: 560px"), true);
 });
 
 test("nature figures contain no blank leftover crops", async () => {
@@ -1095,8 +1098,8 @@ test("primary navigation is four tabs with dropdown filters and no rail", () => 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(html.includes('id="rail"'), false);
   assert.equal(html.includes('id="filter-bar"'), true);
-  assert.equal(html.includes("css/app.css?v=20261225a"), true);
-  assert.equal(html.includes("js/app.js?v=20261225a"), true);
+  assert.equal(html.includes("css/app.css?v=20261225b"), true);
+  assert.equal(html.includes("js/app.js?v=20261225b"), true);
   const nav = html.slice(html.indexOf('<nav class="site-nav'), html.indexOf("</nav>"));
   assert.equal((nav.match(/<a /g) || []).length, 4);
   assert.equal(nav.includes(">基本功<"), true);
@@ -1135,8 +1138,8 @@ test("papers boot keeps a valid practice date so drill and cap tabs can open", (
 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261225a"), true);
-  assert.equal(html.includes("js/app.js?v=20261225a"), true);
+  assert.equal(html.includes("css/app.css?v=20261225b"), true);
+  assert.equal(html.includes("js/app.js?v=20261225b"), true);
 
   const stateInit = app.slice(app.indexOf("const state = {"), app.indexOf("let natureApi"));
   assert.equal(stateInit.includes('date: ""'), false);
