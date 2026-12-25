@@ -12,12 +12,52 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ITEMS_DIR = join(ROOT, "js/cap-english-items");
 const FIGURE_ROOT = join(ROOT, "assets/cap-english-figures");
 const OFFICIAL_ANSWERS = {
+  106: "BBCAADDADABAABDCBCDDCCADBACBADBDBCABCCBDC",
+  107: "BDBCBCDDBDCABAACACADACBACBACDDBAADBCDCDCA",
+  108: "BAADCDBBCBDACDDDBACAABBACDBDDCDCCDBACDCAA",
+  109: "BACAACBCDADAADDCCADDBBBBDACBDDCDBCCBBABDA",
+  110: "DCDACBDBBACCBABDBCACCADCBABCDDADBADACCABA",
+  111: "AACCBABBADCBDCBCDCADCCDCACADBDADDBDBCBADCAA",
+  112: "BDDBABACCDDCCCDCCBDCABDBBAACDBAADCBDDBBCBAA",
+  113: "ACBBDDBDCDCAAACDCDACBDCCBADBBADAABABBCCABBD",
+  114: "DDCBDAABDCADDAADBABBBACDCCADCDBDABCCCBCCABA",
   115: "BABCCDCACACADDAADBDCDDBDDCDCAABDCAABBCBBBBC",
 };
 const EXPECTED_COUNTS = {
-  115: 43,
+  106: 41, 107: 41, 108: 41, 109: 41, 110: 41,
+  111: 43, 112: 43, 113: 43, 114: 43, 115: 43,
 };
 const PASSAGE_GROUPS = {
+  112: [
+    { group: "24-25", numbers: [24, 25] },
+    { group: "26-27", numbers: [26, 27] },
+    { group: "28-29", numbers: [28, 29] },
+    { group: "30-32", numbers: [30, 31, 32] },
+    { group: "33-35", numbers: [33, 34, 35] },
+    { group: "36-38", numbers: [36, 37, 38] },
+    { group: "39-41", numbers: [39, 40, 41] },
+    { group: "42-43", numbers: [42, 43] },
+  ],
+  113: [
+    { group: "22-23", numbers: [22, 23] },
+    { group: "24-25", numbers: [24, 25] },
+    { group: "26-27", numbers: [26, 27] },
+    { group: "28-29", numbers: [28, 29] },
+    { group: "30-32", numbers: [30, 31, 32] },
+    { group: "33-35", numbers: [33, 34, 35] },
+    { group: "36-39", numbers: [36, 37, 38, 39] },
+    { group: "40-43", numbers: [40, 41, 42, 43] },
+  ],
+  114: [
+    { group: "20-21", numbers: [20, 21] },
+    { group: "22-23", numbers: [22, 23] },
+    { group: "24-25", numbers: [24, 25] },
+    { group: "26-28", numbers: [26, 27, 28] },
+    { group: "29-31", numbers: [29, 30, 31] },
+    { group: "32-34", numbers: [32, 33, 34] },
+    { group: "35-37", numbers: [35, 36, 37] },
+    { group: "38-43", numbers: [38, 39, 40, 41, 42, 43] },
+  ],
   115: [
     { group: "20-21", numbers: [20, 21] },
     { group: "22-23", numbers: [22, 23] },
@@ -30,10 +70,44 @@ const PASSAGE_GROUPS = {
   ],
 };
 const FIGURE_REQUIRED = {
+  112: new Set([1, 24, 25, 26, 27, 28, 29, 42, 43]),
+  113: new Set([1, 24, 25, 26, 27, 40, 41, 42, 43]),
+  114: new Set([1, 22, 23, 24, 25, 29, 30, 31, 35, 36, 37]),
   115: new Set([1, 20, 21, 22, 23, 24, 25, 26, 27, 28, 32, 33, 34]),
 };
 const CLOZE_BLANKS = {
+  112: { group: "42-43", blanks: ["42", "43"] },
+  113: { group: "40-43", blanks: ["40", "41", "42", "43"] },
+  114: { group: "38-43", blanks: ["38", "39", "40", "41", "42", "43"] },
   115: { group: "40-43", blanks: ["40", "41", "42", "43"] },
+};
+const FIGURE_PROBES = {
+  112: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q24-1.png", "fig-q26-1.png"] },
+    { unit: "echart", figures: ["fig-q28-1.png"] },
+    { unit: "ecloze", figures: ["fig-q42-1.png"] },
+  ],
+  113: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q24-1.png"] },
+    { unit: "echart", figures: ["fig-q26-1.png"] },
+    { unit: "ecloze", figures: ["fig-q40-1.png"] },
+  ],
+  114: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "edialog", figures: ["fig-q22-1.png"] },
+    { unit: "echart", figures: ["fig-q24-1.png"] },
+    { unit: "ecomic", figures: ["fig-q29-1.png"] },
+    { unit: "eread", figures: ["fig-q35-1.png"] },
+  ],
+  115: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q20-1.png", "fig-q24-1.png"] },
+    { unit: "ecomic", figures: ["fig-q22-1.png"] },
+    { unit: "echart", figures: ["fig-q24-1.png"] },
+    { unit: "eread", figures: ["fig-q32-1.png"] },
+  ],
 };
 const CITATION_RE = /^\(\d{3}年，第[一二三四五六七八九十]+題\)$/;
 const SIMPLIFIED = /[国门开关东车马龙凤无与专业丛丝丢两严丧个丰临为丽举么义乌乐乔习乡书买乱争于云亚产亩亲亵亿仅从仑仓仪们价众优伙会伞伟传伤伦体佣侠侣侥侦侧侨侩侪侬俣俩俪俭债倾偿储兑党兰关兴兹养兽内冈册写军农冯冲决况冻净凄凉减凑凫凭凯刍劝办务动励劲劳势勋匀匆横气体电压温图]/;
@@ -166,7 +240,8 @@ function promptAndOptionFields(item) {
 function hasFootnoteArtifact(text) {
   if (!text) return false;
   if (text.includes("※") || /(^|\n)\s*※/.test(text)) return true;
-  const withoutBrands = text.replace(/[A-Za-z0-9][&＆][A-Za-z0-9]/g, "");
+  const withoutNames = text.replace(/\s[&＆]\s/g, " ");
+  const withoutBrands = withoutNames.replace(/[A-Za-z0-9][&＆][A-Za-z0-9]/g, "");
   return /[&＆]/.test(withoutBrands);
 }
 
@@ -184,6 +259,61 @@ function isBoilerplateSteps(item) {
   return false;
 }
 
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function letterNegated(text, letter) {
+  const token = `[（(]?${letter}[)）]?`;
+  return [
+    new RegExp(`不是\\s*${token}`),
+    new RegExp(`並非\\s*${token}`),
+    new RegExp(`而非\\s*${token}`),
+    new RegExp(`非\\s*${token}`),
+    new RegExp(`${token}\\s*不合`),
+    new RegExp(`[（(]${letter}[)）]\\s*錯誤`),
+    new RegExp(`${letter}\\s*錯誤`),
+    new RegExp(`排除\\s*${token}`),
+    new RegExp(`不選\\s*${token}`),
+  ].some((pattern) => pattern.test(text));
+}
+
+function letterAffirmed(text, letter) {
+  const pattern = new RegExp(`(?:^|[^A-Za-z])${letter}(?:[^A-Za-z]|$)`, "g");
+  let match = pattern.exec(text);
+  while (match) {
+    const start = Math.max(0, match.index - 6);
+    const window = text.slice(start, match.index + match[0].length + 6);
+    if (!letterNegated(window, letter)) return true;
+    match = pattern.exec(text);
+  }
+  return false;
+}
+
+function concludesWrongLetter(text, answer) {
+  for (const letter of ["A", "B", "C", "D"]) {
+    if (letter === answer) continue;
+    if (letterNegated(text, letter)) continue;
+    const conclude = new RegExp(`(?:因此|所以|故|答案(?:是|為)|應選|應填|正解(?:是|為)|選項)\\s*[（(]?${letter}[)）]?`);
+    if (conclude.test(text)) return true;
+    if (new RegExp(`[（(]${letter}[)）]\\s*(?:正確|為正解|是答案)`).test(text)) return true;
+  }
+  return false;
+}
+
+function concludesWrongText(text, item) {
+  const lastLower = text.toLowerCase();
+  const answerText = String(item.options?.[item.answer] || "").trim().toLowerCase().replace(/[.?!,;:]+$/g, "");
+  for (const letter of ["A", "B", "C", "D"]) {
+    if (letter === item.answer) continue;
+    const wrong = String(item.options?.[letter] || "").trim().toLowerCase().replace(/[.?!,;:]+$/g, "");
+    if (wrong.length < 3 || wrong === answerText) continue;
+    const conclude = new RegExp(`(?:因此|所以|故|答案(?:是|為)|應選|應填|正解(?:是|為))[^。．]{0,24}${escapeRegExp(wrong)}`);
+    if (conclude.test(lastLower) && !lastLower.includes(answerText)) return true;
+  }
+  return false;
+}
+
 function explanationMatchesAnswer(item) {
   const blob = stepsBlob(item).toLowerCase();
   const answerText = String(item.options?.[item.answer] || "").trim().toLowerCase();
@@ -193,9 +323,21 @@ function explanationMatchesAnswer(item) {
   if (!blobHit) return false;
   const last = String(item.steps?.at(-1)?.t || "");
   const lastLower = last.toLowerCase();
-  const letterHit = new RegExp(`(?:^|[^A-Za-z])${item.answer}(?:[^A-Za-z]|$)`).test(last);
-  const lastHit = lastLower.includes(answerText) || (compactAnswer.length >= 3 && lastLower.includes(compactAnswer));
-  return letterHit || lastHit;
+  const lastHitText = lastLower.includes(answerText) || (compactAnswer.length >= 3 && lastLower.includes(compactAnswer));
+  const lastHitLetter = letterAffirmed(last, item.answer);
+  if (!lastHitText && !lastHitLetter) return false;
+  if (letterNegated(last, item.answer) && !lastHitText) return false;
+  if (concludesWrongLetter(last, item.answer)) return false;
+  if (concludesWrongText(last, item)) return false;
+  return true;
+}
+
+function requireYearConfig(year) {
+  if (!OFFICIAL_ANSWERS[year]) fail(`${year}: missing official answer key`);
+  if (!EXPECTED_COUNTS[year]) fail(`${year}: missing expected item count`);
+  if (!PASSAGE_GROUPS[year]) fail(`${year}: missing PASSAGE_GROUPS`);
+  if (!FIGURE_REQUIRED[year]) fail(`${year}: missing FIGURE_REQUIRED`);
+  if (!CLOZE_BLANKS[year]) fail(`${year}: missing CLOZE_BLANKS`);
 }
 
 function belongsToPassageGroup(item, passageNumbers) {
@@ -209,17 +351,18 @@ async function verifyYears(years) {
   const referenced = new Map();
   for (const year of years) {
     const items = await loadYear(year);
-    const expected = EXPECTED_COUNTS[year] || (ENGLISH_ITEMS[year] || []).length;
-    if (items.length !== expected) fail(`${year}: expected ${expected} items, got ${items.length}`);
+    requireYearConfig(year);
+    const expected = EXPECTED_COUNTS[year];
+    if (expected && items.length !== expected) fail(`${year}: expected ${expected} items, got ${items.length}`);
     const official = OFFICIAL_ANSWERS[year];
     const mapping = ENGLISH_ITEMS[year] || [];
-    if (!official) fail(`${year}: missing official answer key`);
     if (official && official.length !== items.length) fail(`${year}: official answer length ${official.length} != items ${items.length}`);
     const numbers = items.map((item) => item.number);
     const unique = new Set(numbers);
     if (unique.size !== numbers.length) fail(`${year}: duplicate question numbers`);
     const sorted = [...items].sort((a, b) => a.number - b.number);
-    const figureRequired = FIGURE_REQUIRED[year] || new Set();
+    const figureRequired = FIGURE_REQUIRED[year];
+    if (!figureRequired) continue;
     sorted.forEach((item, index) => {
       const key = `${year}-${item.number}`;
       if (item.year !== year) fail(`${key}: year mismatch`);
@@ -272,8 +415,10 @@ async function verifyYears(years) {
       }
     });
 
-    const groups = PASSAGE_GROUPS[year] || [];
-    if (groups.length) {
+    const groups = PASSAGE_GROUPS[year];
+    if (!groups) {
+      fail(`${year}: missing PASSAGE_GROUPS`);
+    } else if (groups.length) {
       const passageNumbers = new Set(groups.flatMap((group) => group.numbers));
       const passageItems = sorted.filter((item) => belongsToPassageGroup(item, passageNumbers));
       if (sorted.filter((item) => passageNumbers.has(item.number)).length !== passageNumbers.size) {
@@ -304,7 +449,9 @@ async function verifyYears(years) {
     }
 
     const cloze = CLOZE_BLANKS[year];
-    if (cloze) {
+    if (!cloze) {
+      fail(`${year}: missing CLOZE_BLANKS`);
+    } else {
       const rows = sorted.filter((item) => item.group === cloze.group);
       if (!rows.length) fail(`${year}: missing cloze group ${cloze.group}`);
       for (const item of rows) {
@@ -390,14 +537,13 @@ async function verifyPdf(years) {
   });
   const page = await browser.newPage({ acceptDownloads: true, viewport: { width: 1280, height: 800 } });
   const pdfYears = (years && years.length ? years : availableYears()).filter((year) => existsSync(join(ITEMS_DIR, `${year}.js`)));
-  const figureUnits = [
-    { unit: "euse", figures: ["fig-q20-1.png", "fig-q24-1.png"] },
-    { unit: "ecomic", figures: ["fig-q22-1.png"] },
-    { unit: "echart", figures: ["fig-q24-1.png"] },
-    { unit: "eread", figures: ["fig-q32-1.png"] },
-  ];
   try {
     for (const year of pdfYears) {
+      const figureUnits = FIGURE_PROBES[year];
+      if (!figureUnits) {
+        fail(`pdf year ${year}: missing FIGURE_PROBES`);
+        continue;
+      }
       for (const spec of figureUnits) {
         await openEnglishPdfUnit(page, port, spec.unit, year, spec.figures);
         const downloadPromise = page.waitForEvent("download", { timeout: 90000 });
@@ -420,7 +566,7 @@ async function verifyPdf(years) {
 async function openEnglishPdfUnit(page, port, unit, year, requiredFigures) {
   await page.goto(`http://127.0.0.1:${port}/?track=cap&subject=english&unit=${unit}&year=${year}`, { waitUntil: "networkidle" });
   await page.waitForSelector(".card", { timeout: 20000 });
-  for (let attempt = 0; attempt < 8; attempt += 1) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
     const present = await page.evaluate((needles) => {
       const srcs = [...document.querySelectorAll(".figure")].map((img) => img.getAttribute("src") || "");
       return needles.every((needle) => srcs.some((src) => src.includes(needle)));
@@ -484,10 +630,12 @@ function checkPdfFigureProbe(year, spec, probe) {
       fail(`pdf year ${year} unit ${spec.unit}: missing rendered figure ${name}`);
       continue;
     }
-    const best = hits.reduce((left, right) => (left.width * left.height >= right.width * right.height ? left : right));
-    console.log(`PDF figure ${spec.unit} ${name} ${best.width}x${best.height}`);
-    if (best.width < minWidth || best.height < minHeight) {
-      fail(`pdf year ${year} unit ${spec.unit}: figure ${name} rendered ${best.width}x${best.height} below ${minWidth}x${minHeight}`);
+    const worst = hits.reduce((left, right) => (left.width * left.height <= right.width * right.height ? left : right));
+    const minSampleWidth = Math.min(...hits.map((figure) => figure.width));
+    const minSampleHeight = Math.min(...hits.map((figure) => figure.height));
+    console.log(`PDF figure ${spec.unit} ${name} min ${minSampleWidth}x${minSampleHeight} worst-area ${worst.width}x${worst.height} samples=${hits.length}`);
+    if (minSampleWidth < minWidth || minSampleHeight < minHeight) {
+      fail(`pdf year ${year} unit ${spec.unit}: figure ${name} rendered min ${minSampleWidth}x${minSampleHeight} below ${minWidth}x${minHeight}`);
     }
   }
 }

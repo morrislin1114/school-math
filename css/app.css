@@ -339,12 +339,19 @@ html:not([data-track="cap"]):not([data-track="papers"]) #nav-drill,
   max-width: 420px;
 }
 
+html[data-subject="english"] .pdf-questions .figures,
+html[data-subject="english"] .pdf-answers .figures {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 html[data-subject="english"] .pdf-questions .figure,
 html[data-subject="english"] .pdf-answers .figure,
 html[data-subject="english"] .pdf-questions .figures:has(> :only-child) .figure,
 html[data-subject="english"] .pdf-answers .figures:has(> :only-child) .figure {
   max-width: 100%;
   width: auto;
+  min-width: 480px;
+  min-height: 360px;
   max-height: 560px;
   height: auto;
   object-fit: contain;
@@ -364,6 +371,8 @@ html[data-subject="english"] .pdf-answers .figures:has(> :only-child) .figure {
 html[data-subject="english"] .pdf-q.pdf-compact .figure,
 html[data-subject="english"] .pdf-a.pdf-compact .figure {
   max-height: 480px;
+  min-width: 480px;
+  min-height: 360px;
 }
 
 .pdf-a.pdf-compact .pdf-step-text,
