@@ -674,13 +674,21 @@ async function readCurrencySurface(page, citation, rootSelector) {
 function checkCurrencySurface(label, probe, surface) {
   if (surface.missing) {
     fail(`${label}: missing ${probe.year}-${probe.number}`);
+    console.log(`${label} ${probe.year}-${probe.number} katex=${surface.katex} text-fail`);
     return;
   }
-  if (surface.katex !== 0) fail(`${label}: ${probe.year}-${probe.number} rendered ${surface.katex} .katex nodes`);
-  for (const needle of probe.needles) {
-    if (!surface.text.includes(needle)) fail(`${label}: ${probe.year}-${probe.number} lost ${needle}`);
+  let ok = true;
+  if (surface.katex !== 0) {
+    fail(`${label}: ${probe.year}-${probe.number} rendered ${surface.katex} .katex nodes`);
+    ok = false;
   }
-  console.log(`${label} ${probe.year}-${probe.number} katex=${surface.katex} text-ok`);
+  for (const needle of probe.needles) {
+    if (!surface.text.includes(needle)) {
+      fail(`${label}: ${probe.year}-${probe.number} lost ${needle}`);
+      ok = false;
+    }
+  }
+  console.log(`${label} ${probe.year}-${probe.number} katex=${surface.katex} ${ok ? "text-ok" : "text-fail"}`);
 }
 
 async function verifyCurrencyWebOnly() {
@@ -754,6 +762,25 @@ async function verifyCurrencyAndKatex(page, port) {
     } else if (count < 1) {
       fail(`${subject.label} no longer renders KaTeX`);
     }
+  }
+
+  await page.goto(`http://127.0.0.1:${port}/?track=cap&subject=english&unit=euse&year=108`, { waitUntil: "networkidle" });
+  await page.waitForSelector(".card", { timeout: 20000 });
+  const switches = [
+    { label: "math", act: async () => page.selectOption("#filter-subject", "math") },
+    { label: "nature", act: async () => page.selectOption("#filter-subject", "nature") },
+    { label: "drill", act: async () => page.click("#nav-drill") },
+  ];
+  for (const step of switches) {
+    await page.goto(`http://127.0.0.1:${port}/?track=cap&subject=english&unit=euse&year=108`, { waitUntil: "networkidle" });
+    await page.waitForSelector(".card", { timeout: 20000 });
+    await step.act();
+    await page.waitForSelector(".card", { timeout: 20000 });
+    await page.waitForFunction(() => document.querySelectorAll(".katex").length > 0, null, { timeout: 20000 });
+    const count = await page.locator(".katex").count();
+    const subject = await page.evaluate(() => document.documentElement.dataset.subject || document.body.dataset.track || "");
+    console.log(`switch english->${step.label} katex=${count} marker=${subject}`);
+    if (count < 1) fail(`switching from english to ${step.label} rendered 0 .katex nodes`);
   }
 }
 

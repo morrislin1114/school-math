@@ -538,8 +538,8 @@ function renderAll() {
   }
   renderFilterBar();
   renderMast();
-  renderProblems();
   markNav();
+  renderProblems();
   document.title = `${isCap() ? (isNatureCap() ? "自然會考每日十題" : isSocialCap() ? "社會會考每日十題" : isEnglishCap() ? "英文會考每日十題" : "會考每日十題") : "每日十題"}・${currentUnit().name}`;
   document.body.dataset.track = state.track;
   document.body.dataset.unit = state.unitId;
@@ -1514,9 +1514,7 @@ function stepList(problem, className, textClass, mathClass) {
 }
 
 function rendersEnglishPlainText() {
-  if (isEnglishCap()) return true;
-  if (isPapers() && state.paperSubject === "english") return true;
-  return document.documentElement.dataset.subject === "english";
+  return state.track === "cap" && state.capSubject === "english";
 }
 
 function typeset(node, latex, display) {
@@ -2183,7 +2181,7 @@ function blockHeight(node, gauge) {
 function compactPdfCard(card, limit) {
   const figures = [...card.querySelectorAll(".figure")];
   const english = isEnglishCap();
-  const floor = english ? 400 : 52;
+  const floor = english ? 360 : 52;
   const fallback = english ? 560 : 132;
   let guard = 0;
   while (card.offsetHeight > limit && guard < 10) {

@@ -926,8 +926,8 @@ test("english cap bank covers 106-115 reading items", () => {
   assert.equal(englishCapPool("epoem").length > 0, true);
   assert.equal(englishCapPool("edialog").length > 0, true);
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261225d"), true);
-  assert.equal(html.includes("js/app.js?v=20261225d"), true);
+  assert.equal(html.includes("css/app.css?v=20261225e"), true);
+  assert.equal(html.includes("js/app.js?v=20261225e"), true);
   assert.equal(englishCapRailUnits()[0].blurb.includes("106–115 年英文科閱讀歷屆選擇題"), true);
 });
 
@@ -935,8 +935,9 @@ test("english rich text skips katex dollar parsing while other subjects keep it"
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const rich = app.slice(app.indexOf("function typesetRich"), app.indexOf("function onClick"));
   const plain = app.slice(app.indexOf("function rendersEnglishPlainText"), app.indexOf("function typeset("));
-  assert.equal(plain.includes("isEnglishCap()"), true);
-  assert.equal(plain.includes('state.paperSubject === "english"'), true);
+  assert.equal(plain.includes('state.track === "cap" && state.capSubject === "english"'), true);
+  assert.equal(plain.includes("dataset.subject"), false);
+  assert.equal(app.includes("markNav();\n  renderProblems();"), true);
   assert.equal(rich.includes("rendersEnglishPlainText()"), true);
   assert.equal(rich.includes("document.createTextNode(text)"), true);
   assert.equal(rich.includes("text.split(/(\\$[^$]+\\$)/g)"), true);
@@ -1069,7 +1070,7 @@ test("nature stems and options stay answerable across all 520 items", () => {
   assert.equal(css.includes("grid-template-columns: repeat(2, minmax(0, 1fr))"), true);
   assert.equal(app.includes("function compactPdfCard"), true);
   assert.equal(app.includes("pdf-compact"), true);
-  assert.equal(app.includes("const floor = english ? 400 : 52;"), true);
+  assert.equal(app.includes("const floor = english ? 360 : 52;"), true);
   assert.equal(css.includes('html[data-subject="english"] .pdf-questions .figure'), true);
   assert.equal(css.includes("max-height: 560px"), true);
 });
@@ -1159,8 +1160,8 @@ test("primary navigation is four tabs with dropdown filters and no rail", () => 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(html.includes('id="rail"'), false);
   assert.equal(html.includes('id="filter-bar"'), true);
-  assert.equal(html.includes("css/app.css?v=20261225d"), true);
-  assert.equal(html.includes("js/app.js?v=20261225d"), true);
+  assert.equal(html.includes("css/app.css?v=20261225e"), true);
+  assert.equal(html.includes("js/app.js?v=20261225e"), true);
   const nav = html.slice(html.indexOf('<nav class="site-nav'), html.indexOf("</nav>"));
   assert.equal((nav.match(/<a /g) || []).length, 4);
   assert.equal(nav.includes(">基本功<"), true);
@@ -1199,8 +1200,8 @@ test("papers boot keeps a valid practice date so drill and cap tabs can open", (
 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261225d"), true);
-  assert.equal(html.includes("js/app.js?v=20261225d"), true);
+  assert.equal(html.includes("css/app.css?v=20261225e"), true);
+  assert.equal(html.includes("js/app.js?v=20261225e"), true);
 
   const stateInit = app.slice(app.indexOf("const state = {"), app.indexOf("let natureApi"));
   assert.equal(stateInit.includes('date: ""'), false);
