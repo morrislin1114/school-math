@@ -12,12 +12,117 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ITEMS_DIR = join(ROOT, "js/cap-english-items");
 const FIGURE_ROOT = join(ROOT, "assets/cap-english-figures");
 const OFFICIAL_ANSWERS = {
+  106: "BBCAADDADABAABDCBCDDCCADBACBADBDBCABCCBDC",
+  107: "BDBCBCDDBDCABAACACADACBACBACDDBAADBCDCDCA",
+  108: "BAADCDBBCBDACDDDBACAABBACDBDDCDCCDBACDCAA",
+  109: "BACAACBCDADAADDCCADDBBBBDACBDDCDBCCBBABDA",
+  110: "DCDACBDBBACCBABDBCACCADCBABCDDADBADACCABA",
+  111: "AACCBABBADCBDCBCDCADCCDCACADBDADDBDBCBADCAA",
+  112: "BDDBABACCDDCCCDCCBDCABDBBAACDBAADCBDDBBCBAA",
+  113: "ACBBDDBDCDCAAACDCDACBDCCBADBBADAABABBCCABBD",
+  114: "DDCBDAABDCADDAADBABBBACDCCADCDBDABCCCBCCABA",
   115: "BABCCDCACACADDAADBDCDDBDDCDCAABDCAABBCBBBBC",
 };
 const EXPECTED_COUNTS = {
-  115: 43,
+  106: 41, 107: 41, 108: 41, 109: 41, 110: 41,
+  111: 43, 112: 43, 113: 43, 114: 43, 115: 43,
 };
 const PASSAGE_GROUPS = {
+  106: [
+    { group: "16-18", numbers: [16, 17, 18] },
+    { group: "19-21", numbers: [19, 20, 21] },
+    { group: "22-24", numbers: [22, 23, 24] },
+    { group: "25-26", numbers: [25, 26] },
+    { group: "27-28", numbers: [27, 28] },
+    { group: "29-30", numbers: [29, 30] },
+    { group: "31-33", numbers: [31, 32, 33] },
+    { group: "34-37", numbers: [34, 35, 36, 37] },
+    { group: "38-41", numbers: [38, 39, 40, 41] },
+  ],
+  107: [
+    { group: "16-18", numbers: [16, 17, 18] },
+    { group: "19-21", numbers: [19, 20, 21] },
+    { group: "22-24", numbers: [22, 23, 24] },
+    { group: "25-26", numbers: [25, 26] },
+    { group: "27-28", numbers: [27, 28] },
+    { group: "29-31", numbers: [29, 30, 31] },
+    { group: "32-34", numbers: [32, 33, 34] },
+    { group: "35-37", numbers: [35, 36, 37] },
+    { group: "38-41", numbers: [38, 39, 40, 41] },
+  ],
+  108: [
+    { group: "16-17", numbers: [16, 17] },
+    { group: "18-19", numbers: [18, 19] },
+    { group: "20-22", numbers: [20, 21, 22] },
+    { group: "23-25", numbers: [23, 24, 25] },
+    { group: "26-28", numbers: [26, 27, 28] },
+    { group: "29-32", numbers: [29, 30, 31, 32] },
+    { group: "33-35", numbers: [33, 34, 35] },
+    { group: "36-37", numbers: [36, 37] },
+    { group: "38-41", numbers: [38, 39, 40, 41] },
+  ],
+  109: [
+    { group: "16-17", numbers: [16, 17] },
+    { group: "18-19", numbers: [18, 19] },
+    { group: "20-21", numbers: [20, 21] },
+    { group: "22-24", numbers: [22, 23, 24] },
+    { group: "25-27", numbers: [25, 26, 27] },
+    { group: "28-30", numbers: [28, 29, 30] },
+    { group: "31-34", numbers: [31, 32, 33, 34] },
+    { group: "35-37", numbers: [35, 36, 37] },
+    { group: "38-41", numbers: [38, 39, 40, 41] },
+  ],
+  110: [
+    { group: "15-16", numbers: [15, 16] },
+    { group: "17-18", numbers: [17, 18] },
+    { group: "19-21", numbers: [19, 20, 21] },
+    { group: "22-24", numbers: [22, 23, 24] },
+    { group: "25-28", numbers: [25, 26, 27, 28] },
+    { group: "29-31", numbers: [29, 30, 31] },
+    { group: "32-34", numbers: [32, 33, 34] },
+    { group: "35-37", numbers: [35, 36, 37] },
+    { group: "38-41", numbers: [38, 39, 40, 41] },
+  ],
+  111: [
+    { group: "21-22", numbers: [21, 22] },
+    { group: "23-24", numbers: [23, 24] },
+    { group: "25-26", numbers: [25, 26] },
+    { group: "27-29", numbers: [27, 28, 29] },
+    { group: "30-32", numbers: [30, 31, 32] },
+    { group: "33-36", numbers: [33, 34, 35, 36] },
+    { group: "37-39", numbers: [37, 38, 39] },
+    { group: "40-43", numbers: [40, 41, 42, 43] },
+  ],
+  112: [
+    { group: "24-25", numbers: [24, 25] },
+    { group: "26-27", numbers: [26, 27] },
+    { group: "28-29", numbers: [28, 29] },
+    { group: "30-32", numbers: [30, 31, 32] },
+    { group: "33-35", numbers: [33, 34, 35] },
+    { group: "36-38", numbers: [36, 37, 38] },
+    { group: "39-41", numbers: [39, 40, 41] },
+    { group: "42-43", numbers: [42, 43] },
+  ],
+  113: [
+    { group: "22-23", numbers: [22, 23] },
+    { group: "24-25", numbers: [24, 25] },
+    { group: "26-27", numbers: [26, 27] },
+    { group: "28-29", numbers: [28, 29] },
+    { group: "30-32", numbers: [30, 31, 32] },
+    { group: "33-35", numbers: [33, 34, 35] },
+    { group: "36-39", numbers: [36, 37, 38, 39] },
+    { group: "40-43", numbers: [40, 41, 42, 43] },
+  ],
+  114: [
+    { group: "20-21", numbers: [20, 21] },
+    { group: "22-23", numbers: [22, 23] },
+    { group: "24-25", numbers: [24, 25] },
+    { group: "26-28", numbers: [26, 27, 28] },
+    { group: "29-31", numbers: [29, 30, 31] },
+    { group: "32-34", numbers: [32, 33, 34] },
+    { group: "35-37", numbers: [35, 36, 37] },
+    { group: "38-43", numbers: [38, 39, 40, 41, 42, 43] },
+  ],
   115: [
     { group: "20-21", numbers: [20, 21] },
     { group: "22-23", numbers: [22, 23] },
@@ -30,10 +135,97 @@ const PASSAGE_GROUPS = {
   ],
 };
 const FIGURE_REQUIRED = {
+  106: new Set([1, 16, 17, 18, 27, 28, 29, 30, 31, 32, 33]),
+  107: new Set([1, 25, 26, 31]),
+  108: new Set([1, 18, 19, 31, 32, 35]),
+  109: new Set([1, 18, 19, 20, 21, 22, 23, 24]),
+  110: new Set([1, 15, 16, 17, 18, 20, 22, 23, 24, 29, 30, 31]),
+  111: new Set([1, 21, 22, 23, 24, 30, 31, 32, 33, 37, 38, 39, 40, 41, 42, 43]),
+  112: new Set([1, 24, 25, 26, 27, 28, 29, 42, 43]),
+  113: new Set([1, 24, 25, 26, 27, 40, 41, 42, 43]),
+  114: new Set([1, 22, 23, 24, 25, 29, 30, 31, 35, 36, 37]),
   115: new Set([1, 20, 21, 22, 23, 24, 25, 26, 27, 28, 32, 33, 34]),
 };
 const CLOZE_BLANKS = {
+  106: [
+    { group: "34-37", blanks: ["34", "35", "36", "37"] },
+    { group: "38-41", blanks: ["38", "39", "40", "41"] },
+  ],
+  107: [
+    { group: "16-18", blanks: ["16", "17", "18"] },
+    { group: "19-21", blanks: ["19", "20", "21"] },
+  ],
+  108: [
+    { group: "36-37", blanks: ["36", "37"] },
+    { group: "38-41", blanks: ["38", "39", "40", "41"] },
+  ],
+  109: { group: "38-41", blanks: ["38", "39", "40", "41"] },
+  110: { group: "38-41", blanks: ["38", "39", "40", "41"] },
+  111: { group: "40-43", blanks: ["40", "41", "42", "43"] },
+  112: { group: "42-43", blanks: ["42", "43"] },
+  113: { group: "40-43", blanks: ["40", "41", "42", "43"] },
+  114: { group: "38-43", blanks: ["38", "39", "40", "41", "42", "43"] },
   115: { group: "40-43", blanks: ["40", "41", "42", "43"] },
+};
+const FIGURE_PROBES = {
+  106: [
+    { unit: "eprep", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q16-1.png", "fig-q27-1.png"] },
+    { unit: "echart", figures: ["fig-q18-1.png", "fig-q30-1.png", "fig-q31-1.png"] },
+  ],
+  107: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q25-1.png"] },
+    { unit: "echart", figures: ["fig-q31-1.png"] },
+  ],
+  108: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q18-1.png"] },
+    { unit: "echart", figures: ["fig-q31-1.png", "fig-q35-1.png"] },
+  ],
+  109: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "edialog", figures: ["fig-q18-1.png"] },
+    { unit: "euse", figures: ["fig-q20-1.png", "fig-q22-1.png"] },
+  ],
+  110: [
+    { unit: "evphrase", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q15-1.png", "fig-q29-1.png"] },
+    { unit: "edialog", figures: ["fig-q17-1.png"] },
+    { unit: "eread", figures: ["fig-q20-1.png", "fig-q22-1.png"] },
+  ],
+  111: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q21-1.png", "fig-q22-1.png", "fig-q37-1.png"] },
+    { unit: "echart", figures: ["fig-q23-1.png", "fig-q30-1.png", "fig-q33-1.png"] },
+    { unit: "ecloze", figures: ["fig-q40-1.png"] },
+  ],
+  112: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q24-1.png", "fig-q26-1.png"] },
+    { unit: "echart", figures: ["fig-q28-1.png"] },
+    { unit: "ecloze", figures: ["fig-q42-1.png"] },
+  ],
+  113: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q24-1.png"] },
+    { unit: "echart", figures: ["fig-q26-1.png"] },
+    { unit: "ecloze", figures: ["fig-q40-1.png"] },
+  ],
+  114: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "edialog", figures: ["fig-q22-1.png"] },
+    { unit: "echart", figures: ["fig-q24-1.png"] },
+    { unit: "ecomic", figures: ["fig-q29-1.png"] },
+    { unit: "eread", figures: ["fig-q35-1.png"] },
+  ],
+  115: [
+    { unit: "evword", figures: ["fig-q01-1.png"] },
+    { unit: "euse", figures: ["fig-q20-1.png", "fig-q24-1.png"] },
+    { unit: "ecomic", figures: ["fig-q22-1.png"] },
+    { unit: "echart", figures: ["fig-q24-1.png"] },
+    { unit: "eread", figures: ["fig-q32-1.png"] },
+  ],
 };
 const CITATION_RE = /^\(\d{3}年，第[一二三四五六七八九十]+題\)$/;
 const SIMPLIFIED = /[国门开关东车马龙凤无与专业丛丝丢两严丧个丰临为丽举么义乌乐乔习乡书买乱争于云亚产亩亲亵亿仅从仑仓仪们价众优伙会伞伟传伤伦体佣侠侣侥侦侧侨侩侪侬俣俩俪俭债倾偿储兑党兰关兴兹养兽内冈册写军农冯冲决况冻净凄凉减凑凫凭凯刍劝办务动励劲劳势勋匀匆横气体电压温图]/;
@@ -166,7 +358,8 @@ function promptAndOptionFields(item) {
 function hasFootnoteArtifact(text) {
   if (!text) return false;
   if (text.includes("※") || /(^|\n)\s*※/.test(text)) return true;
-  const withoutBrands = text.replace(/[A-Za-z0-9][&＆][A-Za-z0-9]/g, "");
+  const withoutNames = text.replace(/\s[&＆]\s/g, " ");
+  const withoutBrands = withoutNames.replace(/[A-Za-z0-9][&＆][A-Za-z0-9]/g, "");
   return /[&＆]/.test(withoutBrands);
 }
 
@@ -184,6 +377,61 @@ function isBoilerplateSteps(item) {
   return false;
 }
 
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function letterNegated(text, letter) {
+  const token = `[（(]?${letter}[)）]?`;
+  return [
+    new RegExp(`不是\\s*${token}`),
+    new RegExp(`並非\\s*${token}`),
+    new RegExp(`而非\\s*${token}`),
+    new RegExp(`非\\s*${token}`),
+    new RegExp(`${token}\\s*不合`),
+    new RegExp(`[（(]${letter}[)）]\\s*錯誤`),
+    new RegExp(`${letter}\\s*錯誤`),
+    new RegExp(`排除\\s*${token}`),
+    new RegExp(`不選\\s*${token}`),
+  ].some((pattern) => pattern.test(text));
+}
+
+function letterAffirmed(text, letter) {
+  const pattern = new RegExp(`(?:^|[^A-Za-z])${letter}(?:[^A-Za-z]|$)`, "g");
+  let match = pattern.exec(text);
+  while (match) {
+    const start = Math.max(0, match.index - 6);
+    const window = text.slice(start, match.index + match[0].length + 6);
+    if (!letterNegated(window, letter)) return true;
+    match = pattern.exec(text);
+  }
+  return false;
+}
+
+function concludesWrongLetter(text, answer) {
+  for (const letter of ["A", "B", "C", "D"]) {
+    if (letter === answer) continue;
+    if (letterNegated(text, letter)) continue;
+    const conclude = new RegExp(`(?:因此|所以|故|答案(?:是|為)|應選|應填|正解(?:是|為)|選項)\\s*[（(]?${letter}[)）]?`);
+    if (conclude.test(text)) return true;
+    if (new RegExp(`[（(]${letter}[)）]\\s*(?:正確|為正解|是答案)`).test(text)) return true;
+  }
+  return false;
+}
+
+function concludesWrongText(text, item) {
+  const lastLower = text.toLowerCase();
+  const answerText = String(item.options?.[item.answer] || "").trim().toLowerCase().replace(/[.?!,;:]+$/g, "");
+  for (const letter of ["A", "B", "C", "D"]) {
+    if (letter === item.answer) continue;
+    const wrong = String(item.options?.[letter] || "").trim().toLowerCase().replace(/[.?!,;:]+$/g, "");
+    if (wrong.length < 3 || wrong === answerText) continue;
+    const conclude = new RegExp(`(?:因此|所以|故|答案(?:是|為)|應選|應填|正解(?:是|為))[^。．]{0,24}${escapeRegExp(wrong)}`);
+    if (conclude.test(lastLower) && !lastLower.includes(answerText)) return true;
+  }
+  return false;
+}
+
 function explanationMatchesAnswer(item) {
   const blob = stepsBlob(item).toLowerCase();
   const answerText = String(item.options?.[item.answer] || "").trim().toLowerCase();
@@ -193,9 +441,21 @@ function explanationMatchesAnswer(item) {
   if (!blobHit) return false;
   const last = String(item.steps?.at(-1)?.t || "");
   const lastLower = last.toLowerCase();
-  const letterHit = new RegExp(`(?:^|[^A-Za-z])${item.answer}(?:[^A-Za-z]|$)`).test(last);
-  const lastHit = lastLower.includes(answerText) || (compactAnswer.length >= 3 && lastLower.includes(compactAnswer));
-  return letterHit || lastHit;
+  const lastHitText = lastLower.includes(answerText) || (compactAnswer.length >= 3 && lastLower.includes(compactAnswer));
+  const lastHitLetter = letterAffirmed(last, item.answer);
+  if (!lastHitText && !lastHitLetter) return false;
+  if (letterNegated(last, item.answer) && !lastHitText) return false;
+  if (concludesWrongLetter(last, item.answer)) return false;
+  if (concludesWrongText(last, item)) return false;
+  return true;
+}
+
+function requireYearConfig(year) {
+  if (!OFFICIAL_ANSWERS[year]) fail(`${year}: missing official answer key`);
+  if (!EXPECTED_COUNTS[year]) fail(`${year}: missing expected item count`);
+  if (!PASSAGE_GROUPS[year]) fail(`${year}: missing PASSAGE_GROUPS`);
+  if (!FIGURE_REQUIRED[year]) fail(`${year}: missing FIGURE_REQUIRED`);
+  if (!CLOZE_BLANKS[year]) fail(`${year}: missing CLOZE_BLANKS`);
 }
 
 function belongsToPassageGroup(item, passageNumbers) {
@@ -209,17 +469,18 @@ async function verifyYears(years) {
   const referenced = new Map();
   for (const year of years) {
     const items = await loadYear(year);
-    const expected = EXPECTED_COUNTS[year] || (ENGLISH_ITEMS[year] || []).length;
-    if (items.length !== expected) fail(`${year}: expected ${expected} items, got ${items.length}`);
+    requireYearConfig(year);
+    const expected = EXPECTED_COUNTS[year];
+    if (expected && items.length !== expected) fail(`${year}: expected ${expected} items, got ${items.length}`);
     const official = OFFICIAL_ANSWERS[year];
     const mapping = ENGLISH_ITEMS[year] || [];
-    if (!official) fail(`${year}: missing official answer key`);
     if (official && official.length !== items.length) fail(`${year}: official answer length ${official.length} != items ${items.length}`);
     const numbers = items.map((item) => item.number);
     const unique = new Set(numbers);
     if (unique.size !== numbers.length) fail(`${year}: duplicate question numbers`);
     const sorted = [...items].sort((a, b) => a.number - b.number);
-    const figureRequired = FIGURE_REQUIRED[year] || new Set();
+    const figureRequired = FIGURE_REQUIRED[year];
+    if (!figureRequired) continue;
     sorted.forEach((item, index) => {
       const key = `${year}-${item.number}`;
       if (item.year !== year) fail(`${key}: year mismatch`);
@@ -272,8 +533,10 @@ async function verifyYears(years) {
       }
     });
 
-    const groups = PASSAGE_GROUPS[year] || [];
-    if (groups.length) {
+    const groups = PASSAGE_GROUPS[year];
+    if (!groups) {
+      fail(`${year}: missing PASSAGE_GROUPS`);
+    } else if (groups.length) {
       const passageNumbers = new Set(groups.flatMap((group) => group.numbers));
       const passageItems = sorted.filter((item) => belongsToPassageGroup(item, passageNumbers));
       if (sorted.filter((item) => passageNumbers.has(item.number)).length !== passageNumbers.size) {
@@ -304,13 +567,18 @@ async function verifyYears(years) {
     }
 
     const cloze = CLOZE_BLANKS[year];
-    if (cloze) {
-      const rows = sorted.filter((item) => item.group === cloze.group);
-      if (!rows.length) fail(`${year}: missing cloze group ${cloze.group}`);
-      for (const item of rows) {
-        for (const blank of cloze.blanks) {
-          const marker = new RegExp(`(?:^|[^0-9])${blank}(?:[^0-9]|$)`);
-          if (!marker.test(item.passage || "")) fail(`${year}-${item.number}: cloze blank ${blank} missing`);
+    if (!cloze) {
+      fail(`${year}: missing CLOZE_BLANKS`);
+    } else {
+      const clozeGroups = Array.isArray(cloze) ? cloze : [cloze];
+      for (const spec of clozeGroups) {
+        const rows = sorted.filter((item) => item.group === spec.group);
+        if (!rows.length) fail(`${year}: missing cloze group ${spec.group}`);
+        for (const item of rows) {
+          for (const blank of spec.blanks) {
+            const marker = new RegExp(`(?:^|[^0-9])${blank}(?:[^0-9]|$)`);
+            if (!marker.test(item.passage || "")) fail(`${year}-${item.number}: cloze blank ${blank} missing`);
+          }
         }
       }
     }
@@ -369,6 +637,153 @@ function startServer() {
   });
 }
 
+const CURRENCY_PROBES = [
+  { year: 108, unit: "euse", number: 18, needles: ["$20 each person", "$18"] },
+  { year: 112, unit: "euse", number: 24, needles: ["$70", "$80", "$230"] },
+  { year: 114, unit: "echart", number: 25, needles: ["$20", "$50", "$70"] },
+];
+
+async function ensureEnglishCitation(page, port, year, unit, citation) {
+  await page.goto(`http://127.0.0.1:${port}/?track=cap&subject=english&unit=${unit}&year=${year}`, { waitUntil: "networkidle" });
+  await page.waitForSelector(".card", { timeout: 20000 });
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const present = await page.evaluate((needle) => [...document.querySelectorAll(".citation")].some((node) => node.textContent === needle), citation);
+    if (present) return;
+    const reshuffle = page.locator("[data-action='reshuffle']");
+    if (await reshuffle.count() && !(await reshuffle.isDisabled())) await reshuffle.click();
+    else break;
+  }
+  const present = await page.evaluate((needle) => [...document.querySelectorAll(".citation")].some((node) => node.textContent === needle), citation);
+  if (!present) fail(`english currency probe missing ${citation}`);
+}
+
+async function readCurrencySurface(page, citation, rootSelector) {
+  return page.evaluate(({ needle, rootSelector: root }) => {
+    const scope = root ? document.querySelector(root) : document;
+    if (!scope) return { missing: true, katex: -1, text: "" };
+    const cites = [...scope.querySelectorAll(".citation")].filter((node) => node.textContent === needle);
+    const hosts = cites.map((cite) => cite.closest(".card, .pdf-q, .pdf-a")).filter(Boolean);
+    return {
+      missing: !cites.length,
+      katex: hosts.reduce((sum, host) => sum + host.querySelectorAll(".katex").length, 0),
+      text: hosts.map((host) => host.textContent || "").join("\n"),
+    };
+  }, { needle: citation, rootSelector });
+}
+
+function checkCurrencySurface(label, probe, surface) {
+  if (surface.missing) {
+    fail(`${label}: missing ${probe.year}-${probe.number}`);
+    console.log(`${label} ${probe.year}-${probe.number} katex=${surface.katex} text-fail`);
+    return;
+  }
+  let ok = true;
+  if (surface.katex !== 0) {
+    fail(`${label}: ${probe.year}-${probe.number} rendered ${surface.katex} .katex nodes`);
+    ok = false;
+  }
+  for (const needle of probe.needles) {
+    if (!surface.text.includes(needle)) {
+      fail(`${label}: ${probe.year}-${probe.number} lost ${needle}`);
+      ok = false;
+    }
+  }
+  console.log(`${label} ${probe.year}-${probe.number} katex=${surface.katex} ${ok ? "text-ok" : "text-fail"}`);
+}
+
+async function verifyCurrencyWebOnly() {
+  let playwright;
+  try {
+    playwright = await import("playwright");
+  } catch {
+    try {
+      playwright = await import("playwright-core");
+    } catch {
+      fail("Playwright is required for English currency check");
+      return;
+    }
+  }
+  const server = await startServer();
+  const { port } = server.address();
+  const browser = await playwright.chromium.launch({
+    headless: true,
+    executablePath: chromeExecutable(),
+    args: ["--no-sandbox", "--disable-dev-shm-usage"],
+  });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    for (const probe of CURRENCY_PROBES) {
+      const citation = formatCitation(probe.year, probe.number);
+      await ensureEnglishCitation(page, port, probe.year, probe.unit, citation);
+      const web = await readCurrencySurface(page, citation, "");
+      checkCurrencySurface("web", probe, web);
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+async function verifyCurrencyAndKatex(page, port) {
+  for (const probe of CURRENCY_PROBES) {
+    const citation = formatCitation(probe.year, probe.number);
+    await ensureEnglishCitation(page, port, probe.year, probe.unit, citation);
+    const web = await readCurrencySurface(page, citation, "");
+    checkCurrencySurface("web", probe, web);
+    const downloadPromise = page.waitForEvent("download", { timeout: 90000 });
+    await page.click("[data-action='download-pdf']");
+    await page.waitForSelector(".pdf-root", { timeout: 90000 });
+    let pdf = await readCurrencySurface(page, citation, ".pdf-root");
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      if (!pdf.missing && probe.needles.every((needle) => pdf.text.includes(needle))) break;
+      await page.waitForTimeout(250);
+      pdf = await readCurrencySurface(page, citation, ".pdf-root");
+    }
+    checkCurrencySurface("pdf", probe, pdf);
+    const download = await downloadPromise;
+    await download.delete().catch(() => {});
+  }
+
+  const katexSubjects = [
+    { label: "math", url: "/?track=cap" },
+    { label: "nature", url: "/?track=cap&subject=nature" },
+    { label: "social", url: "/?track=cap&subject=social" },
+  ];
+  for (const subject of katexSubjects) {
+    await page.goto(`http://127.0.0.1:${port}${subject.url}`, { waitUntil: "networkidle" });
+    await page.waitForSelector(".card", { timeout: 20000 });
+    const count = await page.locator(".katex").count();
+    const current = await page.evaluate(() => document.documentElement.dataset.subject || "");
+    console.log(`katex ${subject.label} nodes=${count} subject=${current}`);
+    if (subject.label === "social") {
+      if (current !== "social") fail("social subject marker missing");
+      const cards = await page.locator(".card").count();
+      if (cards < 1) fail("social cards missing");
+    } else if (count < 1) {
+      fail(`${subject.label} no longer renders KaTeX`);
+    }
+  }
+
+  await page.goto(`http://127.0.0.1:${port}/?track=cap&subject=english&unit=euse&year=108`, { waitUntil: "networkidle" });
+  await page.waitForSelector(".card", { timeout: 20000 });
+  const switches = [
+    { label: "math", act: async () => page.selectOption("#filter-subject", "math") },
+    { label: "nature", act: async () => page.selectOption("#filter-subject", "nature") },
+    { label: "drill", act: async () => page.click("#nav-drill") },
+  ];
+  for (const step of switches) {
+    await page.goto(`http://127.0.0.1:${port}/?track=cap&subject=english&unit=euse&year=108`, { waitUntil: "networkidle" });
+    await page.waitForSelector(".card", { timeout: 20000 });
+    await step.act();
+    await page.waitForSelector(".card", { timeout: 20000 });
+    await page.waitForFunction(() => document.querySelectorAll(".katex").length > 0, null, { timeout: 20000 });
+    const count = await page.locator(".katex").count();
+    const subject = await page.evaluate(() => document.documentElement.dataset.subject || document.body.dataset.track || "");
+    console.log(`switch english->${step.label} katex=${count} marker=${subject}`);
+    if (count < 1) fail(`switching from english to ${step.label} rendered 0 .katex nodes`);
+  }
+}
+
 async function verifyPdf(years) {
   let playwright;
   try {
@@ -390,14 +805,14 @@ async function verifyPdf(years) {
   });
   const page = await browser.newPage({ acceptDownloads: true, viewport: { width: 1280, height: 800 } });
   const pdfYears = (years && years.length ? years : availableYears()).filter((year) => existsSync(join(ITEMS_DIR, `${year}.js`)));
-  const figureUnits = [
-    { unit: "euse", figures: ["fig-q20-1.png", "fig-q24-1.png"] },
-    { unit: "ecomic", figures: ["fig-q22-1.png"] },
-    { unit: "echart", figures: ["fig-q24-1.png"] },
-    { unit: "eread", figures: ["fig-q32-1.png"] },
-  ];
   try {
+    await verifyCurrencyAndKatex(page, port);
     for (const year of pdfYears) {
+      const figureUnits = FIGURE_PROBES[year];
+      if (!figureUnits) {
+        fail(`pdf year ${year}: missing FIGURE_PROBES`);
+        continue;
+      }
       for (const spec of figureUnits) {
         await openEnglishPdfUnit(page, port, spec.unit, year, spec.figures);
         const downloadPromise = page.waitForEvent("download", { timeout: 90000 });
@@ -420,7 +835,7 @@ async function verifyPdf(years) {
 async function openEnglishPdfUnit(page, port, unit, year, requiredFigures) {
   await page.goto(`http://127.0.0.1:${port}/?track=cap&subject=english&unit=${unit}&year=${year}`, { waitUntil: "networkidle" });
   await page.waitForSelector(".card", { timeout: 20000 });
-  for (let attempt = 0; attempt < 8; attempt += 1) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
     const present = await page.evaluate((needles) => {
       const srcs = [...document.querySelectorAll(".figure")].map((img) => img.getAttribute("src") || "");
       return needles.every((needle) => srcs.some((src) => src.includes(needle)));
@@ -484,10 +899,12 @@ function checkPdfFigureProbe(year, spec, probe) {
       fail(`pdf year ${year} unit ${spec.unit}: missing rendered figure ${name}`);
       continue;
     }
-    const best = hits.reduce((left, right) => (left.width * left.height >= right.width * right.height ? left : right));
-    console.log(`PDF figure ${spec.unit} ${name} ${best.width}x${best.height}`);
-    if (best.width < minWidth || best.height < minHeight) {
-      fail(`pdf year ${year} unit ${spec.unit}: figure ${name} rendered ${best.width}x${best.height} below ${minWidth}x${minHeight}`);
+    const worst = hits.reduce((left, right) => (left.width * left.height <= right.width * right.height ? left : right));
+    const minSampleWidth = Math.min(...hits.map((figure) => figure.width));
+    const minSampleHeight = Math.min(...hits.map((figure) => figure.height));
+    console.log(`PDF figure ${spec.unit} ${name} min ${minSampleWidth}x${minSampleHeight} worst-area ${worst.width}x${worst.height} samples=${hits.length}`);
+    if (minSampleWidth < minWidth || minSampleHeight < minHeight) {
+      fail(`pdf year ${year} unit ${spec.unit}: figure ${name} rendered min ${minSampleWidth}x${minSampleHeight} below ${minWidth}x${minHeight}`);
     }
   }
 }
@@ -538,6 +955,7 @@ if (!years.length) {
 }
 await verifyYears(years);
 if (args.pdf) await verifyPdf(years);
+else await verifyCurrencyWebOnly();
 if (failures.length) {
   console.error(`verify:english failed (${failures.length})`);
   for (const message of failures) console.error(`- ${message}`);

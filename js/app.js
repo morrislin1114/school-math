@@ -538,8 +538,8 @@ function renderAll() {
   }
   renderFilterBar();
   renderMast();
-  renderProblems();
   markNav();
+  renderProblems();
   document.title = `${isCap() ? (isNatureCap() ? "自然會考每日十題" : isSocialCap() ? "社會會考每日十題" : isEnglishCap() ? "英文會考每日十題" : "會考每日十題") : "每日十題"}・${currentUnit().name}`;
   document.body.dataset.track = state.track;
   document.body.dataset.unit = state.unitId;
@@ -1186,7 +1186,7 @@ function socialCapIncludedYears() {
 }
 
 function englishCapIncludedYears() {
-  return [115];
+  return [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];
 }
 
 function paperUnitHasPractice(unit) {
@@ -1513,10 +1513,14 @@ function stepList(problem, className, textClass, mathClass) {
   return steps;
 }
 
+function rendersEnglishPlainText() {
+  return state.track === "cap" && state.capSubject === "english";
+}
+
 function typeset(node, latex, display) {
   node.replaceChildren();
   if (!latex) return;
-  if (!window.katex) {
+  if (rendersEnglishPlainText() || !window.katex) {
     node.textContent = latex;
     return;
   }
@@ -1535,6 +1539,10 @@ function typesetRich(node, source) {
   node.replaceChildren();
   const text = String(source || "");
   if (!text) return;
+  if (rendersEnglishPlainText()) {
+    node.append(document.createTextNode(text));
+    return;
+  }
   const parts = text.split(/(\$[^$]+\$)/g);
   for (const part of parts) {
     if (part.startsWith("$") && part.endsWith("$") && part.length > 2) {
@@ -2173,7 +2181,7 @@ function blockHeight(node, gauge) {
 function compactPdfCard(card, limit) {
   const figures = [...card.querySelectorAll(".figure")];
   const english = isEnglishCap();
-  const floor = english ? 400 : 52;
+  const floor = english ? 360 : 52;
   const fallback = english ? 560 : 132;
   let guard = 0;
   while (card.offsetHeight > limit && guard < 10) {
@@ -2616,9 +2624,9 @@ async function runSelftest() {
     assert(document.querySelector(".kicker").textContent === "國中會考英文", "english cap heading");
     assert(document.querySelector("#filter-subject").value === "english", "english subject select");
     assert(document.querySelectorAll("#filter-unit optgroup").length === 4, "english domains");
-    assert(document.querySelectorAll("#filter-unit option").length === 12, "english units");
-    assert(document.querySelector("#filter-year").options.length === 2, "english years");
-    assert([...document.querySelector("#filter-year").options].map((option) => option.textContent).join(",") === "各年,115年", "english year labels");
+    assert(document.querySelectorAll("#filter-unit option").length === 21, "english units");
+    assert(document.querySelector("#filter-year").options.length === 11, "english years");
+    assert([...document.querySelector("#filter-year").options].map((option) => option.textContent).join(",") === "各年,115年,114年,113年,112年,111年,110年,109年,108年,107年,106年", "english year labels");
     assert(document.querySelector(".source").textContent.includes("英語科閱讀"), "english source");
     assert(document.querySelector(".blurb").textContent.includes("收錄閱讀測驗（不含聽力音檔，聽力題本可於「歷屆試題」檢視）"), "english listening blurb");
     const englishCards = [...problemsEl.querySelectorAll(".card")];
@@ -2634,7 +2642,7 @@ async function runSelftest() {
     setFilter("#filter-unit", "eread");
     assert(state.unitId === "eread", "english unit eread");
     assert(problemsEl.querySelectorAll(".card").length >= 1, "english eread cards");
-    assert(![...document.querySelectorAll("#filter-unit option")].some((option) => option.value === "epoem"), "english hides inactive epoem");
+    assert([...document.querySelectorAll("#filter-unit option")].some((option) => option.value === "epoem"), "english shows epoem");
 
     document.querySelector("#nav-drill").click();
     assert(state.track === "drill", "back to drill");
@@ -2689,7 +2697,9 @@ async function runSelftest() {
     assert(document.querySelectorAll("[data-action='paper-item']").length === 107, "eread items");
     setFilter("#filter-view", "epoem");
     assert(document.querySelector("h1").textContent === "詩歌", "english epoem heading");
-    assert(![...document.querySelectorAll("a")].some((node) => node.textContent.includes("練這個單元")), "english epoem has no practice link");
+    const epoemPractice = [...document.querySelectorAll("a")].find((node) => node.textContent.includes("練這個單元"));
+    assert(epoemPractice, "english epoem has practice link");
+    assert(epoemPractice.getAttribute("href").includes("subject=english&unit=epoem"), "english epoem practice href");
     setFilter("#filter-view", "eread");
     assert(!document.getElementById("paper-panel").hidden, "english unit shows pdf");
     assert(location.search.includes("view=unit"), "english unit url");

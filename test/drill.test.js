@@ -781,7 +781,7 @@ const ENGLISH_ACTIVE_115 = ["evword", "eprep", "eclause", "epron", "erel", "eten
 const ENGLISH_INACTIVE_115 = ["evphrase", "evoice", "ecomp", "everb", "econj", "eagree", "eorder", "edialog", "epoem"];
 
 test("english cap bank matches official 115 reading items", () => {
-  assert.equal(CAP_ENGLISH_BANK.length, 43);
+  assert.equal(CAP_ENGLISH_BANK.length, 420);
   const official = ENGLISH_ITEMS[115];
   const rows = CAP_ENGLISH_BANK.filter((item) => item.year === 115).sort((left, right) => left.number - right.number);
   assert.equal(rows.length, 43);
@@ -820,14 +820,14 @@ test("english cap bank matches official 115 reading items", () => {
   assert.equal(rows[40].passage.includes("41"), true);
   assert.equal(rows[41].passage.includes("42"), true);
   assert.equal(rows[42].passage.includes("43"), true);
-  assert.deepEqual(englishCapYears(), [115]);
-  assert.equal(englishCapRailUnits().length, 12);
-  assert.deepEqual(englishCapRailUnits().map((unit) => unit.id).sort(), [...ENGLISH_ACTIVE_115].sort());
-  for (const unit of ENGLISH_INACTIVE_115) {
-    assert.equal(englishCapRailUnits().some((item) => item.id === unit), false, unit);
-    assert.equal(englishCapPool(unit).length, 0, unit);
+  assert.deepEqual(englishCapYears(), [115, 114, 113, 112, 111, 110, 109, 108, 107, 106]);
+  assert.equal(englishCapRailUnits().length, 21);
+  for (const unit of ENGLISH_ACTIVE_115) {
+    assert.equal(englishCapRailUnits().some((item) => item.id === unit), true, unit);
   }
-  const counts = Object.fromEntries(ENGLISH_ACTIVE_115.map((unit) => [unit, englishCapPool(unit).length]));
+  assert.equal(englishCapRailUnits().some((item) => item.id === "epoem"), true);
+  assert.equal(englishCapPool("epoem").length, 6);
+  const counts = Object.fromEntries(ENGLISH_ACTIVE_115.map((unit) => [unit, englishCapPool(unit, 115).length]));
   assert.deepEqual(counts, { evword: 9, eprep: 1, eclause: 2, epron: 3, erel: 1, etense: 3, euse: 4, ecomic: 2, echart: 1, eread: 12, ecross: 1, ecloze: 4 });
   assert.equal(sampleEnglishCapSet("eread", 7, 115).length, 10);
   assert.equal(sampleEnglishCapSet("eprep", 7, 115).length, 1);
@@ -836,7 +836,7 @@ test("english cap bank matches official 115 reading items", () => {
 
 test("every 2026 english cap day uses a unit that has real items", () => {
   const rail = englishCapRailUnits();
-  assert.equal(rail.length, 12);
+  assert.equal(rail.length, 21);
   for (let month = 1; month <= 12; month += 1) {
     const last = new Date(2026, month, 0).getDate();
     for (let day = 1; day <= last; day += 1) {
@@ -873,20 +873,82 @@ test("english papers and focus expose practice links for units with included yea
   assert.equal(hasPractice.includes("englishCapIncludedYears()"), true);
   assert.equal(hasPractice.includes("(ENGLISH_ITEMS[year] || []).some(([, id]) => id === unit)"), true);
   assert.equal(app.includes("function englishCapIncludedYears()"), true);
-  assert.equal(app.includes("return [115];"), true);
+  assert.equal(app.includes("return [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];"), true);
   assert.equal(href.includes('state.paperSubject === "english"'), true);
   assert.equal(href.includes("./?track=cap&subject=english&unit=${unit}"), true);
   assert.equal(app.includes('addOption(subject, "english", "英文"'), true);
   assert.equal(html.includes('capSubject === "english"'), true);
-  const includedYears = [115];
+  const includedYears = [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];
   const active = new Set(includedYears.flatMap((year) => (ENGLISH_ITEMS[year] || []).map(([, unit]) => unit)));
-  assert.equal(active.size, 12);
-  for (const unit of ENGLISH_ACTIVE_115) {
+  assert.equal(active.size, 21);
+  for (const unit of Object.keys(ENGLISH_UNITS)) {
     assert.equal(active.has(unit), true, unit);
     assert.equal(englishCapRailUnits().some((item) => item.id === unit), true, unit);
+    assert.equal(englishCapPool(unit).length > 0, true, unit);
     assert.equal(`./?track=cap&subject=english&unit=${unit}`.includes(`unit=${unit}`), true);
   }
-  for (const unit of ENGLISH_INACTIVE_115) assert.equal(active.has(unit), false, unit);
+  for (const unit of ENGLISH_INACTIVE_115) {
+    assert.equal(active.has(unit), true, unit);
+  }
+});
+
+test("english cap bank covers 106-115 reading items", () => {
+  assert.equal(CAP_ENGLISH_BANK.length, 420);
+  assert.deepEqual(englishCapYears(), [115, 114, 113, 112, 111, 110, 109, 108, 107, 106]);
+  const official = {
+    106: "BBCAADDADABAABDCBCDDCCADBACBADBDBCABCCBDC",
+    107: "BDBCBCDDBDCABAACACADACBACBACDDBAADBCDCDCA",
+    108: "BAADCDBBCBDACDDDBACAABBACDBDDCDCCDBACDCAA",
+    109: "BACAACBCDADAADDCCADDBBBBDACBDDCDBCCBBABDA",
+    110: "DCDACBDBBACCBABDBCACCADCBABCDDADBADACCABA",
+    111: "AACCBABBADCBDCBCDCADCCDCACADBDADDBDBCBADCAA",
+    112: "BDDBABACCDDCCCDCCBDCABDBBAACDBAADCBDDBBCBAA",
+    113: "ACBBDDBDCDCAAACDCDACBDCCBADBBADAABABBCCABBD",
+    114: "DDCBDAABDCADDAADBABBBACDCCADCDBDABCCCBCCABA",
+    115: "BABCCDCACACADDAADBDCDDBDDCDCAABDCAABBCBBBBC",
+  };
+  for (const year of [106, 107, 108, 109, 110, 111, 112, 113, 114, 115]) {
+    const rows = CAP_ENGLISH_BANK.filter((item) => item.year === year).sort((left, right) => left.number - right.number);
+    const mapping = ENGLISH_ITEMS[year];
+    assert.equal(rows.length, mapping.length, String(year));
+    assert.equal(rows.map((item) => item.answer).join(""), official[year], String(year));
+    rows.forEach((item, index) => {
+      assert.equal(item.unit, mapping[index][1], `${year}-${item.number}`);
+    });
+  }
+  const units = new Set(CAP_ENGLISH_BANK.map((item) => item.unit));
+  assert.equal(units.size, 21);
+  for (const unit of Object.keys(ENGLISH_UNITS)) {
+    assert.equal(units.has(unit), true, unit);
+    assert.equal(englishCapPool(unit).length > 0, true, unit);
+  }
+  assert.equal(englishCapPool("evphrase").length > 0, true);
+  assert.equal(englishCapPool("epoem").length > 0, true);
+  assert.equal(englishCapPool("edialog").length > 0, true);
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.equal(html.includes("css/app.css?v=20261225e"), true);
+  assert.equal(html.includes("js/app.js?v=20261225e"), true);
+  assert.equal(englishCapRailUnits()[0].blurb.includes("106–115 年英文科閱讀歷屆選擇題"), true);
+});
+
+test("english rich text skips katex dollar parsing while other subjects keep it", () => {
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const rich = app.slice(app.indexOf("function typesetRich"), app.indexOf("function onClick"));
+  const plain = app.slice(app.indexOf("function rendersEnglishPlainText"), app.indexOf("function typeset("));
+  assert.equal(plain.includes('state.track === "cap" && state.capSubject === "english"'), true);
+  assert.equal(plain.includes("dataset.subject"), false);
+  assert.equal(app.includes("markNav();\n  renderProblems();"), true);
+  assert.equal(rich.includes("rendersEnglishPlainText()"), true);
+  assert.equal(rich.includes("document.createTextNode(text)"), true);
+  assert.equal(rich.includes("text.split(/(\\$[^$]+\\$)/g)"), true);
+  const english = CAP_ENGLISH_BANK.find((item) => item.year === 108 && item.number === 18);
+  assert.equal(english.passage.includes("$20 each person"), true);
+  assert.equal(english.passage.includes("$18"), true);
+  const menu = CAP_ENGLISH_BANK.find((item) => item.year === 112 && item.number === 24);
+  assert.equal(menu.passage.includes("$70"), true);
+  assert.equal(menu.options.B.includes("$230"), true);
+  const card = CAP_ENGLISH_BANK.find((item) => item.year === 114 && item.number === 25);
+  assert.equal(card.steps.some((step) => String(step.t || "").includes("$20")), true);
 });
 
 test("english subject load ignores stale requests and retries after failure", async () => {
@@ -1008,7 +1070,7 @@ test("nature stems and options stay answerable across all 520 items", () => {
   assert.equal(css.includes("grid-template-columns: repeat(2, minmax(0, 1fr))"), true);
   assert.equal(app.includes("function compactPdfCard"), true);
   assert.equal(app.includes("pdf-compact"), true);
-  assert.equal(app.includes("const floor = english ? 400 : 52;"), true);
+  assert.equal(app.includes("const floor = english ? 360 : 52;"), true);
   assert.equal(css.includes('html[data-subject="english"] .pdf-questions .figure'), true);
   assert.equal(css.includes("max-height: 560px"), true);
 });
@@ -1098,8 +1160,8 @@ test("primary navigation is four tabs with dropdown filters and no rail", () => 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(html.includes('id="rail"'), false);
   assert.equal(html.includes('id="filter-bar"'), true);
-  assert.equal(html.includes("css/app.css?v=20261225b"), true);
-  assert.equal(html.includes("js/app.js?v=20261225b"), true);
+  assert.equal(html.includes("css/app.css?v=20261225e"), true);
+  assert.equal(html.includes("js/app.js?v=20261225e"), true);
   const nav = html.slice(html.indexOf('<nav class="site-nav'), html.indexOf("</nav>"));
   assert.equal((nav.match(/<a /g) || []).length, 4);
   assert.equal(nav.includes(">基本功<"), true);
@@ -1138,8 +1200,8 @@ test("papers boot keeps a valid practice date so drill and cap tabs can open", (
 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261225b"), true);
-  assert.equal(html.includes("js/app.js?v=20261225b"), true);
+  assert.equal(html.includes("css/app.css?v=20261225e"), true);
+  assert.equal(html.includes("js/app.js?v=20261225e"), true);
 
   const stateInit = app.slice(app.indexOf("const state = {"), app.indexOf("let natureApi"));
   assert.equal(stateInit.includes('date: ""'), false);
