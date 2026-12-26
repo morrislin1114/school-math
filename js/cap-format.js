@@ -23,3 +23,5 @@ export const CAP_NATURE_SOURCE_NOTE = "題目與參考答案來源：教育部�
 export const CAP_SOCIAL_SOURCE_NOTE = "題目與參考答案來源：教育部國民及學前教育署／臺師大心測中心 106–115 年國中教育會考社會科歷屆試題，僅供個人學習練習使用。";
 
 export const CAP_ENGLISH_SOURCE_NOTE = "題目與參考答案來源：教育部國民及學前教育署／臺師大心測中心 106–115 年國中教育會考英語科閱讀試題，僅供個人學習練習使用。";
+
+export const CAP_CHINESE_SOURCE_NOTE = "題目與參考答案來源：教育部國民及學前教育署／臺師大心測中心國中教育會考國文科試題，僅供個人學習練習使用。";

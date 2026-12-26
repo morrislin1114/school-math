@@ -6,6 +6,7 @@
     "test": "node --test test/drill.test.js",
     "start": "python3 -m http.server 8731",
     "verify:social": "node scripts/verify-social-bank.mjs",
-    "verify:english": "node scripts/verify-english-bank.mjs"
+    "verify:english": "node scripts/verify-english-bank.mjs",
+    "verify:chinese": "node scripts/verify-chinese-bank.mjs"
   }
 }
