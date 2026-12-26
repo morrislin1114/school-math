@@ -1264,7 +1264,7 @@ const CHINESE_PASSAGE_GROUPS = {
 const CHINESE_ACTIVE_115 = ["word", "modern", "chart", "classic", "punct", "glyph", "sound", "poetry", "craft", "classical", "idiom", "compare", "verse", "grammar"];
 
 test("chinese cap bank matches official 115 items", () => {
-  assert.equal(CAP_CHINESE_BANK.length, 42);
+  assert.equal(CAP_CHINESE_BANK.length, 168);
   const official = CHINESE_ITEMS[115];
   const rows = CAP_CHINESE_BANK.filter((item) => item.year === 115).sort((left, right) => left.number - right.number);
   assert.equal(rows.length, 42);
@@ -1306,7 +1306,7 @@ test("chinese cap bank matches official 115 items", () => {
   assert.equal(rows[26].options.B, "②");
   assert.equal(rows[35].stem.includes("✓"), true);
   assert.equal(rows[35].stem.includes("✗"), true);
-  assert.deepEqual(chineseCapYears(), [115]);
+  assert.deepEqual(chineseCapYears(), [115, 114, 113, 112]);
   assert.equal(chineseCapRailUnits().length, 14);
   for (const unit of CHINESE_ACTIVE_115) {
     assert.equal(chineseCapRailUnits().some((item) => item.id === unit), true, unit);

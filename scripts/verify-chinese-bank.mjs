@@ -12,12 +12,48 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ITEMS_DIR = join(ROOT, "js/cap-chinese-items");
 const FIGURE_ROOT = join(ROOT, "assets/cap-chinese-figures");
 const OFFICIAL_ANSWERS = {
+  112: "DDCCDCAAADCABCBDACABCDDBDAABCACBCBBCBADDBD",
+  113: "DDBBCDBCBACCCBCDBADACADAADABDCAABDCCBBBCDB",
+  114: "DBBBAABCCADCCAAACDADDBDBBABCCDCCDADBCADBDB",
   115: "BADADDCCCDBDABAADDABDCBBABBADDCACBCCCACCBB",
 };
 const EXPECTED_COUNTS = {
+  112: 42,
+  113: 42,
+  114: 42,
   115: 42,
 };
 const PASSAGE_GROUPS = {
+  112: [
+    { group: "25-26", numbers: [25, 26] },
+    { group: "27-29", numbers: [27, 28, 29] },
+    { group: "30-31", numbers: [30, 31] },
+    { group: "32-33", numbers: [32, 33] },
+    { group: "34-35", numbers: [34, 35] },
+    { group: "36-38", numbers: [36, 37, 38] },
+    { group: "39-40", numbers: [39, 40] },
+    { group: "41-42", numbers: [41, 42] },
+  ],
+  113: [
+    { group: "25-26", numbers: [25, 26] },
+    { group: "27-28", numbers: [27, 28] },
+    { group: "29-30", numbers: [29, 30] },
+    { group: "31-32", numbers: [31, 32] },
+    { group: "33-35", numbers: [33, 34, 35] },
+    { group: "36-37", numbers: [36, 37] },
+    { group: "38-39", numbers: [38, 39] },
+    { group: "40-42", numbers: [40, 41, 42] },
+  ],
+  114: [
+    { group: "25-26", numbers: [25, 26] },
+    { group: "27-28", numbers: [27, 28] },
+    { group: "29-31", numbers: [29, 30, 31] },
+    { group: "32-33", numbers: [32, 33] },
+    { group: "34-35", numbers: [34, 35] },
+    { group: "36-37", numbers: [36, 37] },
+    { group: "38-39", numbers: [38, 39] },
+    { group: "40-42", numbers: [40, 41, 42] },
+  ],
   115: [
     { group: "24-25", numbers: [24, 25] },
     { group: "26-29", numbers: [26, 27, 28, 29] },
@@ -30,9 +66,26 @@ const PASSAGE_GROUPS = {
   ],
 };
 const FIGURE_REQUIRED = {
+  112: new Set([6, 8, 17, 27, 28, 29, 38]),
+  113: new Set([1, 5, 10, 20, 32, 33]),
+  114: new Set([1, 3, 4, 5, 6, 7, 21, 27, 34, 38]),
   115: new Set([3, 4, 8, 10, 12, 16, 26, 27, 28, 29]),
 };
 const FIGURE_PROBES = {
+  112: [
+    { unit: "chart", figures: ["fig-q17-1.png", "fig-q27-1.png", "fig-q38-1.png"] },
+    { unit: "classic", figures: ["fig-q06-1.png", "fig-q08-1.png"] },
+  ],
+  113: [
+    { unit: "chart", figures: ["fig-q01-1.png", "fig-q05-1.png", "fig-q32-1.png", "fig-q33-1.png"] },
+    { unit: "classic", figures: ["fig-q10-1.png", "fig-q20-1.png"] },
+  ],
+  114: [
+    { unit: "chart", figures: ["fig-q01-1.png", "fig-q06-1.png", "fig-q07-1.png", "fig-q21-1.png", "fig-q27-1.png", "fig-q34-1.png"] },
+    { unit: "classic", figures: ["fig-q03-1.png", "fig-q05-1.png"] },
+    { unit: "verse", figures: ["fig-q04-1.png"] },
+    { unit: "classical", figures: ["fig-q38-1.png"] },
+  ],
   115: [
     { unit: "chart", figures: ["fig-q03-1.png", "fig-q08-1.png"] },
     { unit: "classic", figures: ["fig-q04-1.png", "fig-q10-1.png", "fig-q16-1.png"] },
@@ -41,7 +94,7 @@ const FIGURE_PROBES = {
   ],
 };
 const CITATION_RE = /^\(\d{3}年，第[一二三四五六七八九十]+題\)$/;
-const SIMPLIFIED = /[国门开关东车马龙凤无与专业丛丝丢两严丧个丰临为丽举么义乌乐乔习乡书买乱争于云亚产亩亲亵亿仅从仑仓仪们价众优伙会伞伟传伤伦体佣侠侣侥侦侧侨侩侪侬俣俩俪俭债倾偿储兑党兰关兴兹养兽内冈册写军农冯冲决况冻净凄凉减凑凫凭凯刍劝办务动励劲劳势勋匀匆横气体电压温图]/;
+const SIMPLIFIED = /[国门开关东车马龙凤无与专业丛丝丢两严丧个丰临为丽举么义乌乐乔习乡书买乱争于亚产亩亲亵亿仅从仑仓仪们价众优伙会伞伟传伤伦体佣侠侣侥侦侧侨侩侪侬俣俩俪俭债倾偿储兑党兰关兴兹养兽内冈册写军农冯冲决况冻净凄凉减凑凫凭凯刍劝办务动励劲劳势勋匀横气体电压温图]/;
 const PAGE_NOISE = /請翻頁繼續作答|試題結束|第\s*\d+\s*頁|請不要翻到次頁/;
 const BOILERPLATE_STEPS = /依題意判斷|依題幹判斷|正確選項是|所以選|見解析|其餘選項與題幹的時間、地點或概念不合|與題幹的時間、地點或概念不合|其餘選項與題幹的時間、地點或條件不合|此選項符合題目所考的/;
 const GENERIC_STEPS = /^(所以選[ABCD]。?|正確。?|見解析。?|略。?|待補。?|TODO|TBD|placeholder)$/i;
@@ -613,7 +666,7 @@ for i, page in enumerate(doc):
     print(f"PAGE {i+1} width={w} content={content} ratio={ratio:.3f}")
 `;
   const fallbackScript = `
-import glob, os, subprocess, sys, tempfile
+import glob, os, re, subprocess, sys, tempfile
 from PIL import Image
 pdf_path = sys.argv[1]
 with tempfile.TemporaryDirectory() as tmp:
@@ -622,7 +675,7 @@ with tempfile.TemporaryDirectory() as tmp:
     if rendered.returncode != 0:
         sys.stderr.write(rendered.stderr or rendered.stdout or "pdftoppm failed")
         sys.exit(rendered.returncode or 1)
-    pages = sorted(glob.glob(prefix + "*.png"))
+    pages = sorted(glob.glob(prefix + "*.png"), key=lambda x: int(re.search(r"page-(\\d+)", x).group(1)))
     print("PAGES", len(pages))
     for i, path in enumerate(pages):
         im = Image.open(path).convert("RGB")
