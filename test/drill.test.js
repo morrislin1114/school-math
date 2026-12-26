@@ -1264,7 +1264,7 @@ const CHINESE_PASSAGE_GROUPS = {
 const CHINESE_ACTIVE_115 = ["word", "modern", "chart", "classic", "punct", "glyph", "sound", "poetry", "craft", "classical", "idiom", "compare", "verse", "grammar"];
 
 test("chinese cap bank matches official 115 items", () => {
-  assert.equal(CAP_CHINESE_BANK.length, 168);
+  assert.equal(CAP_CHINESE_BANK.length, 306);
   const official = CHINESE_ITEMS[115];
   const rows = CAP_CHINESE_BANK.filter((item) => item.year === 115).sort((left, right) => left.number - right.number);
   assert.equal(rows.length, 42);
@@ -1306,12 +1306,12 @@ test("chinese cap bank matches official 115 items", () => {
   assert.equal(rows[26].options.B, "②");
   assert.equal(rows[35].stem.includes("✓"), true);
   assert.equal(rows[35].stem.includes("✗"), true);
-  assert.deepEqual(chineseCapYears(), [115, 114, 113, 112]);
-  assert.equal(chineseCapRailUnits().length, 14);
+  assert.deepEqual(chineseCapYears(), [115, 114, 113, 112, 111, 110, 109]);
+  assert.equal(chineseCapRailUnits().length, 15);
   for (const unit of CHINESE_ACTIVE_115) {
     assert.equal(chineseCapRailUnits().some((item) => item.id === unit), true, unit);
   }
-  assert.equal(chineseCapRailUnits().some((item) => item.id === "rhetoric"), false);
+  assert.equal(chineseCapRailUnits().some((item) => item.id === "rhetoric"), true);
   const counts = Object.fromEntries(CHINESE_ACTIVE_115.map((unit) => [unit, chineseCapPool(unit, 115).length]));
   assert.deepEqual(counts, { word: 1, modern: 14, chart: 3, classic: 3, punct: 1, glyph: 1, sound: 1, poetry: 1, craft: 2, classical: 9, idiom: 1, compare: 2, verse: 2, grammar: 1 });
   assert.equal(sampleChineseCapSet("classical", 7, 115).length, 9);
@@ -1320,7 +1320,7 @@ test("chinese cap bank matches official 115 items", () => {
 
 test("every 2026 chinese cap day uses a unit that has real items", () => {
   const rail = chineseCapRailUnits();
-  assert.equal(rail.length, 14);
+  assert.equal(rail.length, 15);
   for (let month = 1; month <= 12; month += 1) {
     const last = new Date(2026, month, 0).getDate();
     for (let day = 1; day <= last; day += 1) {

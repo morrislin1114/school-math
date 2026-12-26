@@ -12,18 +12,52 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ITEMS_DIR = join(ROOT, "js/cap-chinese-items");
 const FIGURE_ROOT = join(ROOT, "assets/cap-chinese-figures");
 const OFFICIAL_ANSWERS = {
+  109: "BDDADBBBCADCCCAAABBBCDDACCBDDBADDABBDCBACACABDCD",
+  110: "ADCBCAADDBBBABCBADCDBDADBCABDCDDDCCBBAACBABDADCD",
+  111: "DAABDCCCBCADCADAAABCDABADCCDBBDCBCDBBADBCD",
   112: "DDCCDCAAADCABCBDACABCDDBDAABCACBCBBCBADDBD",
   113: "DDBBCDBCBACCCBCDBADACADAADABDCAABDCCBBBCDB",
   114: "DBBBAABCCADCCAAACDADDBDBBABCCDCCDADBCADBDB",
   115: "BADADDCCCDBDABAADDABDCBBABBADDCACBCCCACCBB",
 };
 const EXPECTED_COUNTS = {
+  109: 48,
+  110: 48,
+  111: 42,
   112: 42,
   113: 42,
   114: 42,
   115: 42,
 };
 const PASSAGE_GROUPS = {
+  109: [
+    { group: "35-36", numbers: [35, 36] },
+    { group: "37-38", numbers: [37, 38] },
+    { group: "39-40", numbers: [39, 40] },
+    { group: "41-42", numbers: [41, 42] },
+    { group: "43-44", numbers: [43, 44] },
+    { group: "45-46", numbers: [45, 46] },
+    { group: "47-48", numbers: [47, 48] },
+  ],
+  110: [
+    { group: "33-34", numbers: [33, 34] },
+    { group: "35-36", numbers: [35, 36] },
+    { group: "37-38", numbers: [37, 38] },
+    { group: "39-41", numbers: [39, 40, 41] },
+    { group: "42-43", numbers: [42, 43] },
+    { group: "44-45", numbers: [44, 45] },
+    { group: "46-48", numbers: [46, 47, 48] },
+  ],
+  111: [
+    { group: "26-27", numbers: [26, 27] },
+    { group: "28-29", numbers: [28, 29] },
+    { group: "30-31", numbers: [30, 31] },
+    { group: "32-33", numbers: [32, 33] },
+    { group: "34-35", numbers: [34, 35] },
+    { group: "36-38", numbers: [36, 37, 38] },
+    { group: "39-40", numbers: [39, 40] },
+    { group: "41-42", numbers: [41, 42] },
+  ],
   112: [
     { group: "25-26", numbers: [25, 26] },
     { group: "27-29", numbers: [27, 28, 29] },
@@ -66,12 +100,28 @@ const PASSAGE_GROUPS = {
   ],
 };
 const FIGURE_REQUIRED = {
+  109: new Set([1, 5, 7, 35, 36]),
+  110: new Set([3, 13, 16]),
+  111: new Set([1, 4, 11, 21, 25, 26, 27, 34, 35, 36]),
   112: new Set([6, 8, 17, 27, 28, 29, 38]),
   113: new Set([1, 5, 10, 20, 32, 33]),
   114: new Set([1, 3, 4, 5, 6, 7, 21, 27, 34, 38]),
   115: new Set([3, 4, 8, 10, 12, 16, 26, 27, 28, 29]),
 };
 const FIGURE_PROBES = {
+  109: [
+    { unit: "chart", figures: ["fig-q01-1.png", "fig-q07-1.png", "fig-q36-1.png"] },
+    { unit: "modern", figures: ["fig-q05-1.png", "fig-q35-1.png"] },
+  ],
+  110: [
+    { unit: "chart", figures: ["fig-q03-1.png", "fig-q16-1.png"] },
+    { unit: "glyph", figures: ["fig-q13-1.png"] },
+  ],
+  111: [
+    { unit: "chart", figures: ["fig-q01-1.png", "fig-q11-1.png", "fig-q25-1.png", "fig-q26-1.png"] },
+    { unit: "classic", figures: ["fig-q04-1.png", "fig-q21-1.png"] },
+    { unit: "modern", figures: ["fig-q34-1.png", "fig-q36-1.png"] },
+  ],
   112: [
     { unit: "chart", figures: ["fig-q17-1.png", "fig-q27-1.png", "fig-q38-1.png"] },
     { unit: "classic", figures: ["fig-q06-1.png", "fig-q08-1.png"] },
@@ -374,7 +424,7 @@ async function verifyYears(years) {
       }
       const fields = textFields(item);
       for (const text of fields) {
-        if (SIMPLIFIED.test(text)) fail(`${key}: simplified Chinese in ${text.slice(0, 24)}`);
+        if (SIMPLIFIED.test(text.replaceAll("于歸", "").replaceAll("淳于", ""))) fail(`${key}: simplified Chinese in ${text.slice(0, 24)}`);
         if (text.includes("\uFFFD") || /[\uE000-\uF8FF]/.test(text) || text.includes("\u{1F3F4}")) fail(`${key}: garbled characters`);
         if (PAGE_NOISE.test(text)) fail(`${key}: leftover page header/footer`);
       }
