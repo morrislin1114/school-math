@@ -1235,7 +1235,7 @@ function englishCapIncludedYears() {
 }
 
 function chineseCapIncludedYears() {
-  return [115];
+  return [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];
 }
 
 function paperUnitHasPractice(unit) {
@@ -2736,10 +2736,10 @@ async function runSelftest() {
     assert(document.querySelector(".kicker").textContent === "國中會考國文", "chinese cap heading");
     assert(document.querySelector("#filter-subject").value === "chinese", "chinese subject select");
     assert(document.querySelectorAll("#filter-unit optgroup").length === 2, "chinese domains");
-    assert(document.querySelectorAll("#filter-unit option").length === 14, "chinese units");
-    assert(![...document.querySelectorAll("#filter-unit option")].some((option) => option.value === "rhetoric"), "chinese hides rhetoric");
-    assert(document.querySelector("#filter-year").options.length === 2, "chinese years");
-    assert([...document.querySelector("#filter-year").options].map((option) => option.textContent).join(",") === "各年,115年", "chinese year labels");
+    assert(document.querySelectorAll("#filter-unit option").length === 15, "chinese units");
+    assert([...document.querySelectorAll("#filter-unit option")].some((option) => option.value === "rhetoric"), "chinese shows rhetoric");
+    assert(document.querySelector("#filter-year").options.length === 11, "chinese years");
+    assert([...document.querySelector("#filter-year").options].map((option) => option.textContent).join(",") === "各年,115年,114年,113年,112年,111年,110年,109年,108年,107年,106年", "chinese year labels");
     assert(document.querySelector(".source").textContent.includes("國文科"), "chinese source");
     const chineseCards = [...problemsEl.querySelectorAll(".card")];
     assert(chineseCards.length >= 1 && chineseCards.length <= 10, "chinese cards");
@@ -2832,7 +2832,9 @@ async function runSelftest() {
     assert(chinesePractice.getAttribute("href").includes("subject=chinese&unit=classical"), "chinese classical practice href");
     setFilter("#filter-view", "rhetoric");
     assert(document.querySelector("h1").textContent === "修辭", "chinese rhetoric heading");
-    assert(![...document.querySelectorAll("a")].some((node) => node.textContent.includes("練這個單元")), "chinese rhetoric hides practice");
+    const rhetoricPractice = [...document.querySelectorAll("a")].find((node) => node.textContent.includes("練這個單元"));
+    assert(rhetoricPractice, "chinese rhetoric has practice link");
+    assert(rhetoricPractice.getAttribute("href").includes("subject=chinese&unit=rhetoric"), "chinese rhetoric practice href");
 
     setFilter("#filter-subject", "nature");
     if (document.querySelector("#filter-view").value !== "overview") setFilter("#filter-view", "overview");

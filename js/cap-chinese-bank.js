@@ -1,6 +1,9 @@
 import { hashString, mulberry32 } from "./engine.js";
 import { CHINESE_DOMAIN, CHINESE_UNITS } from "./chinese-topics.js";
 import { formatCitation } from "./cap-format.js";
+import { ITEMS as ITEMS_106 } from "./cap-chinese-items/106.js";
+import { ITEMS as ITEMS_107 } from "./cap-chinese-items/107.js";
+import { ITEMS as ITEMS_108 } from "./cap-chinese-items/108.js";
 import { ITEMS as ITEMS_109 } from "./cap-chinese-items/109.js";
 import { ITEMS as ITEMS_110 } from "./cap-chinese-items/110.js";
 import { ITEMS as ITEMS_111 } from "./cap-chinese-items/111.js";
@@ -14,7 +17,7 @@ export const CAP_CHINESE_UNIT_ORDER = [
   "classical", "poetry", "verse", "modern", "chart", "craft", "compare",
 ];
 
-const RAW = [ITEMS_109, ITEMS_110, ITEMS_111, ITEMS_112, ITEMS_113, ITEMS_114, ITEMS_115].flat().map((item) => ({
+const RAW = [ITEMS_106, ITEMS_107, ITEMS_108, ITEMS_109, ITEMS_110, ITEMS_111, ITEMS_112, ITEMS_113, ITEMS_114, ITEMS_115].flat().map((item) => ({
   ...item,
   figures: item.figures || [],
   passage: item.passage || "",
@@ -84,7 +87,7 @@ export function chineseCapRailUnits() {
     name: CHINESE_UNITS[id],
     domain: CHINESE_DOMAIN[id],
     grade: "會考",
-    blurb: `${CHINESE_UNITS[id]}的 109–115 年國文科會考歷屆選擇題。`,
+    blurb: `${CHINESE_UNITS[id]}的 106–115 年國文科會考歷屆選擇題。`,
     hint: "",
   }));
 }

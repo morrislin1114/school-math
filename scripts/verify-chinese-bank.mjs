@@ -12,6 +12,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ITEMS_DIR = join(ROOT, "js/cap-chinese-items");
 const FIGURE_ROOT = join(ROOT, "assets/cap-chinese-figures");
 const OFFICIAL_ANSWERS = {
+  106: "BDCCACCBDDAADABCCBBBCACBDABDCCAADCBACDBDABADBADB",
+  107: "CBADABDACABABCBAABDACCCDCACDCBBADADBCDCDBADCBDBD",
+  108: "DADCDDACBAADCBCCDBACABABBCCDCCABDDAACBADBDBDCBAB",
   109: "BDDADBBBCADCCCAAABBBCDDACCBDDBADDABBDCBACACABDCD",
   110: "ADCBCAADDBBBABCBADCDBDADBCABDCDDDCCBBAACBABDADCD",
   111: "DAABDCCCBCADCADAAABCDABADCCDBBDCBCDBBADBCD",
@@ -21,6 +24,9 @@ const OFFICIAL_ANSWERS = {
   115: "BADADDCCCDBDABAADDABDCBBABBADDCACBCCCACCBB",
 };
 const EXPECTED_COUNTS = {
+  106: 48,
+  107: 48,
+  108: 48,
   109: 48,
   110: 48,
   111: 42,
@@ -30,6 +36,33 @@ const EXPECTED_COUNTS = {
   115: 42,
 };
 const PASSAGE_GROUPS = {
+  106: [
+    { group: "35-36", numbers: [35, 36] },
+    { group: "37-38", numbers: [37, 38] },
+    { group: "39-40", numbers: [39, 40] },
+    { group: "41-42", numbers: [41, 42] },
+    { group: "43-44", numbers: [43, 44] },
+    { group: "45-46", numbers: [45, 46] },
+    { group: "47-48", numbers: [47, 48] },
+  ],
+  107: [
+    { group: "34-35", numbers: [34, 35] },
+    { group: "36-37", numbers: [36, 37] },
+    { group: "38-39", numbers: [38, 39] },
+    { group: "40-41", numbers: [40, 41] },
+    { group: "42-43", numbers: [42, 43] },
+    { group: "44-46", numbers: [44, 45, 46] },
+    { group: "47-48", numbers: [47, 48] },
+  ],
+  108: [
+    { group: "35-36", numbers: [35, 36] },
+    { group: "37-38", numbers: [37, 38] },
+    { group: "39-40", numbers: [39, 40] },
+    { group: "41-42", numbers: [41, 42] },
+    { group: "43-44", numbers: [43, 44] },
+    { group: "45-46", numbers: [45, 46] },
+    { group: "47-48", numbers: [47, 48] },
+  ],
   109: [
     { group: "35-36", numbers: [35, 36] },
     { group: "37-38", numbers: [37, 38] },
@@ -100,6 +133,9 @@ const PASSAGE_GROUPS = {
   ],
 };
 const FIGURE_REQUIRED = {
+  106: new Set([9, 10, 22, 24, 30]),
+  107: new Set([4, 20, 36, 37, 39]),
+  108: new Set([18, 20, 42, 43, 44]),
   109: new Set([1, 5, 7, 35, 36]),
   110: new Set([3, 13, 16]),
   111: new Set([1, 4, 11, 21, 25, 26, 27, 34, 35, 36]),
@@ -109,6 +145,21 @@ const FIGURE_REQUIRED = {
   115: new Set([3, 4, 8, 10, 12, 16, 26, 27, 28, 29]),
 };
 const FIGURE_PROBES = {
+  106: [
+    { unit: "chart", figures: ["fig-q10-1.png", "fig-q22-1.png"] },
+    { unit: "classic", figures: ["fig-q09-1.png", "fig-q24-1.png"] },
+    { unit: "grammar", figures: ["fig-q30-1.png"] },
+  ],
+  107: [
+    { unit: "chart", figures: ["fig-q04-1.png", "fig-q36-1.png"] },
+    { unit: "poetry", figures: ["fig-q20-1.png"] },
+    { unit: "classic", figures: ["fig-q39-1.png"] },
+  ],
+  108: [
+    { unit: "chart", figures: ["fig-q20-1.png", "fig-q42-1.png"] },
+    { unit: "classic", figures: ["fig-q18-1.png"] },
+    { unit: "verse", figures: ["fig-q43-1.png"] },
+  ],
   109: [
     { unit: "chart", figures: ["fig-q01-1.png", "fig-q07-1.png", "fig-q36-1.png"] },
     { unit: "modern", figures: ["fig-q05-1.png", "fig-q35-1.png"] },

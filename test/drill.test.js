@@ -937,8 +937,8 @@ test("english cap bank covers 106-115 reading items", () => {
   assert.equal(englishCapPool("epoem").length > 0, true);
   assert.equal(englishCapPool("edialog").length > 0, true);
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261226a"), true);
-  assert.equal(html.includes("js/app.js?v=20261226a"), true);
+  assert.equal(html.includes("css/app.css?v=20261227a"), true);
+  assert.equal(html.includes("js/app.js?v=20261227a"), true);
   assert.equal(englishCapRailUnits()[0].blurb.includes("106–115 年英文科閱讀歷屆選擇題"), true);
 });
 
@@ -1172,8 +1172,8 @@ test("primary navigation is four tabs with dropdown filters and no rail", () => 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(html.includes('id="rail"'), false);
   assert.equal(html.includes('id="filter-bar"'), true);
-  assert.equal(html.includes("css/app.css?v=20261226a"), true);
-  assert.equal(html.includes("js/app.js?v=20261226a"), true);
+  assert.equal(html.includes("css/app.css?v=20261227a"), true);
+  assert.equal(html.includes("js/app.js?v=20261227a"), true);
   const nav = html.slice(html.indexOf('<nav class="site-nav'), html.indexOf("</nav>"));
   assert.equal((nav.match(/<a /g) || []).length, 4);
   assert.equal(nav.includes(">基本功<"), true);
@@ -1212,8 +1212,8 @@ test("papers boot keeps a valid practice date so drill and cap tabs can open", (
 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261226a"), true);
-  assert.equal(html.includes("js/app.js?v=20261226a"), true);
+  assert.equal(html.includes("css/app.css?v=20261227a"), true);
+  assert.equal(html.includes("js/app.js?v=20261227a"), true);
 
   const stateInit = app.slice(app.indexOf("const state = {"), app.indexOf("let natureApi"));
   assert.equal(stateInit.includes('date: ""'), false);
@@ -1247,6 +1247,15 @@ test("papers boot keeps a valid practice date so drill and cap tabs can open", (
 });
 
 const OFFICIAL_CHINESE_ANSWERS = {
+  106: "BDCCACCBDDAADABCCBBBCACBDABDCCAADCBACDBDABADBADB",
+  107: "CBADABDACABABCBAABDACCCDCACDCBBADADBCDCDBADCBDBD",
+  108: "DADCDDACBAADCBCCDBACABABBCCDCCABDDAACBADBDBDCBAB",
+  109: "BDDADBBBCADCCCAAABBBCDDACCBDDBADDABBDCBACACABDCD",
+  110: "ADCBCAADDBBBABCBADCDBDADBCABDCDDDCCBBAACBABDADCD",
+  111: "DAABDCCCBCADCADAAABCDABADCCDBBDCBCDBBADBCD",
+  112: "DDCCDCAAADCABCBDACABCDDBDAABCACBCBBCBADDBD",
+  113: "DDBBCDBCBACCCBCDBADACADAADABDCAABDCCBBBCDB",
+  114: "DBBBAABCCADCCAAACDADDBDBBABCCDCCDADBCADBDB",
   115: "BADADDCCCDBDABAADDABDCBBABBADDCACBCCCACCBB",
 };
 const CHINESE_PASSAGE_GROUPS = {
@@ -1264,7 +1273,7 @@ const CHINESE_PASSAGE_GROUPS = {
 const CHINESE_ACTIVE_115 = ["word", "modern", "chart", "classic", "punct", "glyph", "sound", "poetry", "craft", "classical", "idiom", "compare", "verse", "grammar"];
 
 test("chinese cap bank matches official 115 items", () => {
-  assert.equal(CAP_CHINESE_BANK.length, 306);
+  assert.equal(CAP_CHINESE_BANK.length, 450);
   const official = CHINESE_ITEMS[115];
   const rows = CAP_CHINESE_BANK.filter((item) => item.year === 115).sort((left, right) => left.number - right.number);
   assert.equal(rows.length, 42);
@@ -1306,7 +1315,7 @@ test("chinese cap bank matches official 115 items", () => {
   assert.equal(rows[26].options.B, "②");
   assert.equal(rows[35].stem.includes("✓"), true);
   assert.equal(rows[35].stem.includes("✗"), true);
-  assert.deepEqual(chineseCapYears(), [115, 114, 113, 112, 111, 110, 109]);
+  assert.deepEqual(chineseCapYears(), [115, 114, 113, 112, 111, 110, 109, 108, 107, 106]);
   assert.equal(chineseCapRailUnits().length, 15);
   for (const unit of CHINESE_ACTIVE_115) {
     assert.equal(chineseCapRailUnits().some((item) => item.id === unit), true, unit);
@@ -1359,22 +1368,44 @@ test("chinese papers and focus expose practice links for units with included yea
   assert.equal(hasPractice.includes("chineseCapIncludedYears()"), true);
   assert.equal(hasPractice.includes("(CHINESE_ITEMS[year] || []).some(([, id]) => id === unit)"), true);
   assert.equal(app.includes("function chineseCapIncludedYears()"), true);
-  assert.equal(app.includes("return [115];"), true);
+  assert.equal(app.includes("return [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];"), true);
   assert.equal(href.includes('state.paperSubject === "chinese"'), true);
   assert.equal(href.includes("./?track=cap&subject=chinese&unit=${unit}"), true);
   assert.equal(app.includes('addOption(subject, "chinese", "國文"'), true);
   assert.equal(html.includes('capSubject === "chinese"'), true);
-  assert.equal(html.includes("css/app.css?v=20261226a"), true);
-  assert.equal(html.includes("js/app.js?v=20261226a"), true);
-  const includedYears = [115];
+  assert.equal(html.includes("css/app.css?v=20261227a"), true);
+  assert.equal(html.includes("js/app.js?v=20261227a"), true);
+  const includedYears = [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];
   const active = new Set(includedYears.flatMap((year) => (CHINESE_ITEMS[year] || []).map(([, unit]) => unit)));
-  assert.equal(active.size, 14);
-  assert.equal(active.has("rhetoric"), false);
-  for (const unit of CHINESE_ACTIVE_115) {
+  assert.equal(active.size, 15);
+  assert.equal(active.has("rhetoric"), true);
+  assert.equal(chineseCapPool("rhetoric").length, 2);
+  for (const unit of [...CHINESE_ACTIVE_115, "rhetoric"]) {
     assert.equal(active.has(unit), true, unit);
     assert.equal(chineseCapRailUnits().some((item) => item.id === unit), true, unit);
     assert.equal(chineseCapPool(unit).length > 0, true, unit);
   }
+});
+
+test("chinese cap bank covers official 106-115 items", () => {
+  assert.equal(CAP_CHINESE_BANK.length, 450);
+  assert.deepEqual(chineseCapYears(), [115, 114, 113, 112, 111, 110, 109, 108, 107, 106]);
+  const counts = { 106: 48, 107: 48, 108: 48, 109: 48, 110: 48, 111: 42, 112: 42, 113: 42, 114: 42, 115: 42 };
+  for (const year of [106, 107, 108, 109, 110, 111, 112, 113, 114, 115]) {
+    const official = CHINESE_ITEMS[year];
+    const rows = CAP_CHINESE_BANK.filter((item) => item.year === year).sort((left, right) => left.number - right.number);
+    assert.equal(rows.length, counts[year], String(year));
+    assert.equal(rows.map((item) => item.answer).join(""), OFFICIAL_CHINESE_ANSWERS[year], String(year));
+    rows.forEach((item, index) => {
+      const [label, unit] = official[index];
+      const key = `${item.year}-${item.number}`;
+      assert.equal(item.number, Number(label), key);
+      assert.equal(item.unit, unit, key);
+      assert.equal(item.steps.length > 0, true, key);
+    });
+  }
+  assert.equal(chineseCapPool("rhetoric").map((item) => `${item.year}-${item.number}`).sort().join(","), "106-16,109-44");
+  assert.equal(chineseCapRailUnits()[0].blurb.includes("106–115 年國文科會考歷屆選擇題"), true);
 });
 
 test("chinese rich text skips katex dollar parsing while other subjects keep it", () => {
