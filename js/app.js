@@ -13,7 +13,8 @@ import { capDraftKey, capPool, capRailUnits, capSeed, capUnitForDate, capVariant
 import { createNatureBankLoader, createRequestGate } from "./cap-nature-load.js";
 import { createSocialBankLoader } from "./cap-social-load.js";
 import { createEnglishBankLoader } from "./cap-english-load.js";
-import { CAP_ENGLISH_SOURCE_NOTE, CAP_NATURE_SOURCE_NOTE, CAP_SOCIAL_SOURCE_NOTE, CAP_SOURCE_NOTE } from "./cap-format.js";
+import { createChineseBankLoader } from "./cap-chinese-load.js";
+import { CAP_CHINESE_SOURCE_NOTE, CAP_ENGLISH_SOURCE_NOTE, CAP_NATURE_SOURCE_NOTE, CAP_SOCIAL_SOURCE_NOTE, CAP_SOURCE_NOTE } from "./cap-format.js";
 import { recordVisit } from "./visits.js";
 import { PAPERS, SUBJECTS, driveFile, paperByYear, paperFile, subjectById } from "./papers.js";
 import { PAPER_ITEMS, TOPIC_DOMAIN, TOPIC_DOMAIN_ORDER, TOPIC_UNITS, examFocus, itemCaption, itemsByUnit } from "./paper-topics.js";
@@ -55,20 +56,23 @@ const state = {
   paperUnit: "angle",
   paperFocus: "",
   capYear: 0,
-  capSubject: params.get("track") === "cap" && (params.get("subject") === "nature" || params.get("subject") === "social" || params.get("subject") === "english")
+  capSubject: params.get("track") === "cap" && (params.get("subject") === "nature" || params.get("subject") === "social" || params.get("subject") === "english" || params.get("subject") === "chinese")
     ? params.get("subject")
     : "math",
 };
 let natureApi = null;
 let socialApi = null;
 let englishApi = null;
+let chineseApi = null;
 let natureBootFailed = false;
 let socialBootFailed = false;
 let englishBootFailed = false;
+let chineseBootFailed = false;
 const capSubjectGate = createRequestGate();
 const natureBankLoader = createNatureBankLoader(() => import("./cap-nature-bank.js"));
 const socialBankLoader = createSocialBankLoader(() => import("./cap-social-bank.js"));
 const englishBankLoader = createEnglishBankLoader(() => import("./cap-english-bank.js"));
+const chineseBankLoader = createChineseBankLoader(() => import("./cap-chinese-bank.js"));
 let store = loadStore();
 
 const filterEl = document.getElementById("filter-bar");
@@ -127,6 +131,17 @@ async function boot() {
       englishBootFailed = true;
     }
   }
+  if (isCap() && isChineseCap()) {
+    setNatureLoadNote("載入國文科題庫中…");
+    try {
+      await ensureChineseBank();
+    } catch (error) {
+      console.error(error);
+      state.capSubject = "math";
+      store = loadStore();
+      chineseBootFailed = true;
+    }
+  }
   if (isPapers()) {
     applyPaperRoute();
     renderPapers();
@@ -138,6 +153,7 @@ async function boot() {
   if (natureBootFailed) setNatureLoadNote("自然科題庫載入失敗，請再試一次", true);
   if (socialBootFailed) setNatureLoadNote("社會科題庫載入失敗，請再試一次", true);
   if (englishBootFailed) setNatureLoadNote("英文科題庫載入失敗，請再試一次", true);
+  if (chineseBootFailed) setNatureLoadNote("國文科題庫載入失敗，請再試一次", true);
   if (SELFTEST) await runSelftest();
   else recordVisit();
 }
@@ -160,6 +176,12 @@ async function ensureEnglishBank() {
   return englishApi;
 }
 
+async function ensureChineseBank() {
+  if (chineseApi) return chineseApi;
+  chineseApi = await chineseBankLoader.load();
+  return chineseApi;
+}
+
 function setNatureLoadNote(text, isError = false) {
   if (!text) {
     loadNote.hidden = true;
@@ -177,6 +199,7 @@ function storageKey() {
   if (isNatureCap()) return "school-math-cap-nature-v1";
   if (isSocialCap()) return "school-math-cap-social-v1";
   if (isEnglishCap()) return "school-math-cap-english-v1";
+  if (isChineseCap()) return "school-math-cap-chinese-v1";
   return "school-math-cap-v2";
 }
 
@@ -185,6 +208,7 @@ function units() {
     if (isNatureCap()) return natureApi.natureCapRailUnits();
     if (isSocialCap()) return socialApi.socialCapRailUnits();
     if (isEnglishCap()) return englishApi.englishCapRailUnits();
+    if (isChineseCap()) return chineseApi.chineseCapRailUnits();
     return capRailUnits();
   }
   return unitsFor(state.track);
@@ -201,6 +225,7 @@ function dayUnit(date = state.date) {
     if (isNatureCap()) return natureApi.natureCapUnitForDate(effectiveDate);
     if (isSocialCap()) return socialApi.socialCapUnitForDate(effectiveDate);
     if (isEnglishCap()) return englishApi.englishCapUnitForDate(effectiveDate);
+    if (isChineseCap()) return chineseApi.chineseCapUnitForDate(effectiveDate);
     return capUnitForDate(effectiveDate);
   }
   return unitForDate(effectiveDate, state.track);
@@ -222,14 +247,19 @@ function isEnglishCap() {
   return state.track === "cap" && state.capSubject === "english";
 }
 
+function isChineseCap() {
+  return state.track === "cap" && state.capSubject === "chinese";
+}
+
 function normalizeCapSubject(subject) {
-  return subject === "nature" || subject === "social" || subject === "english" ? subject : "math";
+  return subject === "nature" || subject === "social" || subject === "english" || subject === "chinese" ? subject : "math";
 }
 
 function currentCapPool(unitId, year = 0) {
   if (isNatureCap()) return natureApi.natureCapPool(unitId, year);
   if (isSocialCap()) return socialApi.socialCapPool(unitId, year);
   if (isEnglishCap()) return englishApi.englishCapPool(unitId, year);
+  if (isChineseCap()) return chineseApi.chineseCapPool(unitId, year);
   return capPool(unitId, year);
 }
 
@@ -237,12 +267,14 @@ function currentCapSource() {
   if (isNatureCap()) return CAP_NATURE_SOURCE_NOTE;
   if (isSocialCap()) return CAP_SOCIAL_SOURCE_NOTE;
   if (isEnglishCap()) return CAP_ENGLISH_SOURCE_NOTE;
+  if (isChineseCap()) return CAP_CHINESE_SOURCE_NOTE;
   return CAP_SOURCE_NOTE;
 }
 
 function currentCapYears() {
   if (isSocialCap()) return socialApi.socialCapYears();
   if (isEnglishCap()) return englishApi.englishCapYears();
+  if (isChineseCap()) return chineseApi.chineseCapYears();
   return PAPERS.map((paper) => paper.year);
 }
 
@@ -334,6 +366,9 @@ function draftKey() {
   if (isCap() && isEnglishCap()) {
     return englishApi.englishCapDraftKey(state.date, state.unitId, state.variant, state.capYear);
   }
+  if (isCap() && isChineseCap()) {
+    return chineseApi.chineseCapDraftKey(state.date, state.unitId, state.variant, state.capYear);
+  }
   if (isCap()) return capDraftKey(state.date, state.unitId, state.variant, state.capYear);
   return `${state.date}|${state.unitId}|${state.variant}`;
 }
@@ -341,6 +376,7 @@ function draftKey() {
 function variantKey() {
   if (isCap() && isSocialCap()) return socialApi.socialCapVariantKey(state.date, state.unitId, state.capYear);
   if (isCap() && isEnglishCap()) return englishApi.englishCapVariantKey(state.date, state.unitId, state.capYear);
+  if (isCap() && isChineseCap()) return chineseApi.chineseCapVariantKey(state.date, state.unitId, state.capYear);
   if (isCap()) return capVariantKey(state.date, state.unitId, state.capYear);
   return `${state.date}|${state.unitId}`;
 }
@@ -465,6 +501,7 @@ function applyInitialRoute() {
   if (isCap()) state.capSubject = normalizeCapSubject(params.get("subject"));
   if (isSocialCap() && state.capYear && !socialApi.socialCapYears().includes(state.capYear)) state.capYear = 0;
   if (isEnglishCap() && state.capYear && !englishApi.englishCapYears().includes(state.capYear)) state.capYear = 0;
+  if (isChineseCap() && state.capYear && !chineseApi.chineseCapYears().includes(state.capYear)) state.capYear = 0;
   const requested = units().find((unit) => unit.id === params.get("unit"));
   state.unitId = (requested || dayUnit()).id;
   const fromUrl = Number(params.get("variant"));
@@ -480,6 +517,7 @@ function syncUrl() {
     if (isNatureCap()) next.set("subject", "nature");
     if (isSocialCap()) next.set("subject", "social");
     if (isEnglishCap()) next.set("subject", "english");
+    if (isChineseCap()) next.set("subject", "chinese");
     if (state.capYear) next.set("year", String(state.capYear));
   }
   next.set("date", state.date);
@@ -511,8 +549,14 @@ function loadProblems() {
               englishApi.englishCapSeed(state.date, state.unitId, state.variant, state.capYear),
               state.capYear,
             )
-            : sampleCapSet(state.unitId, capSeed(state.date, state.unitId, state.variant, state.capYear), state.capYear);
-      state.problems = picked.map(isNatureCap() ? natureApi.natureToProblem : isSocialCap() ? socialApi.socialToProblem : isEnglishCap() ? englishApi.englishToProblem : toProblem);
+            : isChineseCap()
+              ? chineseApi.sampleChineseCapSet(
+                state.unitId,
+                chineseApi.chineseCapSeed(state.date, state.unitId, state.variant, state.capYear),
+                state.capYear,
+              )
+              : sampleCapSet(state.unitId, capSeed(state.date, state.unitId, state.variant, state.capYear), state.capYear);
+      state.problems = picked.map(isNatureCap() ? natureApi.natureToProblem : isSocialCap() ? socialApi.socialToProblem : isEnglishCap() ? englishApi.englishToProblem : isChineseCap() ? chineseApi.chineseToProblem : toProblem);
       state.error = state.problems.length ? "" : "這個範圍沒有歷屆選擇題。";
     } else {
       state.problems = buildSet(unit, seedFor(state.date, unit.id, state.variant), planFor(state.track));
@@ -540,7 +584,7 @@ function renderAll() {
   renderMast();
   markNav();
   renderProblems();
-  document.title = `${isCap() ? (isNatureCap() ? "自然會考每日十題" : isSocialCap() ? "社會會考每日十題" : isEnglishCap() ? "英文會考每日十題" : "會考每日十題") : "每日十題"}・${currentUnit().name}`;
+  document.title = `${isCap() ? (isNatureCap() ? "自然會考每日十題" : isSocialCap() ? "社會會考每日十題" : isEnglishCap() ? "英文會考每日十題" : isChineseCap() ? "國文會考每日十題" : "會考每日十題") : "每日十題"}・${currentUnit().name}`;
   document.body.dataset.track = state.track;
   document.body.dataset.unit = state.unitId;
   document.body.dataset.date = state.date;
@@ -609,6 +653,7 @@ function renderFilterBar() {
     addOption(subject, "nature", "自然", state.capSubject === "nature");
     addOption(subject, "social", "社會", state.capSubject === "social");
     addOption(subject, "english", "英文", state.capSubject === "english");
+    addOption(subject, "chinese", "國文", state.capSubject === "chinese");
     filterEl.append(filterField("科目", subject));
   }
   const unit = makeSelect("filter-unit", "unit");
@@ -633,7 +678,7 @@ function renderMast() {
 
   const kicker = document.createElement("p");
   kicker.className = "kicker";
-  kicker.textContent = isCap() ? (isNatureCap() ? "國中會考自然" : isSocialCap() ? "國中會考社會" : isEnglishCap() ? "國中會考英文" : "國中會考數學") : "國中數學基本功";
+  kicker.textContent = isCap() ? (isNatureCap() ? "國中會考自然" : isSocialCap() ? "國中會考社會" : isEnglishCap() ? "國中會考英文" : isChineseCap() ? "國中會考國文" : "國中會考數學") : "國中數學基本功";
 
   const heading = document.createElement("h1");
   heading.textContent = unit.name;
@@ -1189,6 +1234,10 @@ function englishCapIncludedYears() {
   return [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];
 }
 
+function chineseCapIncludedYears() {
+  return [115];
+}
+
 function paperUnitHasPractice(unit) {
   if (state.paperSubject === "nature") return Boolean(NATURE_UNITS[unit]);
   if (state.paperSubject === "social") {
@@ -1196,6 +1245,9 @@ function paperUnitHasPractice(unit) {
   }
   if (state.paperSubject === "english") {
     return englishCapIncludedYears().some((year) => (ENGLISH_ITEMS[year] || []).some(([, id]) => id === unit));
+  }
+  if (state.paperSubject === "chinese") {
+    return chineseCapIncludedYears().some((year) => (CHINESE_ITEMS[year] || []).some(([, id]) => id === unit));
   }
   if (state.paperSubject === "math") return unitsFor("cap").some((item) => item.id === unit);
   return false;
@@ -1205,6 +1257,7 @@ function paperPracticeHref(unit) {
   if (state.paperSubject === "nature") return `./?track=cap&subject=nature&unit=${unit}`;
   if (state.paperSubject === "social") return `./?track=cap&subject=social&unit=${unit}`;
   if (state.paperSubject === "english") return `./?track=cap&subject=english&unit=${unit}`;
+  if (state.paperSubject === "chinese") return `./?track=cap&subject=chinese&unit=${unit}`;
   return `./?track=cap&unit=${unit}`;
 }
 
@@ -1514,7 +1567,7 @@ function stepList(problem, className, textClass, mathClass) {
 }
 
 function rendersEnglishPlainText() {
-  return state.track === "cap" && state.capSubject === "english";
+  return state.track === "cap" && (state.capSubject === "english" || state.capSubject === "chinese");
 }
 
 function typeset(node, latex, display) {
@@ -1632,7 +1685,7 @@ function selectTrack(track, subject = "", view = "") {
     if (nextView !== "year") nextSubject = focusSubject(nextSubject);
   }
   const nextCapSubject = track === "cap"
-    ? (subject === "nature" || subject === "social" || subject === "english"
+    ? (subject === "nature" || subject === "social" || subject === "english" || subject === "chinese"
       ? subject
       : (!subject && isCap() ? normalizeCapSubject(state.capSubject) : "math"))
     : "math";
@@ -1667,6 +1720,7 @@ function selectTrack(track, subject = "", view = "") {
     state.capSubject = normalizeCapSubject(subjectId);
     if (isSocialCap() && state.capYear && !socialApi.socialCapYears().includes(state.capYear)) state.capYear = 0;
     if (isEnglishCap() && state.capYear && !englishApi.englishCapYears().includes(state.capYear)) state.capYear = 0;
+    if (isChineseCap() && state.capYear && !chineseApi.chineseCapYears().includes(state.capYear)) state.capYear = 0;
     store = loadStore();
     const keep = units().find((unit) => unit.id === keepId);
     state.unitId = (keep || dayUnit()).id;
@@ -1734,6 +1788,26 @@ function selectTrack(track, subject = "", view = "") {
       });
     return;
   }
+  if (track === "cap" && nextCapSubject === "chinese" && !chineseApi) {
+    const reqId = capSubjectGate.next();
+    setNatureLoadNote("載入國文科題庫中…");
+    ensureChineseBank()
+      .then(() => {
+        if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
+        finishCap("chinese");
+      })
+      .catch((error) => {
+        console.error(error);
+        if (!capSubjectGate.isCurrent(reqId)) return;
+        state.track = previousTrack;
+        state.capSubject = previousSubject;
+        store = loadStore();
+        if (state.track === "papers") renderPapers();
+        else renderAll();
+        setNatureLoadNote("國文科題庫載入失敗，請再試一次", true);
+      });
+    return;
+  }
   if (track === "cap") finishCap(nextCapSubject);
   else {
     ensurePracticeDate();
@@ -1788,6 +1862,19 @@ async function selectCapSubject(subject) {
       console.error(error);
       if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
       setNatureLoadNote("英文科題庫載入失敗，請再試一次", true);
+      renderFilterBar();
+      return;
+    }
+    if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
+  }
+  if (next === "chinese") {
+    setNatureLoadNote("載入國文科題庫中…");
+    try {
+      await ensureChineseBank();
+    } catch (error) {
+      console.error(error);
+      if (!capSubjectGate.isCurrent(reqId) || state.track !== "cap") return;
+      setNatureLoadNote("國文科題庫載入失敗，請再試一次", true);
       renderFilterBar();
       return;
     }
@@ -2180,9 +2267,9 @@ function blockHeight(node, gauge) {
 
 function compactPdfCard(card, limit) {
   const figures = [...card.querySelectorAll(".figure")];
-  const english = isEnglishCap();
-  const floor = english ? 360 : 52;
-  const fallback = english ? 560 : 132;
+  const illustrated = isEnglishCap() || isChineseCap();
+  const floor = illustrated ? 360 : 52;
+  const fallback = illustrated ? 560 : 132;
   let guard = 0;
   while (card.offsetHeight > limit && guard < 10) {
     card.classList.add("pdf-compact");
@@ -2644,6 +2731,30 @@ async function runSelftest() {
     assert(problemsEl.querySelectorAll(".card").length >= 1, "english eread cards");
     assert([...document.querySelectorAll("#filter-unit option")].some((option) => option.value === "epoem"), "english shows epoem");
 
+    setFilter("#filter-subject", "chinese");
+    await waitFor(() => state.capSubject === "chinese" && problemsEl.querySelectorAll(".card").length >= 1, "chinese cap load");
+    assert(document.querySelector(".kicker").textContent === "國中會考國文", "chinese cap heading");
+    assert(document.querySelector("#filter-subject").value === "chinese", "chinese subject select");
+    assert(document.querySelectorAll("#filter-unit optgroup").length === 2, "chinese domains");
+    assert(document.querySelectorAll("#filter-unit option").length === 14, "chinese units");
+    assert(![...document.querySelectorAll("#filter-unit option")].some((option) => option.value === "rhetoric"), "chinese hides rhetoric");
+    assert(document.querySelector("#filter-year").options.length === 2, "chinese years");
+    assert([...document.querySelector("#filter-year").options].map((option) => option.textContent).join(",") === "各年,115年", "chinese year labels");
+    assert(document.querySelector(".source").textContent.includes("國文科"), "chinese source");
+    const chineseCards = [...problemsEl.querySelectorAll(".card")];
+    assert(chineseCards.length >= 1 && chineseCards.length <= 10, "chinese cards");
+    const chineseCitation = document.querySelector(".citation").textContent;
+    assert(/^\(\d{3}年，第[一二三四五六七八九十]+題\)$/.test(chineseCitation), `chinese citation ${chineseCitation}`);
+    const chineseCard = chineseCards[0];
+    chineseCard.querySelector(`[data-choice='${state.problems[0].answer.letter}']`).click();
+    chineseCard.querySelector("[data-action='check']").click();
+    assert(chineseCard.dataset.status === "ok", "chinese correct");
+    setFilter("#filter-year", "115");
+    assert(state.capYear === 115, "chinese year 115");
+    setFilter("#filter-unit", "classical");
+    assert(state.unitId === "classical", "chinese unit classical");
+    assert(problemsEl.querySelectorAll(".card").length >= 1, "chinese classical cards");
+
     document.querySelector("#nav-drill").click();
     assert(state.track === "drill", "back to drill");
     assert(document.getElementById("nav-drill").classList.contains("is-active"), "nav drill active");
@@ -2716,6 +2827,12 @@ async function runSelftest() {
     document.querySelector(".focus-table [data-unit='classical']").click();
     assert(document.querySelector("h1").textContent === "文言文閱讀", "chinese unit heading");
     assert(document.querySelectorAll("[data-action='paper-item']").length === 98, "classical items");
+    const chinesePractice = [...document.querySelectorAll("a")].find((node) => node.textContent.includes("練這個單元"));
+    assert(chinesePractice, "chinese classical has practice link");
+    assert(chinesePractice.getAttribute("href").includes("subject=chinese&unit=classical"), "chinese classical practice href");
+    setFilter("#filter-view", "rhetoric");
+    assert(document.querySelector("h1").textContent === "修辭", "chinese rhetoric heading");
+    assert(![...document.querySelectorAll("a")].some((node) => node.textContent.includes("練這個單元")), "chinese rhetoric hides practice");
 
     setFilter("#filter-subject", "nature");
     if (document.querySelector("#filter-view").value !== "overview") setFilter("#filter-view", "overview");

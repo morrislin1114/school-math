@@ -340,14 +340,20 @@ html:not([data-track="cap"]):not([data-track="papers"]) #nav-drill,
 }
 
 html[data-subject="english"] .pdf-questions .figures,
-html[data-subject="english"] .pdf-answers .figures {
+html[data-subject="english"] .pdf-answers .figures,
+html[data-subject="chinese"] .pdf-questions .figures,
+html[data-subject="chinese"] .pdf-answers .figures {
   grid-template-columns: minmax(0, 1fr);
 }
 
 html[data-subject="english"] .pdf-questions .figure,
 html[data-subject="english"] .pdf-answers .figure,
 html[data-subject="english"] .pdf-questions .figures:has(> :only-child) .figure,
-html[data-subject="english"] .pdf-answers .figures:has(> :only-child) .figure {
+html[data-subject="english"] .pdf-answers .figures:has(> :only-child) .figure,
+html[data-subject="chinese"] .pdf-questions .figure,
+html[data-subject="chinese"] .pdf-answers .figure,
+html[data-subject="chinese"] .pdf-questions .figures:has(> :only-child) .figure,
+html[data-subject="chinese"] .pdf-answers .figures:has(> :only-child) .figure {
   max-width: 100%;
   width: auto;
   min-width: 480px;
@@ -369,7 +375,9 @@ html[data-subject="english"] .pdf-answers .figures:has(> :only-child) .figure {
 }
 
 html[data-subject="english"] .pdf-q.pdf-compact .figure,
-html[data-subject="english"] .pdf-a.pdf-compact .figure {
+html[data-subject="english"] .pdf-a.pdf-compact .figure,
+html[data-subject="chinese"] .pdf-q.pdf-compact .figure,
+html[data-subject="chinese"] .pdf-a.pdf-compact .figure {
   max-height: 480px;
   min-width: 480px;
   min-height: 360px;
@@ -392,7 +400,9 @@ html[data-subject="english"] .pdf-a.pdf-compact .figure {
 }
 
 html[data-subject="english"] .pdf-questions .passage,
-html[data-subject="english"] .pdf-answers .passage {
+html[data-subject="english"] .pdf-answers .passage,
+html[data-subject="chinese"] .pdf-questions .passage,
+html[data-subject="chinese"] .pdf-answers .passage {
   margin: 1px 0;
   padding: 2px 4px;
   line-height: 1.35;
