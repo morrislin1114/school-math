@@ -221,6 +221,21 @@ html:not([data-track="cap"]):not([data-track="papers"]) #nav-drill,
   line-height: 1.55;
 }
 
+.source p { margin: 4px 0 0; }
+
+.site-footer {
+  max-width: 920px;
+  margin: 0 auto 28px;
+  padding: 0 18px 8px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.site-footer p { margin: 6px 0 0; }
+
+.site-footer a { color: var(--seal); }
+
 .year-switch {
   display: flex;
   flex-wrap: wrap;
@@ -307,6 +322,7 @@ html:not([data-track="cap"]):not([data-track="papers"]) #nav-drill,
   font-size: 10px;
   line-height: 1.45;
   color: #666;
+  white-space: pre-line;
 }
 
 .pdf-questions .figures,
@@ -938,7 +954,9 @@ body.print-key .scoreline,
 body.print-blank .help,
 body.print-key .help,
 body.print-blank .pdf-root,
-body.print-key .pdf-root {
+body.print-key .pdf-root,
+body.print-blank .site-footer,
+body.print-key .site-footer {
   display: none !important;
 }
 

@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
-import { formatCitation } from "../js/cap-format.js";
+import { CAP_TAKEDOWN_URL, CAP_THIRD_PARTY_NOTE, formatCitation } from "../js/cap-format.js";
 import { CHINESE_ITEMS, CHINESE_UNITS } from "../js/chinese-topics.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -454,6 +454,9 @@ async function verifyYears(years) {
         fail(`${key}: unit ${item.unit} does not match CHINESE_ITEMS ${mapped ? mapped[1] : "missing"}`);
       }
       if (!item.stem || !item.stem.trim()) fail(`${key}: empty stem`);
+      if (year === 110 && item.number === 38 && /（A）5000戶/.test(item.stem)) {
+        fail(`${key}: stem repeats the formal options`);
+      }
       const letters = Object.keys(item.options || {}).sort().join("");
       if (letters !== "ABCD") fail(`${key}: options must be A-D`);
       const normalized = ["A", "B", "C", "D"].map((letter) => (item.options[letter] || "").replace(/\s+/g, ""));
@@ -588,6 +591,13 @@ async function verifyKatexSwitch(page, port) {
   const chineseKatex = await page.locator(".katex").count();
   console.log(`chinese web katex=${chineseKatex}`);
   if (chineseKatex !== 0) fail(`chinese web rendered ${chineseKatex} .katex nodes`);
+  const webNotice = await page.locator(".source").innerText();
+  const footerNotice = await page.locator("#site-footer").innerText();
+  for (const [label, text] of [["web source", webNotice], ["web footer", footerNotice]]) {
+    if (!text.includes(CAP_THIRD_PARTY_NOTE)) fail(`${label} missing third-party copyright notice`);
+    if (!text.includes(CAP_TAKEDOWN_URL)) fail(`${label} missing takedown URL`);
+    if (!text.includes("接獲權利人通知後將立即移除相關引文或附圖")) fail(`${label} missing takedown action`);
+  }
 
   const downloadPromise = page.waitForEvent("download", { timeout: 90000 });
   await page.click("[data-action='download-pdf']");
@@ -595,6 +605,17 @@ async function verifyKatexSwitch(page, port) {
   const pdfKatex = await page.locator(".pdf-root .katex").count();
   console.log(`chinese pdf katex=${pdfKatex}`);
   if (pdfKatex !== 0) fail(`chinese pdf rendered ${pdfKatex} .katex nodes`);
+  const questionNotes = await page.locator(".pdf-questions .pdf-source").allInnerTexts();
+  const answerNotes = await page.locator(".pdf-answers .pdf-source").allInnerTexts();
+  if (questionNotes.length < 1) fail("question sheet missing pdf source note");
+  if (answerNotes.length < 1) fail("answer sheet missing pdf source note");
+  for (const [label, notes] of [["question sheet", questionNotes], ["answer sheet", answerNotes]]) {
+    for (const text of notes) {
+      if (!text.includes(CAP_THIRD_PARTY_NOTE)) fail(`${label} pdf source missing third-party copyright notice`);
+      if (!text.includes(CAP_TAKEDOWN_URL)) fail(`${label} pdf source missing takedown URL`);
+      if (!text.includes("國文科")) fail(`${label} pdf source missing chinese source note`);
+    }
+  }
   const download = await downloadPromise;
   await download.delete().catch(() => {});
 

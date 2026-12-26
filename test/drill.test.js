@@ -5,7 +5,7 @@ import test from "node:test";
 import { Frac, Radical, checkAnswer, simplifyRational, Poly } from "../js/engine.js";
 import { CAP_PLAN, CAP_TRACK, DRILL_PLAN, DRILL_UNITS, bandOf, buildSet, sample, unitForDate } from "../js/units.js";
 import { PAPERS, SUBJECTS, paperFile } from "../js/papers.js";
-import { chineseNumber, formatCitation } from "../js/cap-format.js";
+import { CAP_RIGHTS_SCOPE_NOTE, CAP_TAKEDOWN_NOTE, CAP_TAKEDOWN_URL, CAP_THIRD_PARTY_NOTE, chineseNumber, formatCitation } from "../js/cap-format.js";
 import { CAP_BANK, capDraftKey, capPool, capRailUnits, capUnitForDate, capVariantKey, sampleCapSet } from "../js/cap-bank.js";
 import { createNatureBankLoader, createRequestGate } from "../js/cap-nature-load.js";
 import { createSocialBankLoader } from "../js/cap-social-load.js";
@@ -937,8 +937,8 @@ test("english cap bank covers 106-115 reading items", () => {
   assert.equal(englishCapPool("epoem").length > 0, true);
   assert.equal(englishCapPool("edialog").length > 0, true);
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227a"), true);
-  assert.equal(html.includes("js/app.js?v=20261227a"), true);
+  assert.equal(html.includes("css/app.css?v=20261227b"), true);
+  assert.equal(html.includes("js/app.js?v=20261227b"), true);
   assert.equal(englishCapRailUnits()[0].blurb.includes("106–115 年英文科閱讀歷屆選擇題"), true);
 });
 
@@ -1172,8 +1172,8 @@ test("primary navigation is four tabs with dropdown filters and no rail", () => 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(html.includes('id="rail"'), false);
   assert.equal(html.includes('id="filter-bar"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227a"), true);
-  assert.equal(html.includes("js/app.js?v=20261227a"), true);
+  assert.equal(html.includes("css/app.css?v=20261227b"), true);
+  assert.equal(html.includes("js/app.js?v=20261227b"), true);
   const nav = html.slice(html.indexOf('<nav class="site-nav'), html.indexOf("</nav>"));
   assert.equal((nav.match(/<a /g) || []).length, 4);
   assert.equal(nav.includes(">基本功<"), true);
@@ -1212,8 +1212,8 @@ test("papers boot keeps a valid practice date so drill and cap tabs can open", (
 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227a"), true);
-  assert.equal(html.includes("js/app.js?v=20261227a"), true);
+  assert.equal(html.includes("css/app.css?v=20261227b"), true);
+  assert.equal(html.includes("js/app.js?v=20261227b"), true);
 
   const stateInit = app.slice(app.indexOf("const state = {"), app.indexOf("let natureApi"));
   assert.equal(stateInit.includes('date: ""'), false);
@@ -1373,8 +1373,8 @@ test("chinese papers and focus expose practice links for units with included yea
   assert.equal(href.includes("./?track=cap&subject=chinese&unit=${unit}"), true);
   assert.equal(app.includes('addOption(subject, "chinese", "國文"'), true);
   assert.equal(html.includes('capSubject === "chinese"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227a"), true);
-  assert.equal(html.includes("js/app.js?v=20261227a"), true);
+  assert.equal(html.includes("css/app.css?v=20261227b"), true);
+  assert.equal(html.includes("js/app.js?v=20261227b"), true);
   const includedYears = [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];
   const active = new Set(includedYears.flatMap((year) => (CHINESE_ITEMS[year] || []).map(([, unit]) => unit)));
   assert.equal(active.size, 15);
@@ -1436,6 +1436,42 @@ test("chinese subject load ignores stale requests and retries after failure", as
   assert.equal(select.includes("國文科題庫載入失敗，請再試一次"), true);
   assert.equal(select.includes("載入國文科題庫中…"), true);
   assert.equal(select.includes("capSubjectGate.isCurrent(reqId)"), true);
+});
+
+test("copyright notice, takedown channel, and dual pdf footers are present", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const items110 = readFileSync(new URL("../js/cap-chinese-items/110.js", import.meta.url), "utf8");
+  const notice = "試題中引用之第三方文章、詩詞、圖表、漫畫、插畫及攝影照片，其著作權均仍歸原著作財產權人所有；本站僅依完整歷屆試題脈絡供非營利個人學習練習參考。";
+  assert.equal(CAP_THIRD_PARTY_NOTE, notice);
+  assert.equal(CAP_TAKEDOWN_URL, "https://github.com/morrislin1114/school-math/issues/new");
+  assert.equal(CAP_TAKEDOWN_NOTE.includes("接獲權利人通知後將立即移除相關引文或附圖"), true);
+  assert.equal(CAP_RIGHTS_SCOPE_NOTE.includes("本站程式碼與原創詳解"), true);
+  assert.equal(CAP_RIGHTS_SCOPE_NOTE.includes("歷屆試題及第三方引文／附圖"), true);
+  assert.equal(html.includes(notice), true);
+  assert.equal(html.includes("https://github.com/morrislin1114/school-math/issues/new"), true);
+  assert.equal(html.includes("接獲權利人通知後將立即移除相關引文或附圖"), true);
+  assert.equal(html.includes("id=\"site-footer\""), true);
+  assert.equal(readme.includes(notice), true);
+  assert.equal(readme.includes("https://github.com/morrislin1114/school-math/issues/new"), true);
+  assert.equal(readme.includes("本站程式碼與原創詳解"), true);
+  assert.equal(readme.includes("歷屆試題及第三方引文／附圖"), true);
+  assert.equal(readme.includes("開源 LICENSE"), true);
+  assert.equal(readme.includes("countapi.mileshilliard.com"), true);
+  assert.equal(readme.includes("cdn.jsdelivr.net"), true);
+  assert.equal(readme.includes("localStorage"), true);
+  assert.equal(app.includes("function pdfSourceNote()"), true);
+  const questionPages = app.slice(app.indexOf("async function buildQuestionPages"), app.indexOf("async function buildAnswerPages"));
+  const answerPages = app.slice(app.indexOf("async function buildAnswerPages"), app.indexOf("function pdfFileName"));
+  assert.equal(questionPages.includes("pdfSourceNote()"), true);
+  assert.equal(answerPages.includes("pdfSourceNote()"), true);
+  assert.equal(answerPages.includes("if (last && source) page.append(source);"), true);
+  const q38 = items110.slice(items110.indexOf("year: 110, number: 38"), items110.indexOf("year: 110, number: 39"));
+  assert.equal(q38.includes("每天因營養不良而死亡的人數"), true);
+  assert.equal(q38.includes("（A）5000戶／35%／25人"), false);
+  assert.equal(html.includes("css/app.css?v=20261227b"), true);
+  assert.equal(html.includes("js/app.js?v=20261227b"), true);
 });
 
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {

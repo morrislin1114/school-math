@@ -14,7 +14,7 @@ import { createNatureBankLoader, createRequestGate } from "./cap-nature-load.js"
 import { createSocialBankLoader } from "./cap-social-load.js";
 import { createEnglishBankLoader } from "./cap-english-load.js";
 import { createChineseBankLoader } from "./cap-chinese-load.js";
-import { CAP_CHINESE_SOURCE_NOTE, CAP_ENGLISH_SOURCE_NOTE, CAP_NATURE_SOURCE_NOTE, CAP_SOCIAL_SOURCE_NOTE, CAP_SOURCE_NOTE } from "./cap-format.js";
+import { CAP_CHINESE_SOURCE_NOTE, CAP_ENGLISH_SOURCE_NOTE, CAP_NATURE_SOURCE_NOTE, CAP_RIGHTS_SCOPE_NOTE, CAP_SOCIAL_SOURCE_NOTE, CAP_SOURCE_NOTE, CAP_TAKEDOWN_NOTE, CAP_TAKEDOWN_URL, CAP_THIRD_PARTY_NOTE } from "./cap-format.js";
 import { recordVisit } from "./visits.js";
 import { PAPERS, SUBJECTS, driveFile, paperByYear, paperFile, subjectById } from "./papers.js";
 import { PAPER_ITEMS, TOPIC_DOMAIN, TOPIC_DOMAIN_ORDER, TOPIC_UNITS, examFocus, itemCaption, itemsByUnit } from "./paper-topics.js";
@@ -775,10 +775,33 @@ function capMixText() {
   return `基本 ${bands.basic} 題、進階 ${bands.advanced} 題。同一天同一組不變，按換一組才換。`;
 }
 
+function capNoticeText() {
+  return `${currentCapSource()}\n${CAP_THIRD_PARTY_NOTE}\n${CAP_RIGHTS_SCOPE_NOTE}\n${CAP_TAKEDOWN_NOTE}`;
+}
+
 function capSource() {
-  const source = document.createElement("p");
+  const source = document.createElement("div");
   source.className = "source";
-  source.textContent = currentCapSource();
+  const exam = document.createElement("p");
+  exam.textContent = currentCapSource();
+  const third = document.createElement("p");
+  third.textContent = CAP_THIRD_PARTY_NOTE;
+  const scope = document.createElement("p");
+  scope.textContent = CAP_RIGHTS_SCOPE_NOTE;
+  const take = document.createElement("p");
+  take.append(document.createTextNode("若著作權人主張權利，請至 GitHub Issue（"));
+  const link = document.createElement("a");
+  link.href = CAP_TAKEDOWN_URL;
+  link.textContent = CAP_TAKEDOWN_URL;
+  take.append(link, document.createTextNode("）通知，接獲權利人通知後將立即移除相關引文或附圖。"));
+  source.append(exam, third, scope, take);
+  return source;
+}
+
+function pdfSourceNote() {
+  const source = document.createElement("p");
+  source.className = "pdf-source";
+  source.textContent = capNoticeText();
   return source;
 }
 
@@ -2310,11 +2333,7 @@ async function buildQuestionPages(root) {
   const footer = pdfFooter("題目");
   const cards = state.problems.map((problem, index) => questionItem(problem, index));
   let source = null;
-  if (isCap()) {
-    source = document.createElement("p");
-    source.className = "pdf-source";
-    source.textContent = currentCapSource();
-  }
+  if (isCap()) source = pdfSourceNote();
   const bannerHeight = blockHeight(banner, gauge);
   const runHeight = blockHeight(running, gauge);
   const footerHeight = blockHeight(footer, gauge) + (source ? blockHeight(source, gauge) : 0);
@@ -2353,9 +2372,11 @@ async function buildAnswerPages(root) {
   running.textContent = `${currentUnit().name}　解答　續`;
   const footer = pdfFooter("解答");
   const cards = state.problems.map((problem, index) => answerItem(problem, index));
+  let source = null;
+  if (isCap()) source = pdfSourceNote();
   const bannerHeight = blockHeight(banner, gauge);
   const runHeight = blockHeight(running, gauge);
-  const footerHeight = blockHeight(footer, gauge);
+  const footerHeight = blockHeight(footer, gauge) + (source ? blockHeight(source, gauge) : 0);
   const cardLimit = PDF_PAGE_H - bannerHeight - footerHeight - 8;
   for (const card of cards) gauge.append(card);
   await waitForImages(gauge);
@@ -2371,6 +2392,8 @@ async function buildAnswerPages(root) {
     page.className = "pdf-page pdf-answers";
     page.append(pageIndex === 0 ? banner : running.cloneNode(true));
     for (const index of indexes) page.append(cards[index]);
+    const last = pageIndex === groups.length - 1;
+    if (last && source) page.append(source);
     page.append(pdfFooter(`解答　${pageIndex + 1}／${groups.length}`));
     return page;
   });
@@ -2650,6 +2673,10 @@ async function runSelftest() {
     }
     assert(document.querySelector(".source").textContent.includes("心測中心"), "cap source");
     assert(document.querySelector(".source").textContent.includes("僅供個人學習練習使用"), "cap use");
+    assert(document.querySelector(".source").textContent.includes("第三方文章、詩詞、圖表、漫畫、插畫及攝影照片"), "cap third party");
+    assert(document.querySelector(".source").textContent.includes("https://github.com/morrislin1114/school-math/issues/new"), "cap takedown");
+    assert(document.querySelector(".source").textContent.includes("接獲權利人通知後將立即移除相關引文或附圖"), "cap takedown action");
+    assert(document.getElementById("site-footer").textContent.includes("本站程式碼與原創詳解"), "footer rights scope");
     const citation = document.querySelector(".citation").textContent;
     assert(/^\(\d{3}年，第[一二三四五六七八九十]+題\)$/.test(citation), `citation ${citation}`);
     assert(!citation.includes("一十"), "citation tens");
