@@ -590,7 +590,7 @@ function checkPdfFigureProbe(year, spec, probe) {
 }
 
 function measurePdfPages(year, unit, pdfPath) {
-  const measure = spawnSync("python3", ["-c", `
+  const pymupdfScript = `
 import sys, pymupdf
 doc = pymupdf.open(sys.argv[1])
 print("PAGES", doc.page_count)
@@ -611,7 +611,41 @@ for i, page in enumerate(doc):
     content = max(ink_x) - min(ink_x) + 1
     ratio = content / w
     print(f"PAGE {i+1} width={w} content={content} ratio={ratio:.3f}")
-`, pdfPath], { encoding: "utf8" });
+`;
+  const fallbackScript = `
+import glob, os, subprocess, sys, tempfile
+from PIL import Image
+pdf_path = sys.argv[1]
+with tempfile.TemporaryDirectory() as tmp:
+    prefix = os.path.join(tmp, "page")
+    rendered = subprocess.run(["pdftoppm", "-png", "-r", "108", pdf_path, prefix], capture_output=True, text=True)
+    if rendered.returncode != 0:
+        sys.stderr.write(rendered.stderr or rendered.stdout or "pdftoppm failed")
+        sys.exit(rendered.returncode or 1)
+    pages = sorted(glob.glob(prefix + "*.png"))
+    print("PAGES", len(pages))
+    for i, path in enumerate(pages):
+        im = Image.open(path).convert("RGB")
+        w, h = im.size
+        pix = im.load()
+        ink_x = []
+        for y in range(h):
+            for x in range(w):
+                r, g, b = pix[x, y]
+                if r < 250 or g < 250 or b < 250:
+                    ink_x.append(x)
+        if not ink_x:
+            print(f"PAGE {i+1} EMPTY")
+            continue
+        content = max(ink_x) - min(ink_x) + 1
+        ratio = content / w
+        print(f"PAGE {i+1} width={w} content={content} ratio={ratio:.3f}")
+`;
+  let measure = spawnSync("python3", ["-c", pymupdfScript, pdfPath], { encoding: "utf8" });
+  const missingPymupdf = measure.status !== 0 && /No module named ['"]?(pymupdf|fitz)['"]?/.test(`${measure.stderr || ""}${measure.stdout || ""}`);
+  if (missingPymupdf) {
+    measure = spawnSync("python3", ["-c", fallbackScript, pdfPath], { encoding: "utf8" });
+  }
   if (measure.status !== 0) {
     fail(`pdf measure failed for ${year} ${unit}: ${measure.stderr || measure.stdout}`);
     return;
