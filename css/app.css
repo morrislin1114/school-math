@@ -1741,7 +1741,22 @@ marker .ha-cv-arrow-blue, path.ha-cv-arrow-blue:not(.ha-cv-arrow) { fill: #6aa7d
 .ha-cv-flow-s4-local,
 .ha-cv-flow-s5-party,
 .ha-cv-flow-s5-group,
-.ha-cv-flow-s5-civic {
+.ha-cv-flow-s5-civic,
+.ha-cv-flow-law-s1,
+.ha-cv-flow-law-s2,
+.ha-cv-flow-law-s3,
+.ha-cv-flow-law-s4,
+.ha-cv-flow-law-s5,
+.ha-cv-flow-econ-s1,
+.ha-cv-flow-econ-s2,
+.ha-cv-flow-econ-s3,
+.ha-cv-flow-econ-s4,
+.ha-cv-flow-econ-s5,
+.ha-cv-flow-rights-s1,
+.ha-cv-flow-rights-s2,
+.ha-cv-flow-rights-s3,
+.ha-cv-flow-rights-s4,
+.ha-cv-flow-rights-s5 {
   offset-rotate: 0deg;
   animation: ha-travel 4.8s linear infinite;
 }
@@ -1754,6 +1769,21 @@ marker .ha-cv-arrow-blue, path.ha-cv-arrow-blue:not(.ha-cv-arrow) { fill: #6aa7d
 .ha-cv-flow-s5-party { offset-path: path("M110 122 L 250 214"); }
 .ha-cv-flow-s5-group { offset-path: path("M320 122 L 320 214"); }
 .ha-cv-flow-s5-civic { offset-path: path("M530 122 L 390 214"); }
+.ha-cv-flow-law-s1 { offset-path: path("M320 132 L 320 168"); }
+.ha-cv-flow-law-s2 { offset-path: path("M184 184 L 236 184"); }
+.ha-cv-flow-law-s3 { offset-path: path("M320 132 L 320 176"); }
+.ha-cv-flow-law-s4 { offset-path: path("M320 122 L 320 156"); }
+.ha-cv-flow-law-s5 { offset-path: path("M320 134 L 320 176"); }
+.ha-cv-flow-econ-s1 { offset-path: path("M162 110 L 250 148"); }
+.ha-cv-flow-econ-s2 { offset-path: path("M162 206 L 250 236"); }
+.ha-cv-flow-econ-s3 { offset-path: path("M478 122 L 390 164"); }
+.ha-cv-flow-econ-s4 { offset-path: path("M204 64 L 226 64"); }
+.ha-cv-flow-econ-s5 { offset-path: path("M162 120 L 162 156"); }
+.ha-cv-flow-rights-s1 { offset-path: path("M162 194 L 250 226"); }
+.ha-cv-flow-rights-s2 { offset-path: path("M162 122 L 162 142"); }
+.ha-cv-flow-rights-s3 { offset-path: path("M162 156 L 250 184"); }
+.ha-cv-flow-rights-s4 { offset-path: path("M320 90 L 320 118"); }
+.ha-cv-flow-rights-s5 { offset-path: path("M320 120 L 320 164"); }
 .ha-summary {
   margin: 10px 0 8px;
   line-height: 1.65;

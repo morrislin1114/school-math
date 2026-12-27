@@ -2,10 +2,10 @@
 // Taiwan units live in history-scripts-tw.js; China units live in history-scripts-cn.js;
 // world-history units live in history-scripts-world.js; civics units live in civics-scripts.js.
 
-import { TW_HISTORY_SCRIPTS } from "./history-scripts-tw.js?v=20261227q";
-import { CN_HISTORY_SCRIPTS } from "./history-scripts-cn.js?v=20261227q";
-import { WORLD_HISTORY_SCRIPTS } from "./history-scripts-world.js?v=20261227q";
-import { CIVICS_SCRIPTS } from "./civics-scripts.js?v=20261227q";
+import { TW_HISTORY_SCRIPTS } from "./history-scripts-tw.js?v=20261227r";
+import { CN_HISTORY_SCRIPTS } from "./history-scripts-cn.js?v=20261227r";
+import { WORLD_HISTORY_SCRIPTS } from "./history-scripts-world.js?v=20261227r";
+import { CIVICS_SCRIPTS } from "./civics-scripts.js?v=20261227r";
 
 const HISTORY_SCRIPTS = {
   ...TW_HISTORY_SCRIPTS,
