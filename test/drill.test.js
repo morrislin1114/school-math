@@ -82,6 +82,8 @@ import {
   sanitizeQ1Store,
   saveDailyProgress,
   saveQ1Store,
+  settleDailyBatch,
+  settleRevengeBatch,
   storeHasPii,
   syncQ1StreakState,
   validateQ1Backup,
@@ -981,8 +983,8 @@ test("english cap bank covers 106-115 reading items", () => {
   assert.equal(englishCapPool("epoem").length > 0, true);
   assert.equal(englishCapPool("edialog").length > 0, true);
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227f"), true);
-  assert.equal(html.includes("js/app.js?v=20261227f"), true);
+  assert.equal(html.includes("css/app.css?v=20261227g"), true);
+  assert.equal(html.includes("js/app.js?v=20261227g"), true);
   assert.equal(englishCapRailUnits()[0].blurb.includes("106–115 年英文科閱讀歷屆選擇題"), true);
 });
 
@@ -1216,8 +1218,8 @@ test("primary navigation is five tabs with dropdown filters and no rail", () => 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(html.includes('id="rail"'), false);
   assert.equal(html.includes('id="filter-bar"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227f"), true);
-  assert.equal(html.includes("js/app.js?v=20261227f"), true);
+  assert.equal(html.includes("css/app.css?v=20261227g"), true);
+  assert.equal(html.includes("js/app.js?v=20261227g"), true);
   const nav = html.slice(html.indexOf('<nav class="site-nav'), html.indexOf("</nav>"));
   assert.equal((nav.match(/<a /g) || []).length, 5);
   assert.equal(nav.includes(">基本功<"), true);
@@ -1260,8 +1262,8 @@ test("papers boot keeps a valid practice date so drill and cap tabs can open", (
 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227f"), true);
-  assert.equal(html.includes("js/app.js?v=20261227f"), true);
+  assert.equal(html.includes("css/app.css?v=20261227g"), true);
+  assert.equal(html.includes("js/app.js?v=20261227g"), true);
 
   const stateInit = app.slice(app.indexOf("const state = {"), app.indexOf("let natureApi"));
   assert.equal(stateInit.includes('date: ""'), false);
@@ -1421,8 +1423,8 @@ test("chinese papers and focus expose practice links for units with included yea
   assert.equal(href.includes("./?track=cap&subject=chinese&unit=${unit}"), true);
   assert.equal(app.includes('addOption(subject, "chinese", "國文"'), true);
   assert.equal(html.includes('capSubject === "chinese"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227f"), true);
-  assert.equal(html.includes("js/app.js?v=20261227f"), true);
+  assert.equal(html.includes("css/app.css?v=20261227g"), true);
+  assert.equal(html.includes("js/app.js?v=20261227g"), true);
   const includedYears = [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];
   const active = new Set(includedYears.flatMap((year) => (CHINESE_ITEMS[year] || []).map(([, unit]) => unit)));
   assert.equal(active.size, 15);
@@ -1518,8 +1520,8 @@ test("copyright notice, takedown channel, and dual pdf footers are present", () 
   const q38 = items110.slice(items110.indexOf("year: 110, number: 38"), items110.indexOf("year: 110, number: 39"));
   assert.equal(q38.includes("每天因營養不良而死亡的人數"), true);
   assert.equal(q38.includes("（A）5000戶／35%／25人"), false);
-  assert.equal(html.includes("css/app.css?v=20261227f"), true);
-  assert.equal(html.includes("js/app.js?v=20261227f"), true);
+  assert.equal(html.includes("css/app.css?v=20261227g"), true);
+  assert.equal(html.includes("js/app.js?v=20261227g"), true);
 });
 
 function q1Banks() {
@@ -1704,8 +1706,8 @@ test("q1 storage schema stays versioned, isolated, and free of PII", () => {
   assert.equal(app.includes("selftest: SELFTEST"), true);
   assert.equal(app.includes("subjectUsesKatex"), true);
   assert.equal(html.includes("id=\"q1-daily\""), true);
-  assert.equal(html.includes("css/app.css?v=20261227f"), true);
-  assert.equal(html.includes("js/app.js?v=20261227f"), true);
+  assert.equal(html.includes("css/app.css?v=20261227g"), true);
+  assert.equal(html.includes("js/app.js?v=20261227g"), true);
   assert.equal(app.includes("innerHTML"), true);
   const q1Ui = app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert("));
   assert.equal(q1Ui.includes("innerHTML"), false);
@@ -1729,8 +1731,8 @@ test("q1 unchecked drafts do not complete check-in and a zero score stays zero",
   assert.equal(second.store.daily["2026-12-27"].correctCount, 0);
   assert.equal(second.store.streak, 1);
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
-  assert.equal(app.includes("if (drafted && q1Daily?.checked?.[index]) applyCheck"), true);
-  assert.equal(app.includes("daily.checked?.[index] === true"), true);
+  assert.equal(app.includes("if (isDailyBatchGraded(daily))"), true);
+  assert.equal(app.includes("function batchCheckGameSet"), true);
   assert.equal(app.includes("if (q1Restoring) return;"), true);
 });
 
@@ -2081,8 +2083,8 @@ test("q1-2 one-click clear resets school-math-q1-v1 completely", () => {
   assert.equal(app.includes("⚔️ 開始錯題復仇戰"), true);
   assert.equal(app.includes("innerHTML") && app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert(")).includes("innerHTML"), false);
   assert.equal(q1.includes("innerHTML"), false);
-  assert.equal(html.includes("css/app.css?v=20261227f"), true);
-  assert.equal(html.includes("js/app.js?v=20261227f"), true);
+  assert.equal(html.includes("css/app.css?v=20261227g"), true);
+  assert.equal(html.includes("js/app.js?v=20261227g"), true);
   const q1Ui = app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert("));
   assert.equal(q1Ui.includes("textContent"), true);
   assert.equal(app.includes("if (SELFTEST || q1Restoring) return null;"), true);
@@ -2255,9 +2257,9 @@ test("q1-3 share card strips pii malicious titles question text and clamps unsaf
   assert.equal(share.includes("cdn."), false);
   assert.equal(share.includes("http://"), false);
   assert.equal(share.includes("https://"), false);
-  assert.equal(html.includes("js/q1-share-card.js?v=20261227f"), true);
-  assert.equal(html.includes("css/app.css?v=20261227f"), true);
-  assert.equal(html.includes("js/app.js?v=20261227f"), true);
+  assert.equal(html.includes("js/q1-share-card.js?v=20261227g"), true);
+  assert.equal(html.includes("css/app.css?v=20261227g"), true);
+  assert.equal(html.includes("js/app.js?v=20261227g"), true);
   assert.equal(html.includes("📸 分享戰績圖卡") || app.includes("📸 分享戰績圖卡"), true);
   assert.equal(html.includes("下載 PNG 圖卡"), true);
   assert.equal(html.includes("id=\"site-footer\""), true);
@@ -2303,7 +2305,7 @@ test("game tab helpers normalize routes, titles, and cooling remaining time", ()
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const css = readFileSync(new URL("../css/app.css", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227f"), true);
+  assert.equal(html.includes("css/app.css?v=20261227g"), true);
   assert.equal(app.includes("function renderGamePage"), true);
   assert.equal(app.includes("function isGame"), true);
   assert.equal(app.includes('track: params.get("track") === "cap" ? "cap" : params.get("track") === "game" ? "game"'), true);
@@ -2323,6 +2325,121 @@ test("game tab helpers normalize routes, titles, and cooling remaining time", ()
   assert.equal(gameUi.includes("innerHTML"), false);
   assert.equal(app.includes("if (persist) {\n    const recorded = recordQ1PracticeFromCheck"), true);
   assert.equal(app.includes("else if (isGame() && !state.q1Active) renderGamePage();"), true);
+});
+
+test("game batch grading settles unanswered items once for daily 5 and revenge", () => {
+  const items = [
+    { subject: "chinese", year: 115, number: 1, unit: "modern", answer: "A", key: "chinese:115-1" },
+    { subject: "english", year: 115, number: 2, unit: "eread", answer: "B", key: "english:115-2" },
+    { subject: "math", year: 115, number: 3, unit: "circle", answer: "C", key: "math:115-3" },
+    { subject: "nature", year: 115, number: 4, unit: "force", answer: "D", key: "nature:115-4" },
+    { subject: "social", year: 115, number: 5, unit: "law", answer: "A", key: "social:115-5" },
+  ];
+  const drafted = saveDailyProgress(emptyQ1Store(), "2026-12-27", {
+    keys: items.map((item) => item.key),
+    answers: ["A", "C", "", "D", "B"],
+    checked: [false, false, false, false, false],
+    completed: false,
+    correctCount: 0,
+  });
+  assert.equal(drafted.subjectStats.math.attempted, 0);
+  assert.equal(drafted.daily["2026-12-27"].checked.every((flag) => flag === false), true);
+  const first = settleDailyBatch(drafted, "2026-12-27", {
+    keys: items.map((item) => item.key),
+    answers: ["A", "C", "", "D", "B"],
+    items,
+    mode: "mixed",
+    subject: "math",
+    variant: 0,
+    now: 1_700_000_000_000,
+  });
+  assert.equal(first.alreadySettled, false);
+  assert.equal(first.correctCount, 2);
+  assert.equal(first.unansweredCount, 1);
+  assert.equal(first.results[2].status, "unanswered");
+  assert.equal(first.store.daily["2026-12-27"].completed, true);
+  assert.deepEqual(first.store.daily["2026-12-27"].checked, [true, true, true, true, true]);
+  assert.equal(first.store.streak, 1);
+  assert.equal(first.store.subjectStats.chinese.attempted, 1);
+  assert.equal(first.store.subjectStats.chinese.correct, 1);
+  assert.equal(first.store.subjectStats.english.attempted, 1);
+  assert.equal(first.store.subjectStats.english.correct, 0);
+  assert.equal(first.store.subjectStats.math.attempted, 0);
+  assert.equal(first.store.subjectStats.nature.attempted, 1);
+  assert.equal(first.store.subjectStats.social.attempted, 1);
+  assert.equal(first.store.wrongBank["english:115-2"].wrongCount, 1);
+  assert.equal(first.store.wrongBank["math:115-3"], undefined);
+  assert.equal(first.store.wrongBank["social:115-5"].wrongCount, 1);
+  const second = settleDailyBatch(first.store, "2026-12-27", {
+    keys: items.map((item) => item.key),
+    answers: ["A", "C", "", "D", "B"],
+    items,
+    mode: "mixed",
+    subject: "math",
+    variant: 0,
+    now: 1_700_000_100_000,
+  });
+  assert.equal(second.alreadySettled, true);
+  assert.equal(second.store.streak, 1);
+  assert.equal(second.store.subjectStats.chinese.attempted, 1);
+  assert.equal(second.store.subjectStats.english.attempted, 1);
+  assert.equal(second.store.wrongBank["english:115-2"].wrongCount, 1);
+  assert.equal(second.store.subjectStats.math.attempted, 0);
+
+  const t0 = 1_700_000_000_000;
+  let revengeStore = emptyQ1Store();
+  revengeStore = recordPracticeResult(revengeStore, {
+    subject: "math", year: 115, number: 8, unit: "circle", correct: false, now: t0,
+  }).store;
+  revengeStore = recordPracticeResult(revengeStore, {
+    subject: "chinese", year: 114, number: 6, unit: "modern", correct: false, now: t0,
+  }).store;
+  const revengeItems = [
+    { subject: "math", year: 115, number: 8, unit: "circle", answer: "B" },
+    { subject: "chinese", year: 114, number: 6, unit: "modern", answer: "D" },
+  ];
+  const revengeFirst = settleRevengeBatch(revengeStore, {
+    items: revengeItems,
+    answers: ["B", ""],
+    now: t0 + 72 * 60 * 60 * 1000,
+  });
+  assert.equal(revengeFirst.alreadySettled, false);
+  assert.equal(revengeFirst.correctCount, 1);
+  assert.equal(revengeFirst.unansweredCount, 1);
+  assert.equal(revengeFirst.clearedCount, 1);
+  assert.equal(revengeFirst.store.revengeCleared, 1);
+  assert.equal(Boolean(revengeFirst.store.wrongBank["math:115-8"].masteredAt), true);
+  assert.equal(revengeFirst.store.wrongBank["chinese:114-6"].masteredAt, null);
+  assert.equal(revengeFirst.store.subjectStats.math.attempted, 2);
+  assert.equal(revengeFirst.store.subjectStats.chinese.attempted, 1);
+  assert.equal(revengeFirst.store.unlockedTitles.includes("first_revenge"), true);
+  const revengeSecond = settleRevengeBatch(revengeFirst.store, {
+    items: revengeItems,
+    answers: ["B", ""],
+    alreadySettled: true,
+    now: t0 + 72 * 60 * 60 * 1000 + 5,
+  });
+  assert.equal(revengeSecond.alreadySettled, true);
+  assert.equal(revengeSecond.store.revengeCleared, 1);
+  assert.equal(revengeSecond.store.subjectStats.math.attempted, 2);
+  assert.equal(revengeSecond.store.subjectStats.chinese.attempted, 1);
+
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../css/app.css", import.meta.url), "utf8");
+  assert.equal(app.includes("核對答案"), true);
+  assert.equal(app.includes("解答與詳解"), true);
+  assert.equal(app.includes("已作答"), true);
+  assert.equal(app.includes("未作答"), true);
+  assert.equal(app.includes("function batchCheckGameSet"), true);
+  assert.equal(app.includes("settleDailyBatch"), true);
+  assert.equal(app.includes("settleRevengeBatch"), true);
+  assert.equal(app.includes('q1Button("全部核對", "check-all", "primary")'), false);
+  assert.equal(html.includes("js/app.js?v=20261227g"), true);
+  assert.equal(css.includes(".q1-explanations"), true);
+  assert.equal(css.includes(".q1-batch-bar"), true);
+  const gameUi = app.slice(app.indexOf("function renderGamePage"), app.indexOf("function assert("));
+  assert.equal(gameUi.includes("innerHTML"), false);
 });
 
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {

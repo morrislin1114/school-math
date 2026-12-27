@@ -30,15 +30,15 @@ import {
   Q1_SUBJECT_LABELS,
   Q1_TITLE_LABELS,
   backupFileName,
-  checkedCount,
   clearQ1Store,
-  completeCheckIn,
   coolingRevengeItems,
   currentPresetTitle,
   dueRevengeItems,
   exportQ1Backup,
   formatCooldownRemaining,
-  isDailyComplete,
+  answeredChoiceCount,
+  gradeGameChoice,
+  isDailyBatchGraded,
   landingStatus,
   loadQ1Store,
   masteryRows,
@@ -51,6 +51,8 @@ import {
   revengeCounts,
   saveDailyProgress,
   saveQ1Store,
+  settleDailyBatch,
+  settleRevengeBatch,
   subjectUsesKatex,
   syncQ1StreakState,
   todayDaily,
@@ -100,12 +102,15 @@ const state = {
     : "math",
   q1Active: false,
   q1RevengeActive: false,
+  q1Graded: false,
+  q1RevengeGraded: false,
   q1Mode: "mixed",
   q1Subject: "math",
   q1Variant: 0,
   gameTab: normalizeGameTab(params.get("tab")),
   revengeAnswers: [],
   revengeChecked: [],
+  revengeMastered: [],
 };
 let natureApi = null;
 let socialApi = null;
@@ -682,6 +687,32 @@ function q1SessionActive() {
 function leaveQ1Session() {
   state.q1Active = false;
   state.q1RevengeActive = false;
+  state.q1Graded = false;
+  state.q1RevengeGraded = false;
+  state.revengeMastered = [];
+  clearQ1AfterProblems();
+}
+
+function currentGameSetGraded() {
+  return Boolean((state.q1Active && state.q1Graded) || (state.q1RevengeActive && state.q1RevengeGraded));
+}
+
+function q1AfterProblemsHost() {
+  let host = document.getElementById("q1-after-problems");
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "q1-after-problems";
+    host.className = "q1-after-problems no-print";
+    problemsEl.after(host);
+  }
+  return host;
+}
+
+function clearQ1AfterProblems() {
+  const host = document.getElementById("q1-after-problems");
+  if (!host) return;
+  host.replaceChildren();
+  host.hidden = true;
 }
 
 function renderAll() {
@@ -711,6 +742,7 @@ function renderAll() {
   renderFilterBar();
   renderMast();
   hideQ1Card();
+  clearQ1AfterProblems();
   markNav();
   renderProblems();
   document.title = `${isCap() ? (isNatureCap() ? "自然會考每日十題" : isSocialCap() ? "社會會考每日十題" : isEnglishCap() ? "英文會考每日十題" : isChineseCap() ? "國文會考每日十題" : "會考每日十題") : "每日十題"}・${currentUnit().name}`;
@@ -1516,6 +1548,7 @@ function button(label, action, kind, disabled = false) {
 
 function renderProblems() {
   problemsEl.replaceChildren();
+  clearQ1AfterProblems();
   loadNote.hidden = true;
   if (state.error) {
     const note = document.createElement("p");
@@ -1525,11 +1558,12 @@ function renderProblems() {
     paintProgress();
     return;
   }
+  const gameSession = q1SessionActive();
   const q1Daily = state.q1Active ? todayDaily(q1Store, todayIso()) : null;
   const drafts = state.q1RevengeActive
     ? (state.revengeAnswers || [])
     : state.q1Active ? (q1Daily?.answers || []) : (store.drafts[draftKey()] || []);
-  const open = (state.q1Active || state.q1RevengeActive) ? [] : (store.open[draftKey()] || []);
+  const open = gameSession ? [] : (store.open[draftKey()] || []);
   const unit = currentUnit();
   let previous = "";
   state.problems.forEach((problem, index) => {
@@ -1585,12 +1619,14 @@ function renderProblems() {
       label.append(sr, ans, input);
       row.append(label);
     }
-    const check = document.createElement("button");
-    check.type = "button";
-    check.className = "btn";
-    check.dataset.action = "check";
-    check.textContent = "核對";
-    row.append(check);
+    if (!gameSession) {
+      const check = document.createElement("button");
+      check.type = "button";
+      check.className = "btn";
+      check.dataset.action = "check";
+      check.textContent = "核對";
+      row.append(check);
+    }
 
     const write = document.createElement("div");
     write.className = "write-line";
@@ -1600,41 +1636,39 @@ function renderProblems() {
     feedback.className = "feedback";
     feedback.setAttribute("role", "status");
 
-    const reveal = document.createElement("button");
-    reveal.type = "button";
-    reveal.className = "reveal no-print";
-    reveal.dataset.action = "reveal";
-    reveal.textContent = open[index] ? "收起詳解" : "看詳解";
-
-    const solution = document.createElement("div");
-    solution.className = "solution";
-    if (open[index]) card.classList.add("is-open");
-    const solutionLabel = document.createElement("p");
-    solutionLabel.className = "solution-label";
-    solutionLabel.textContent = "解答";
-    const answer = document.createElement("div");
-    answer.className = "answer-tex";
-    withProblemRender(problem, () => {
-      if (choice) typesetRich(answer, `(${problem.answer.letter}) ${problem.options[problem.answer.letter]}`);
-      else typeset(answer, problem.answer.latex, true);
-      solution.append(solutionLabel, answer, stepList(problem, "steps", "step-text", "step-math"));
-    });
     const nodes = [top, body, row];
     if (!choice) nodes.push(write);
-    nodes.push(feedback, reveal, solution);
+    nodes.push(feedback);
+    if (!gameSession) {
+      const reveal = document.createElement("button");
+      reveal.type = "button";
+      reveal.className = "reveal no-print";
+      reveal.dataset.action = "reveal";
+      reveal.textContent = open[index] ? "收起詳解" : "看詳解";
+
+      const solution = document.createElement("div");
+      solution.className = "solution";
+      if (open[index]) card.classList.add("is-open");
+      const solutionLabel = document.createElement("p");
+      solutionLabel.className = "solution-label";
+      solutionLabel.textContent = "解答";
+      const answer = document.createElement("div");
+      answer.className = "answer-tex";
+      withProblemRender(problem, () => {
+        if (choice) typesetRich(answer, `(${problem.answer.letter}) ${problem.options[problem.answer.letter]}`);
+        else typeset(answer, problem.answer.latex, true);
+        solution.append(solutionLabel, answer, stepList(problem, "steps", "step-text", "step-math"));
+      });
+      nodes.push(reveal, solution);
+    }
     card.append(...nodes);
     if (problem.q1Subject) card.append(q1ItemSource(problem.q1Subject));
     if (problem.lead) card.insertBefore(leadLine(problem), body);
     problemsEl.append(card);
     const drafted = choice ? selected : input.value.trim();
-    if (state.q1RevengeActive) {
-      if (drafted && state.revengeChecked?.[index]) applyCheck(card, problem, drafted, false);
-    } else if (state.q1Active) {
-      if (drafted && q1Daily?.checked?.[index]) applyCheck(card, problem, drafted, false);
-    } else if (drafted) {
-      applyCheck(card, problem, drafted, false);
-    }
+    if (!gameSession && drafted) applyCheck(card, problem, drafted, false);
   });
+  if (gameSession) renderQ1AfterProblems();
   paintProgress();
 }
 
@@ -1818,6 +1852,7 @@ function onClick(event) {
   else if (action === "cap-subject") selectCapSubject(trigger.dataset.subject);
   else if (action === "choose") chooseOption(trigger);
   else if (action === "check-all") checkAll();
+  else if (action === "q1-batch-check") batchCheckGameSet();
   else if (action === "check") checkCard(trigger.closest(".card"));
   else if (action === "reveal") toggleReveal(trigger.closest(".card"));
   else if (action === "download-pdf") downloadWorksheet(trigger);
@@ -2203,6 +2238,7 @@ function selectCapYear(year) {
 function chooseOption(trigger) {
   const card = trigger.closest(".card");
   if (!card) return;
+  if (q1SessionActive() && currentGameSetGraded() && !q1Restoring) return;
   const letter = trigger.dataset.choice;
   card.dataset.choice = letter;
   card.dataset.status = "";
@@ -2255,6 +2291,7 @@ function cardAnswerValue(card) {
 
 function checkCard(card) {
   if (!card) return null;
+  if (q1SessionActive()) return null;
   const index = Number(card.dataset.index);
   const problem = state.problems[index];
   return applyCheck(card, problem, cardAnswerValue(card), true);
@@ -2308,6 +2345,10 @@ function applyCheck(card, problem, value, persist) {
 }
 
 function checkAll() {
+  if (q1SessionActive()) {
+    batchCheckGameSet();
+    return;
+  }
   let firstBad = null;
   for (const card of problemsEl.querySelectorAll(".card")) {
     const result = checkCard(card);
@@ -2317,9 +2358,11 @@ function checkAll() {
 }
 
 function toggleReveal(card) {
-  if (!card) return;
+  if (!card || q1SessionActive()) return;
+  const reveal = card.querySelector(".reveal");
+  if (!reveal) return;
   const open = card.classList.toggle("is-open");
-  card.querySelector(".reveal").textContent = open ? "收起詳解" : "看詳解";
+  reveal.textContent = open ? "收起詳解" : "看詳解";
   saveOpen();
 }
 
@@ -2328,7 +2371,9 @@ function saveDrafts() {
   if (state.q1RevengeActive) {
     if (q1Restoring) return;
     state.revengeAnswers = values;
-    state.revengeChecked = [...problemsEl.querySelectorAll(".card")].map((card) => card.dataset.status === "ok" || card.dataset.status === "bad");
+    state.revengeChecked = state.q1RevengeGraded
+      ? values.map(() => true)
+      : [...problemsEl.querySelectorAll(".card")].map((card) => card.dataset.status === "ok" || card.dataset.status === "bad" || card.dataset.status === "skip");
     return;
   }
   if (state.q1Active) {
@@ -3540,13 +3585,14 @@ function appendQ1DailyPanel(parent) {
   const today = todayIso();
   const status = landingStatus(q1Store, today);
   const daily = todayDaily(q1Store, today);
-  const liveChecked = checkedCount(daily);
   const title = document.createElement("h2");
   title.className = "q1-title";
   title.textContent = "今日快刷";
   const meta = document.createElement("p");
   meta.className = "q1-meta";
-  if (status.done && state.q1Active && !isDailyComplete(daily)) meta.textContent = `本組進度 ${liveChecked} / 5`;
+  const liveAnswered = answeredChoiceCount(daily?.answers);
+  if (state.q1Active && state.q1Graded) meta.textContent = `本組得分 ${typeof daily?.correctCount === "number" ? daily.correctCount : 0} / 5 題`;
+  else if (state.q1Active) meta.textContent = `已作答 ${liveAnswered} / 5 題`;
   else if (status.done) meta.textContent = "今日打卡完成";
   else meta.textContent = `今日快刷 ${status.label}`;
   const modes = document.createElement("div");
@@ -3571,7 +3617,6 @@ function appendQ1DailyPanel(parent) {
   if (state.q1Active) {
     actions.append(
       q1Button("再刷一組 5 題", "q1-reshuffle", "ghost"),
-      q1Button("全部核對", "check-all", "primary"),
       q1Button("返回今日快刷", "q1-back", "ghost"),
     );
   } else {
@@ -3639,7 +3684,6 @@ function appendQ1RevengePanel(parent) {
     const actions = document.createElement("div");
     actions.className = "q1-actions";
     actions.append(
-      q1Button("全部核對", "check-all", "primary"),
       q1Button("返回錯題復仇戰", "q1-revenge-back", "ghost"),
     );
     panel.append(actions);
@@ -3714,6 +3758,7 @@ function renderGamePage() {
   loadNote.hidden = true;
   problemsEl.hidden = true;
   problemsEl.replaceChildren();
+  clearQ1AfterProblems();
   const paperPanel = document.getElementById("paper-panel");
   if (paperPanel) {
     paperPanel.hidden = true;
@@ -3912,11 +3957,205 @@ async function reloadQ1Problems() {
   }
 }
 
+function gameBatchItems() {
+  return state.problems.map((problem) => ({
+    key: problem.q1Key,
+    subject: problem.q1Subject,
+    year: problem.year,
+    number: problem.number,
+    unit: problem.unit || "",
+    answer: problem.answer?.letter || "",
+  }));
+}
+
+function gameCardAnswers() {
+  return [...problemsEl.querySelectorAll(".card")].map((card) => cardAnswerValue(card));
+}
+
+function gameStatusLabel(status, mastered) {
+  if (status === "unanswered") return "未作答";
+  if (status === "ok") return mastered ? "答對 · 復仇成功！" : "答對";
+  return "答錯";
+}
+
+function applyGameGrade(card, problem, selected, mastered = false) {
+  const graded = gradeGameChoice(problem?.answer?.letter, selected);
+  card.classList.remove("is-revenge-ok");
+  if (graded.status === "unanswered") {
+    card.dataset.status = "skip";
+    card.querySelector(".feedback").textContent = "未作答";
+  } else {
+    card.dataset.status = graded.ok ? "ok" : "bad";
+    card.querySelector(".feedback").textContent = gameStatusLabel(graded.status, mastered && state.q1RevengeActive);
+    if (mastered && state.q1RevengeActive) card.classList.add("is-revenge-ok");
+  }
+  for (const button of card.querySelectorAll(".choice")) {
+    const letter = button.dataset.choice;
+    button.classList.toggle("is-key", graded.status !== "unanswered" && letter === problem.answer.letter);
+    button.classList.toggle("is-wrong", graded.status === "bad" && letter === graded.selected);
+  }
+  return graded;
+}
+
+function applyGameSetGrades() {
+  const cards = [...problemsEl.querySelectorAll(".card")];
+  cards.forEach((card, index) => {
+    const mastered = Boolean(state.q1RevengeActive && state.revengeMastered?.[index]);
+    applyGameGrade(card, state.problems[index], cardAnswerValue(card), mastered);
+  });
+}
+
+function lockGameSet() {
+  for (const button of problemsEl.querySelectorAll(".choice")) button.disabled = true;
+  const batch = document.querySelector("[data-action='q1-batch-check']");
+  if (batch) {
+    batch.disabled = true;
+    batch.textContent = "已核對";
+  }
+}
+
+function renderQ1AfterProblems() {
+  const host = q1AfterProblemsHost();
+  host.replaceChildren();
+  if (!q1SessionActive() || !state.problems.length) {
+    host.hidden = true;
+    return;
+  }
+  host.hidden = false;
+  const bar = document.createElement("div");
+  bar.className = "q1-batch-bar";
+  bar.id = "q1-batch-bar";
+  const progress = document.createElement("p");
+  progress.className = "q1-batch-progress";
+  progress.id = "q1-batch-progress";
+  const answers = gameCardAnswers();
+  const total = state.problems.length;
+  if (currentGameSetGraded()) {
+    const correct = [...problemsEl.querySelectorAll(".card")].filter((card) => card.dataset.status === "ok").length;
+    progress.textContent = `本組得分 ${correct} / ${total} 題`;
+  } else {
+    progress.textContent = `已作答 ${answeredChoiceCount(answers)} / ${total} 題`;
+  }
+  const batch = q1Button(currentGameSetGraded() ? "已核對" : "核對答案", "q1-batch-check", "primary");
+  batch.id = "q1-batch-check";
+  batch.disabled = currentGameSetGraded();
+  bar.append(progress, batch);
+  host.append(bar);
+  if (currentGameSetGraded()) host.append(buildQ1Explanations());
+}
+
+function buildQ1Explanations() {
+  const section = document.createElement("section");
+  section.className = "q1-explanations";
+  section.id = "q1-explanations";
+  const heading = document.createElement("h2");
+  heading.className = "q1-explanations-title";
+  heading.textContent = "解答與詳解";
+  section.append(heading);
+  const cards = [...problemsEl.querySelectorAll(".card")];
+  state.problems.forEach((problem, index) => {
+    const item = document.createElement("article");
+    item.className = "q1-explain-item";
+    item.dataset.subject = problem.q1Subject || "";
+    const selected = cards[index] ? cardAnswerValue(cards[index]) : "";
+    const graded = gradeGameChoice(problem.answer?.letter, selected);
+    const mastered = Boolean(state.q1RevengeActive && state.revengeMastered?.[index]);
+    const head = document.createElement("div");
+    head.className = "q1-explain-head";
+    const number = document.createElement("p");
+    number.className = "q1-explain-number";
+    number.textContent = `第 ${index + 1} 題`;
+    const badge = document.createElement("span");
+    badge.className = "q1-explain-badge";
+    badge.textContent = Q1_SUBJECT_LABELS[problem.q1Subject] || problem.prompt || "";
+    const cite = document.createElement("span");
+    cite.className = "citation";
+    cite.textContent = problem.citation || "";
+    head.append(number, badge, cite);
+    const compare = document.createElement("p");
+    compare.className = "q1-explain-compare";
+    const yours = graded.selected || "未作答";
+    compare.textContent = `你的答案 ${yours} · 正確答案 ${graded.answer || problem.answer?.letter || ""} · ${gameStatusLabel(graded.status, mastered)}`;
+    const status = document.createElement("span");
+    status.className = `q1-explain-status is-${graded.status === "unanswered" ? "skip" : graded.status}`;
+    status.textContent = gameStatusLabel(graded.status, mastered);
+    compare.append(status);
+    const solution = document.createElement("div");
+    solution.className = "q1-explain-solution";
+    withProblemRender(problem, () => {
+      const answer = document.createElement("div");
+      answer.className = "answer-tex";
+      typesetRich(answer, `(${problem.answer.letter}) ${problem.options[problem.answer.letter]}`);
+      solution.append(answer, stepList(problem, "steps", "step-text", "step-math"));
+    });
+    item.append(head, compare, solution, q1ItemSource(problem.q1Subject));
+    section.append(item);
+  });
+  return section;
+}
+
+function batchCheckGameSet() {
+  if (!q1SessionActive() || currentGameSetGraded() || q1Busy) return;
+  const answers = gameCardAnswers();
+  const items = gameBatchItems();
+  let settled = null;
+  if (state.q1Active) {
+    mutateQ1Store((fresh) => {
+      settled = settleDailyBatch(fresh, todayIso(), {
+        keys: items.map((item) => item.key),
+        answers,
+        items,
+        mode: state.q1Mode,
+        subject: state.q1Subject,
+        variant: state.q1Variant,
+        now: Date.now(),
+      });
+      return settled.store;
+    });
+    if (!settled || settled.alreadySettled) {
+      state.q1Graded = true;
+    } else {
+      state.q1Graded = true;
+      q1Notices = settled.notices || [];
+    }
+  } else if (state.q1RevengeActive) {
+    mutateQ1Store((fresh) => {
+      settled = settleRevengeBatch(fresh, {
+        answers,
+        items,
+        alreadySettled: state.q1RevengeGraded,
+        now: Date.now(),
+      });
+      return settled.store;
+    });
+    state.q1RevengeGraded = true;
+    state.revengeChecked = answers.map(() => true);
+    state.revengeMastered = (settled?.results || []).map((row) => Boolean(row.mastered));
+    if (settled && !settled.alreadySettled) q1Notices = settled.notices || [];
+  }
+  applyGameSetGrades();
+  lockGameSet();
+  if (state.q1RevengeActive) {
+    renderRevengeToolbar();
+    paintRevengeDisplay();
+  } else {
+    renderQ1Toolbar();
+    paintQ1Display();
+  }
+  renderQ1AfterProblems();
+  const target = document.getElementById("q1-explanations") || document.getElementById("q1-batch-bar");
+  if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 function persistQ1Answers(values) {
   const today = todayIso();
-  const checked = [...problemsEl.querySelectorAll(".card")].map((card) => card.dataset.status === "ok" || card.dataset.status === "bad");
   mutateQ1Store((fresh) => {
     const daily = todayDaily(fresh, today) || {};
+    const sameKeys = Array.isArray(daily.keys) && daily.keys.join("|") === state.problems.map((problem) => problem.q1Key).join("|");
+    const graded = state.q1Graded || (sameKeys && isDailyBatchGraded(daily));
+    const checked = graded
+      ? [true, true, true, true, true]
+      : (sameKeys && Array.isArray(daily.checked) ? daily.checked : [false, false, false, false, false]);
     return saveDailyProgress(fresh, today, {
       keys: state.problems.map((problem) => problem.q1Key),
       answers: values,
@@ -3930,20 +4169,36 @@ function persistQ1Answers(values) {
   });
 }
 
+function paintGameBatchProgress() {
+  const progress = document.getElementById("q1-batch-progress");
+  if (!progress || !q1SessionActive()) return;
+  const cards = [...problemsEl.querySelectorAll(".card")];
+  const total = cards.length;
+  if (currentGameSetGraded()) {
+    const correct = cards.filter((card) => card.dataset.status === "ok").length;
+    progress.textContent = `本組得分 ${correct} / ${total} 題`;
+    return;
+  }
+  const answered = cards.filter((card) => Boolean(card.dataset.choice)).length;
+  progress.textContent = `已作答 ${answered} / ${total} 題`;
+}
+
 function paintQ1Display() {
+  paintGameBatchProgress();
   const score = document.getElementById("score");
   const streak = document.getElementById("streak");
   if (!score || !streak) return;
   const cards = [...problemsEl.querySelectorAll(".card")];
-  const checked = cards.filter((card) => card.dataset.status === "ok" || card.dataset.status === "bad").length;
+  const answered = cards.filter((card) => Boolean(card.dataset.choice)).length;
+  const checked = cards.filter((card) => card.dataset.status === "ok" || card.dataset.status === "bad" || card.dataset.status === "skip").length;
   const correct = cards.filter((card) => card.dataset.status === "ok").length;
   const total = cards.length;
   const today = todayIso();
   const status = landingStatus(q1Store, today);
-  const setComplete = total === 5 && checked === 5;
-  if (status.done && setComplete) score.textContent = `答對 ${correct} / 5 · 今日打卡完成`;
-  else if (status.done) score.textContent = `本組進度 ${checked} / ${total || 5}`;
-  else score.textContent = `今日快刷 ${checked} / ${total || 5}`;
+  const setComplete = state.q1Graded && total > 0 && checked === total;
+  if (setComplete && status.done) score.textContent = `本組得分 ${correct} / ${total} 題 · 今日打卡完成`;
+  else if (setComplete) score.textContent = `本組得分 ${correct} / ${total} 題`;
+  else score.textContent = `已作答 ${answered} / ${total || 5} 題`;
   streak.textContent = `🔥 連續打卡 ${status.streak} 天 · 🛡️ 連勝盾 ×${status.shields}`;
   const notice = document.getElementById("q1-notice");
   if (notice) {
@@ -3952,9 +4207,9 @@ function paintQ1Display() {
   }
   const meta = q1El?.querySelector("#q1-panel-daily .q1-meta");
   if (meta) {
-    if (status.done && !setComplete) meta.textContent = `本組進度 ${checked} / ${total || 5}`;
-    else if (status.done) meta.textContent = "今日打卡完成";
-    else meta.textContent = `今日快刷 ${checked} / ${total || 5}`;
+    if (setComplete && status.done) meta.textContent = "今日打卡完成";
+    else if (setComplete) meta.textContent = `本組得分 ${correct} / ${total} 題`;
+    else meta.textContent = `已作答 ${answered} / ${total || 5} 題`;
   }
   const headerStreak = document.getElementById("q1-header-streak");
   const headerShields = document.getElementById("q1-header-shields");
@@ -3964,34 +4219,7 @@ function paintQ1Display() {
 }
 
 function paintQ1Progress() {
-  const preview = paintQ1Display();
-  if (!preview) return;
-  const { checked, correct, total, today } = preview;
-  if (total === 5 && checked === 5) {
-    const answers = [...problemsEl.querySelectorAll(".card")].map((card) => cardAnswerValue(card));
-    persistQ1Answers(answers);
-    mutateQ1Store((fresh) => {
-      const alreadyDone = Boolean(todayDaily(fresh, today)?.completed) || fresh.checkIns.includes(today);
-      if (!alreadyDone) {
-        const result = completeCheckIn(fresh, today, {
-          keys: state.problems.map((problem) => problem.q1Key),
-          answers,
-          checked: [true, true, true, true, true],
-          mode: state.q1Mode,
-          subject: state.q1Subject,
-          variant: state.q1Variant,
-          correctCount: correct,
-        });
-        q1Notices = result.notices;
-        return result.store;
-      }
-      return saveDailyProgress(fresh, today, {
-        correctCount: correct,
-        completed: true,
-      });
-    });
-    paintQ1Display();
-  }
+  paintQ1Display();
 }
 
 function renderQ1Drill() {
@@ -4006,6 +4234,7 @@ function renderQ1Drill() {
   });
   state.problems = picked.map(q1ToProblem);
   state.error = "";
+  state.q1Graded = false;
   mutateQ1Store((fresh) => {
     const latest = todayDaily(fresh, today);
     const latestSame = latest && Array.isArray(latest.keys) && latest.keys.join("|") === picked.map((item) => item.key).join("|");
@@ -4046,7 +4275,11 @@ function renderQ1Drill() {
 }
 
 function restoreQ1Drafts(daily) {
-  if (!daily) return;
+  if (!daily) {
+    state.q1Graded = false;
+    renderQ1AfterProblems();
+    return;
+  }
   q1Restoring = true;
   try {
     const cards = [...problemsEl.querySelectorAll(".card")];
@@ -4056,11 +4289,18 @@ function restoreQ1Drafts(daily) {
         const button = card.querySelector(`[data-choice='${letter}']`);
         if (button) chooseOption(button);
       }
-      if (daily.checked?.[index] === true && letter) applyCheck(card, state.problems[index], letter, false);
     });
+    if (isDailyBatchGraded(daily)) {
+      state.q1Graded = true;
+      applyGameSetGrades();
+      lockGameSet();
+    } else {
+      state.q1Graded = false;
+    }
   } finally {
     q1Restoring = false;
   }
+  renderQ1AfterProblems();
 }
 
 function renderQ1Mast() {
@@ -4074,7 +4314,7 @@ function renderQ1Mast() {
   rule.className = "rule";
   const blurb = document.createElement("p");
   blurb.className = "blurb";
-  blurb.textContent = "五題做完並核對，就算完成今天的打卡。答錯也沒關係。";
+  blurb.textContent = "先選好答案，再按一次「核對答案」整組批改。五題核對完就算完成今天的打卡。答錯也沒關係。";
   const scoreline = document.createElement("div");
   scoreline.className = "scoreline no-print";
   const score = document.createElement("p");
@@ -4136,9 +4376,11 @@ async function startRevengeBattle() {
     }
     state.q1Active = false;
     state.q1RevengeActive = true;
+    state.q1RevengeGraded = false;
     state.problems = problems;
     state.revengeAnswers = Array.from({ length: problems.length }, () => "");
     state.revengeChecked = Array.from({ length: problems.length }, () => false);
+    state.revengeMastered = Array.from({ length: problems.length }, () => false);
     state.error = "";
     setNatureLoadNote("");
     renderRevengeDrill();
@@ -4178,7 +4420,7 @@ function renderRevengeMast() {
   rule.className = "rule";
   const blurb = document.createElement("p");
   blurb.className = "blurb";
-  blurb.textContent = "把已滿 72 小時的錯題再做一次。答對就從待復仇清單消滅。";
+  blurb.textContent = "把已滿 72 小時的錯題再做一次。先選答案，再按「核對答案」整組批改。答對就從待復仇清單消滅。";
   const scoreline = document.createElement("div");
   scoreline.className = "scoreline no-print";
   const score = document.createElement("p");
@@ -4198,14 +4440,18 @@ function renderRevengeToolbar() {
 }
 
 function paintRevengeDisplay() {
+  paintGameBatchProgress();
   const score = document.getElementById("score");
   const streak = document.getElementById("streak");
   if (!score || !streak) return;
   const cards = [...problemsEl.querySelectorAll(".card")];
-  const checked = cards.filter((card) => card.dataset.status === "ok" || card.dataset.status === "bad").length;
+  const answered = cards.filter((card) => Boolean(card.dataset.choice)).length;
+  const correct = cards.filter((card) => card.dataset.status === "ok").length;
   const cleared = cards.filter((card) => card.classList.contains("is-revenge-ok")).length;
   const total = cards.length;
-  score.textContent = `本組進度 ${checked} / ${total || 0} · 復仇成功 ${cleared} 題`;
+  score.textContent = state.q1RevengeGraded
+    ? `本組得分 ${correct} / ${total || 0} 題 · 復仇成功 ${cleared} 題`
+    : `已作答 ${answered} / ${total || 0} 題`;
   streak.textContent = `待復仇 ${revengeCounts(q1Store, Date.now()).due} 題`;
   const notice = document.getElementById("q1-notice");
   if (notice) {
@@ -4247,11 +4493,15 @@ function restoreRevengeDrafts() {
         const button = card.querySelector(`[data-choice='${letter}']`);
         if (button) chooseOption(button);
       }
-      if (state.revengeChecked?.[index] === true && letter) applyCheck(card, state.problems[index], letter, false);
     });
+    if (state.q1RevengeGraded) {
+      applyGameSetGrades();
+      lockGameSet();
+    }
   } finally {
     q1Restoring = false;
   }
+  renderQ1AfterProblems();
 }
 
 function toggleQ1Mastery() {
