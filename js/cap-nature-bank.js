@@ -1,16 +1,16 @@
-import { hashString, mulberry32 } from "./engine.js?v=20261227o";
-import { NATURE_DOMAIN, NATURE_UNITS } from "./nature-topics.js?v=20261227o";
-import { formatCitation } from "./cap-format.js?v=20261227o";
-import { ITEMS as ITEMS_106 } from "./cap-nature-items/106.js?v=20261227o";
-import { ITEMS as ITEMS_107 } from "./cap-nature-items/107.js?v=20261227o";
-import { ITEMS as ITEMS_108 } from "./cap-nature-items/108.js?v=20261227o";
-import { ITEMS as ITEMS_109 } from "./cap-nature-items/109.js?v=20261227o";
-import { ITEMS as ITEMS_110 } from "./cap-nature-items/110.js?v=20261227o";
-import { ITEMS as ITEMS_111 } from "./cap-nature-items/111.js?v=20261227o";
-import { ITEMS as ITEMS_112 } from "./cap-nature-items/112.js?v=20261227o";
-import { ITEMS as ITEMS_113 } from "./cap-nature-items/113.js?v=20261227o";
-import { ITEMS as ITEMS_114 } from "./cap-nature-items/114.js?v=20261227o";
-import { ITEMS as ITEMS_115 } from "./cap-nature-items/115.js?v=20261227o";
+import { hashString, mulberry32 } from "./engine.js?v=20261227p";
+import { NATURE_DOMAIN, NATURE_UNITS } from "./nature-topics.js?v=20261227p";
+import { formatCitation } from "./cap-format.js?v=20261227p";
+import { ITEMS as ITEMS_106 } from "./cap-nature-items/106.js?v=20261227p";
+import { ITEMS as ITEMS_107 } from "./cap-nature-items/107.js?v=20261227p";
+import { ITEMS as ITEMS_108 } from "./cap-nature-items/108.js?v=20261227p";
+import { ITEMS as ITEMS_109 } from "./cap-nature-items/109.js?v=20261227p";
+import { ITEMS as ITEMS_110 } from "./cap-nature-items/110.js?v=20261227p";
+import { ITEMS as ITEMS_111 } from "./cap-nature-items/111.js?v=20261227p";
+import { ITEMS as ITEMS_112 } from "./cap-nature-items/112.js?v=20261227p";
+import { ITEMS as ITEMS_113 } from "./cap-nature-items/113.js?v=20261227p";
+import { ITEMS as ITEMS_114 } from "./cap-nature-items/114.js?v=20261227p";
+import { ITEMS as ITEMS_115 } from "./cap-nature-items/115.js?v=20261227p";
 
 export const CAP_NATURE_UNIT_ORDER = [
   "cell", "nutrient", "transport", "breath", "coord", "homeo", "repro", "heredity", "evolution", "eco",
