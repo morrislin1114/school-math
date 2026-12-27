@@ -1214,6 +1214,27 @@ test("nature explanations keep inline math paired for katex", () => {
   }
 });
 
+test("site brand is 會考練功房 across title, masthead, and mode titles", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const share = readFileSync(new URL("../js/q1-share-card.js", import.meta.url), "utf8");
+  assert.equal(html.includes("<title>會考練功房</title>"), true);
+  assert.equal(html.includes("css/app.css?v=20261227j"), true);
+  assert.equal(html.includes("js/app.js?v=20261227j"), true);
+  assert.equal(html.includes("js/q1-share-card.js?v=20261227j"), true);
+  assert.equal(readme.startsWith("# 會考練功房"), true);
+  assert.equal(app.includes('const SITE_BRAND = "會考練功房"'), true);
+  assert.equal(app.includes("國中數學基本功與五科歷屆會考題庫"), true);
+  assert.equal(app.includes("function setSiteTitle"), true);
+  assert.equal(app.includes("setSiteTitle(\"刷題遊戲\")"), true);
+  assert.equal(app.includes("setSiteTitle(\"今日 5 題快刷\")"), true);
+  assert.equal(app.includes("setSiteTitle(\"72 小時錯題復仇戰\")"), true);
+  assert.equal(share.includes('SHARE_CARD_TITLE = "會考練功房 · 練習戰績卡"'), true);
+  assert.equal(share.includes("本機練習統計（僅供個人練習參考，非官方會考成績預測） · morrislin1114.github.io/school-math"), true);
+  assert.equal(html.includes('id="site-footer"'), true);
+});
+
 test("primary navigation is five tabs with dropdown filters and no rail", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const css = readFileSync(new URL("../css/app.css", import.meta.url), "utf8");
@@ -2117,7 +2138,7 @@ test("q1-3 brand-new share card uses starter copy and 尚待啟程 for all subje
     const model = buildShareCardModel(store, "2026-12-27");
     assert.equal(model.dateLabel, "2026-12-27");
     assert.equal(model.title, SHARE_CARD_TITLE);
-    assert.equal(model.title, "國中會考五科刷題 · 練習戰績卡");
+    assert.equal(model.title, "會考練功房 · 練習戰績卡");
     assert.equal(model.streakDays, 0);
     assert.equal(model.bestStreakDays, 0);
     assert.equal(model.shields, 0);
@@ -2164,7 +2185,7 @@ test("q1-3 populated share card model keeps streak shields revenge subjects and 
   const model = buildShareCardModel(store, "2026-12-27");
   assert.deepEqual(model, {
     dateLabel: "2026-12-27",
-    title: "國中會考五科刷題 · 練習戰績卡",
+    title: "會考練功房 · 練習戰績卡",
     streakDays: 8,
     bestStreakDays: 12,
     shields: 2,

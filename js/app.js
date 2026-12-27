@@ -149,6 +149,32 @@ const mastEl = document.getElementById("mast");
 const problemsEl = document.getElementById("problems");
 const loadNote = document.getElementById("load-note");
 const q1El = document.getElementById("q1-daily");
+const SITE_BRAND = "會考練功房";
+const SITE_TAGLINE = "國中數學基本功與五科歷屆會考題庫";
+
+function siteBrandHeading() {
+  const heading = document.createElement("h1");
+  heading.textContent = SITE_BRAND;
+  return heading;
+}
+
+function siteBrandTagline() {
+  const tagline = document.createElement("p");
+  tagline.className = "brand-tagline";
+  tagline.textContent = SITE_TAGLINE;
+  return tagline;
+}
+
+function pageHeading(text) {
+  const heading = document.createElement("h2");
+  heading.className = "page-heading";
+  heading.textContent = text;
+  return heading;
+}
+
+function setSiteTitle(detail) {
+  document.title = detail ? `${SITE_BRAND}・${detail}` : SITE_BRAND;
+}
 
 document.body.addEventListener("click", onClick);
 document.body.addEventListener("change", onChange);
@@ -796,7 +822,7 @@ function renderAll() {
   markNav();
   renderProblems();
   syncHistoryAnim();
-  document.title = `${isCap() ? (isNatureCap() ? "自然會考每日十題" : isSocialCap() ? "社會會考每日十題" : isEnglishCap() ? "英文會考每日十題" : isChineseCap() ? "國文會考每日十題" : "會考每日十題") : "每日十題"}・${currentUnit().name}`;
+  setSiteTitle(`${isCap() ? (isNatureCap() ? "自然會考每日十題" : isSocialCap() ? "社會會考每日十題" : isEnglishCap() ? "英文會考每日十題" : isChineseCap() ? "國文會考每日十題" : "會考每日十題") : "每日十題"}・${currentUnit().name}`);
   document.body.dataset.track = state.track;
   document.body.dataset.unit = state.unitId;
   document.body.dataset.date = state.date;
@@ -893,8 +919,7 @@ function renderMast() {
   kicker.className = "kicker";
   kicker.textContent = isCap() ? (isNatureCap() ? "國中會考自然" : isSocialCap() ? "國中會考社會" : isEnglishCap() ? "國中會考英文" : isChineseCap() ? "國中會考國文" : "國中會考數學") : "國中數學基本功";
 
-  const heading = document.createElement("h1");
-  heading.textContent = unit.name;
+  const heading = pageHeading(unit.name);
 
   const rule = document.createElement("hr");
   rule.className = "rule";
@@ -972,7 +997,7 @@ function renderMast() {
   streak.id = "streak";
   scoreline.append(score, streak);
 
-  const pieces = [kicker, heading, rule, meta, blurb, mix];
+  const pieces = [kicker, siteBrandHeading(), siteBrandTagline(), heading, rule, meta, blurb, mix];
   if (isCap()) pieces.push(capSource());
   pieces.push(toolbar, pdfStatus, help, scoreline);
   mastEl.append(...pieces);
@@ -1065,11 +1090,11 @@ function renderPapers() {
   document.body.dataset.q1 = "";
   const subject = subjectById(state.paperSubject);
   const catalog = topicCatalog();
-  document.title = state.paperView === "focus"
+  setSiteTitle(state.paperView === "focus"
     ? `${subject.nav}・考試重點`
     : state.paperView === "unit"
       ? `歷屆試題・${catalog.units[state.paperUnit]}`
-      : `${subject.nav}・${state.paperYear}年`;
+      : `${subject.nav}・${state.paperYear}年`);
   document.body.dataset.track = "papers";
 }
 
@@ -1153,8 +1178,7 @@ function renderFocusMast() {
   const kicker = document.createElement("p");
   kicker.className = "kicker";
   kicker.textContent = `${focus.years[0]}–${focus.years.at(-1)} 年數學科`;
-  const heading = document.createElement("h1");
-  heading.textContent = "十年考試重點";
+  const heading = pageHeading("十年考試重點");
   const rule = document.createElement("hr");
   rule.className = "rule";
   const blurb = document.createElement("p");
@@ -1167,7 +1191,7 @@ function renderFocusMast() {
   const mix = document.createElement("p");
   mix.className = "source";
   mix.textContent = domains;
-  mastEl.append(kicker, heading, rule, blurb, mix);
+  mastEl.append(kicker, siteBrandHeading(), siteBrandTagline(), heading, rule, blurb, mix);
   appendFocusTable(mastEl, "十年都有", "這十年每年都至少出現一次。點單元名稱可以看題號。", focus.rows.filter((row) => row.yearCount === yearCount));
   appendFocusTable(mastEl, "九年有考", "只缺一年。比例式的題數多，也最常出現在非選擇題。", focus.rows.filter((row) => row.yearCount === yearCount - 1));
   appendFocusTable(mastEl, "七年或八年有考", "畢氏定理近五年每年都有，而且常當非選的一步。柱體與錐體近五年也每年都有。", focus.rows.filter((row) => row.yearCount === 7 || row.yearCount === 8));
@@ -1235,8 +1259,7 @@ function renderBandFocus(focus, domainOrder, kickerText, blurbText) {
   const kicker = document.createElement("p");
   kicker.className = "kicker";
   kicker.textContent = kickerText;
-  const heading = document.createElement("h1");
-  heading.textContent = "十年考試重點";
+  const heading = pageHeading("十年考試重點");
   const rule = document.createElement("hr");
   rule.className = "rule";
   const blurb = document.createElement("p");
@@ -1253,7 +1276,7 @@ function renderBandFocus(focus, domainOrder, kickerText, blurbText) {
   const mix = document.createElement("p");
   mix.className = "source";
   mix.textContent = domains;
-  const pieces = [kicker, heading, rule, blurb];
+  const pieces = [kicker, siteBrandHeading(), siteBrandTagline(), heading, rule, blurb];
   if (leaders.length) pieces.push(lead);
   pieces.push(mix);
   mastEl.append(...pieces);
@@ -1345,8 +1368,7 @@ function renderPaperMast() {
   const kicker = document.createElement("p");
   kicker.className = "kicker";
   kicker.textContent = "國中教育會考";
-  const heading = document.createElement("h1");
-  heading.textContent = paperHeading(paper);
+  const heading = pageHeading(paperHeading(paper));
   const rule = document.createElement("hr");
   rule.className = "rule";
   const blurb = document.createElement("p");
@@ -1364,7 +1386,7 @@ function renderPaperMast() {
   const docs = document.createElement("div");
   docs.className = "paper-switch";
   appendPaperActions(docs);
-  const pieces = [kicker, heading, rule, blurb, source, docs];
+  const pieces = [kicker, siteBrandHeading(), siteBrandTagline(), heading, rule, blurb, source, docs];
   const listening = state.paperSubject === "english" && state.paperDoc === "listen";
   if (topicCatalog() && !listening) pieces.push(renderTopics(paper.year));
   mastEl.append(...pieces);
@@ -1378,8 +1400,7 @@ function renderUnitMast() {
   const kicker = document.createElement("p");
   kicker.className = "kicker";
   kicker.textContent = "依單元看歷屆試題";
-  const heading = document.createElement("h1");
-  heading.textContent = catalog.units[state.paperUnit];
+  const heading = pageHeading(catalog.units[state.paperUnit]);
   const rule = document.createElement("hr");
   rule.className = "rule";
   const blurb = document.createElement("p");
@@ -1420,7 +1441,7 @@ function renderUnitMast() {
     button.textContent = itemCaption(row.year, row.label);
     list.append(button);
   }
-  mastEl.append(kicker, heading, rule, blurb, source, docs, list);
+  mastEl.append(kicker, siteBrandHeading(), siteBrandTagline(), heading, rule, blurb, source, docs, list);
 }
 
 function renderTopics(year) {
@@ -2945,7 +2966,10 @@ async function runSelftest() {
     assert(problemsEl.querySelectorAll(".card").length === 10, "card count");
     const labels = [...problemsEl.querySelectorAll(".diff")].map((node) => node.textContent).join(",");
     assert(labels === "基礎,基礎,中等,中等,中等,中等,中等,中等,進階,進階", `difficulty ${labels}`);
-    assert(document.querySelector("h1").textContent === currentUnit().name, "heading");
+    assert(document.querySelector("#mast h1").textContent === "會考練功房", "brand heading");
+    assert(document.title.includes("會考練功房"), "brand title");
+    assert(document.querySelector("#mast .brand-tagline").textContent.includes("國中數學基本功"), "brand tagline");
+    assert(document.querySelector("#mast .page-heading").textContent === currentUnit().name, "heading");
     assert(problemsEl.querySelectorAll(".stem .katex").length === 10, "katex stems");
     document.querySelector(".reveal").click();
     assert(document.querySelector(".card").classList.contains("is-open"), "reveal");
@@ -3001,7 +3025,7 @@ async function runSelftest() {
     setFilter("#filter-unit", "quad");
     assert(state.unitId === "quad", "unit switch");
     assert(document.querySelector("#filter-unit").value === "quad", "unit select synced");
-    assert(document.querySelector("h1").textContent === "一元二次方程式", "quad heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "一元二次方程式", "quad heading");
     assert(problemsEl.querySelectorAll(".card").length === 10, "quad count");
     assert(problemsEl.querySelectorAll(".stem .katex").length === 10, "quad katex");
 
@@ -3151,7 +3175,7 @@ async function runSelftest() {
     assert(document.querySelector(".paper-frame").getAttribute("src").includes("/preview"), "paper frame");
     assert(document.querySelector(".topic-row").textContent.includes("二元一次聯立方程式"), "115 q1 unit");
     setFilter("#filter-year", "106");
-    assert(document.querySelector("h1").textContent === "106年數學科", "106 heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "106年數學科", "106 heading");
     assert(document.querySelector(".topic-row").textContent.includes("整數與分數的四則運算"), "106 q1 unit");
     document.querySelector("[data-doc='key']").click();
     assert(document.querySelector(".paper-frame").title.includes("參考答案"), "answer frame");
@@ -3162,35 +3186,35 @@ async function runSelftest() {
     assert(document.querySelector("#filter-subject").options.length === 5, "focus subjects");
     assert(![...document.querySelector("#filter-subject").options].some((option) => option.value === "writing"), "focus hides writing");
     assert(document.querySelector("#filter-view").value === "overview", "focus overview");
-    assert(document.querySelector("h1").textContent === "十年考試重點", "focus heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "十年考試重點", "focus heading");
     assert(document.querySelector(".focus-table [data-unit='quadfn']").closest("tr").textContent.includes("10"), "quadfn every year");
     assert(document.querySelector(".focus-table [data-unit='angle']").closest("tr").textContent.includes("22"), "angle count");
     assert(document.getElementById("paper-panel").hidden, "focus hides pdf");
     document.querySelector(".focus-table [data-unit='circle']").click();
-    assert(document.querySelector("h1").textContent === "圓", "circle unit heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "圓", "circle unit heading");
     assert(document.querySelector("#filter-view").value === "circle", "focus select synced");
     assert(document.querySelectorAll("[data-action='paper-item']").length === 20, "circle items");
     assert(document.querySelector("[data-action='paper-item']").textContent.includes("115年"), "circle year");
     assert([...document.querySelectorAll("a")].some((node) => node.textContent.includes("練這個單元")), "math unit practice link");
     setFilter("#filter-view", "overview");
-    assert(document.querySelector("h1").textContent === "十年考試重點", "back to focus overview");
+    assert(document.querySelector("#mast .page-heading").textContent === "十年考試重點", "back to focus overview");
 
     setFilter("#filter-subject", "english");
-    assert(document.querySelector("h1").textContent === "十年考試重點", "english focus heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "十年考試重點", "english focus heading");
     assert(document.querySelector(".kicker").textContent.includes("英文閱讀"), "english focus kicker");
     assert(document.querySelector(".blurb").textContent.includes("420"), "english total");
     assert(document.querySelector(".blurb").textContent.includes("聽力"), "english listening note");
     assert(document.querySelectorAll(".focus-table tr").length === 18, "english focus rows");
     assert(document.getElementById("paper-panel").hidden, "english focus hides pdf");
     document.querySelector(".focus-table [data-unit='eread']").click();
-    assert(document.querySelector("h1").textContent === "篇章閱讀", "english unit heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "篇章閱讀", "english unit heading");
     assert(document.querySelector("#filter-view").value === "eread", "english unit select");
     const englishPractice = [...document.querySelectorAll("a")].find((node) => node.textContent.includes("練這個單元"));
     assert(englishPractice, "english eread has practice link");
     assert(englishPractice.getAttribute("href").includes("subject=english&unit=eread"), "english eread practice href");
     assert(document.querySelectorAll("[data-action='paper-item']").length === 107, "eread items");
     setFilter("#filter-view", "epoem");
-    assert(document.querySelector("h1").textContent === "詩歌", "english epoem heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "詩歌", "english epoem heading");
     const epoemPractice = [...document.querySelectorAll("a")].find((node) => node.textContent.includes("練這個單元"));
     assert(epoemPractice, "english epoem has practice link");
     assert(epoemPractice.getAttribute("href").includes("subject=english&unit=epoem"), "english epoem practice href");
@@ -3203,67 +3227,67 @@ async function runSelftest() {
 
     setFilter("#filter-subject", "chinese");
     if (document.querySelector("#filter-view").value !== "overview") setFilter("#filter-view", "overview");
-    assert(document.querySelector("h1").textContent === "十年考試重點", "chinese focus heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "十年考試重點", "chinese focus heading");
     assert(document.querySelector(".kicker").textContent.includes("國文科"), "chinese focus kicker");
     assert(document.querySelector(".blurb").textContent.includes("450"), "chinese total");
     assert(document.querySelector(".focus-table [data-unit='modern']").closest("tr").textContent.includes("150"), "modern count");
     document.querySelector(".focus-table [data-unit='classical']").click();
-    assert(document.querySelector("h1").textContent === "文言文閱讀", "chinese unit heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "文言文閱讀", "chinese unit heading");
     assert(document.querySelectorAll("[data-action='paper-item']").length === 98, "classical items");
     const chinesePractice = [...document.querySelectorAll("a")].find((node) => node.textContent.includes("練這個單元"));
     assert(chinesePractice, "chinese classical has practice link");
     assert(chinesePractice.getAttribute("href").includes("subject=chinese&unit=classical"), "chinese classical practice href");
     setFilter("#filter-view", "rhetoric");
-    assert(document.querySelector("h1").textContent === "修辭", "chinese rhetoric heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "修辭", "chinese rhetoric heading");
     const rhetoricPractice = [...document.querySelectorAll("a")].find((node) => node.textContent.includes("練這個單元"));
     assert(rhetoricPractice, "chinese rhetoric has practice link");
     assert(rhetoricPractice.getAttribute("href").includes("subject=chinese&unit=rhetoric"), "chinese rhetoric practice href");
 
     setFilter("#filter-subject", "nature");
     if (document.querySelector("#filter-view").value !== "overview") setFilter("#filter-view", "overview");
-    assert(document.querySelector("h1").textContent === "十年考試重點", "nature focus heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "十年考試重點", "nature focus heading");
     assert(document.querySelector(".kicker").textContent.includes("自然科"), "nature focus kicker");
     assert(document.querySelector(".blurb").textContent.includes("520"), "nature total");
     assert(document.querySelector(".focus-table [data-unit='force']").closest("tr").textContent.includes("46"), "force count");
     document.querySelector(".focus-table [data-unit='force']").click();
-    assert(document.querySelector("h1").textContent === "力與運動", "nature unit heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "力與運動", "nature unit heading");
     assert(document.querySelectorAll("[data-action='paper-item']").length === 46, "force items");
 
     setFilter("#filter-subject", "social");
     if (document.querySelector("#filter-view").value !== "overview") setFilter("#filter-view", "overview");
-    assert(document.querySelector("h1").textContent === "十年考試重點", "social focus heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "十年考試重點", "social focus heading");
     assert(document.querySelector(".kicker").textContent.includes("社會科"), "social focus kicker");
     assert(document.querySelector(".blurb").textContent.includes("585"), "social total");
     assert(document.querySelectorAll(".focus-table tr").length === 31, "social focus rows");
     document.querySelector(".focus-table [data-unit='law']").click();
-    assert(document.querySelector("h1").textContent === "法律責任與權利救濟", "social unit heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "法律責任與權利救濟", "social unit heading");
     assert(document.querySelectorAll("[data-action='paper-item']").length === 48, "law items");
 
     selectTrack("focus", "writing");
     assert(state.paperSubject === "math", "focus writing falls back to math");
-    assert(document.querySelector("h1").textContent === "十年考試重點", "writing fallback focus");
+    assert(document.querySelector("#mast .page-heading").textContent === "十年考試重點", "writing fallback focus");
 
     document.querySelector("#nav-papers").click();
     setFilter("#filter-subject", "english");
     setFilter("#filter-year", "115");
     document.querySelector("[data-doc='exam']").click();
-    assert(document.querySelector("h1").textContent === "115年英文閱讀", "english heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "115年英文閱讀", "english heading");
     assert(document.querySelector(".paper-frame").title.includes("閱讀"), "reading frame");
     assert(document.querySelector(".topic-board"), "english year shows units");
     document.querySelector("[data-doc='listen']").click();
-    assert(document.querySelector("h1").textContent === "115年英文聽力", "english listen heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "115年英文聽力", "english listen heading");
     assert(document.querySelector(".paper-frame").title.includes("聽力"), "listen frame");
     assert(!document.querySelector(".topic-board"), "listen hides reading units");
     assert(location.search.includes("doc=listen"), "listen url");
     setFilter("#filter-year", "109");
-    assert(document.querySelector("h1").textContent === "109年英文閱讀", "109 english heading");
+    assert(document.querySelector("#mast .page-heading").textContent === "109年英文閱讀", "109 english heading");
     assert(!document.querySelector("[data-doc='listen']"), "109 no listen");
     setFilter("#filter-subject", "writing");
-    assert(document.querySelector("h1").textContent.includes("寫作"), "writing heading");
+    assert(document.querySelector("#mast .page-heading").textContent.includes("寫作"), "writing heading");
     assert(document.querySelector("#filter-subject").options.length === 6, "papers keep writing");
     assert(document.querySelector(".paper-frame").getAttribute("src").includes("/preview"), "writing frame");
     setFilter("#filter-subject", "chinese");
-    assert(document.querySelector("h1").textContent.includes("國文科"), "chinese papers heading");
+    assert(document.querySelector("#mast .page-heading").textContent.includes("國文科"), "chinese papers heading");
     assert(!document.getElementById("rail"), "papers still no rail");
 
     document.querySelector("#nav-drill").click();
@@ -3783,14 +3807,13 @@ function renderGameMast() {
   const kicker = document.createElement("p");
   kicker.className = "kicker";
   kicker.textContent = "刷題遊戲";
-  const heading = document.createElement("h1");
-  heading.textContent = "刷題遊戲";
+  const heading = pageHeading("刷題遊戲");
   const rule = document.createElement("hr");
   rule.className = "rule";
   const blurb = document.createElement("p");
   blurb.className = "blurb";
   blurb.textContent = "每天 5 題快刷、錯題復仇與本機戰績。進度只存在這台裝置，僅供個人練習參考。";
-  mastEl.append(kicker, heading, rule, blurb);
+  mastEl.append(kicker, siteBrandHeading(), siteBrandTagline(), heading, rule, blurb);
 }
 
 function renderGamePage() {
@@ -3825,7 +3848,7 @@ function renderGamePage() {
   renderGameMast();
   renderQ1Card();
   markNav();
-  document.title = "刷題遊戲";
+  setSiteTitle("刷題遊戲");
   document.body.dataset.track = "game";
   document.body.dataset.q1 = "";
 }
@@ -4381,7 +4404,7 @@ function renderQ1Drill() {
   const restoredSame = restored && Array.isArray(restored.keys) && restored.keys.join("|") === picked.map((item) => item.key).join("|");
   restoreQ1Drafts(restoredSame ? restored : null);
   paintQ1Progress();
-  document.title = "今日 5 題快刷";
+  setSiteTitle("今日 5 題快刷");
   document.body.dataset.track = "game";
   document.body.dataset.q1 = "drill";
 }
@@ -4420,8 +4443,7 @@ function renderQ1Mast() {
   const kicker = document.createElement("p");
   kicker.className = "kicker";
   kicker.textContent = "每日微任務";
-  const heading = document.createElement("h1");
-  heading.textContent = "今日 5 題快刷";
+  const heading = pageHeading("今日 5 題快刷");
   const rule = document.createElement("hr");
   rule.className = "rule";
   const blurb = document.createElement("p");
@@ -4436,7 +4458,7 @@ function renderQ1Mast() {
   streak.className = "streak";
   streak.id = "streak";
   scoreline.append(score, streak);
-  mastEl.append(kicker, heading, rule, blurb, scoreline);
+  mastEl.append(kicker, siteBrandHeading(), siteBrandTagline(), heading, rule, blurb, scoreline);
 }
 
 function renderQ1Toolbar() {
@@ -4526,8 +4548,7 @@ function renderRevengeMast() {
   const kicker = document.createElement("p");
   kicker.className = "kicker";
   kicker.textContent = "錯題復仇";
-  const heading = document.createElement("h1");
-  heading.textContent = "72 小時錯題復仇戰";
+  const heading = pageHeading("72 小時錯題復仇戰");
   const rule = document.createElement("hr");
   rule.className = "rule";
   const blurb = document.createElement("p");
@@ -4542,7 +4563,7 @@ function renderRevengeMast() {
   streak.className = "streak";
   streak.id = "streak";
   scoreline.append(score, streak);
-  mastEl.append(kicker, heading, rule, blurb, scoreline);
+  mastEl.append(kicker, siteBrandHeading(), siteBrandTagline(), heading, rule, blurb, scoreline);
 }
 
 function renderRevengeToolbar() {
@@ -4591,7 +4612,7 @@ function renderRevengeDrill() {
   renderProblems();
   restoreRevengeDrafts();
   paintRevengeDisplay();
-  document.title = "72 小時錯題復仇戰";
+  setSiteTitle("72 小時錯題復仇戰");
   document.body.dataset.track = "game";
   document.body.dataset.q1 = "revenge";
 }
