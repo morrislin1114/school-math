@@ -13,6 +13,7 @@ const WALL_PATH = "M198 78 C 250 66, 312 68, 362 84";
 const SOUTH_SEA_PATH = "M392 228 C 430 268, 360 308, 250 316 C 160 320, 80 308, 28 286";
 const COAST_TRADE_PATH = "M400 252 C 448 268, 500 278, 548 282";
 const JP_ROUTE_PATH = "M404 118 C 456 96, 500 78, 536 70";
+const JIAWU_ROUTE_PATH = "M536 70 C 500 78, 456 96, 404 118";
 const KR_ROUTE_PATH = "M392 96 C 408 88, 422 86, 436 90";
 
 function label(x, y, text, className) {
@@ -161,6 +162,14 @@ function shipAt(x, y, className) {
   };
 }
 
+function shipAtFacingWest(x, y, className) {
+  return {
+    tag: "g",
+    attrs: { transform: `translate(${x} ${y}) scale(-1 1)` },
+    children: [shipIcon(className || "ha-ship")],
+  };
+}
+
 function withSceneMeta(script) {
   return {
     ...script,
@@ -183,7 +192,8 @@ const EARLYCN_SCRIPT = {
   scenes: [
     {
       id: 1,
-      era: "前2070–前221",
+      era: "前1600–前771",
+      yearLabel: "前1600–前771",
       title: "商周封建與宗法制度",
       durationSec: 12,
       summary: "商周主要在黃河流域發展。殷商留下甲骨文，周朝分封諸侯，再以宗法制度與禮樂維持家族與國家秩序。",
@@ -283,7 +293,7 @@ const EARLYCN_SCRIPT = {
           ...mapBase({ seaClass: "ha-sea-econ", landClass: "ha-land-survey" }),
           { tag: "path", className: "ha-silk ha-draw", attrs: { d: SILK_PATH, "marker-end": "url(#ha-arrow)" } },
           site(246, 128, "長安", 10, 16),
-          site(176, 108, "河西", -52, 4),
+          site(176, 108, "河西", 12, 18),
           noteCard(12, 100, 128, 70, ["獨尊儒術", "設立太學"]),
           noteCard(12, 188, 128, 70, ["張騫出使", "通西域"]),
           noteCard(492, 168, 132, 70, ["陸上絲路", "東西往來"]),
@@ -295,8 +305,8 @@ const EARLYCN_SCRIPT = {
       era: "25–220",
       title: "東漢局勢與科技文化",
       durationSec: 12,
-      summary: "東漢先有光武中興，後來外戚與宦官交替專權。蔡倫改進造紙術，司馬遷《史記》與班固《漢書》也成為重要史籍。",
-      narration: "東漢先有光武中興，後來外戚與宦官交替專權。蔡倫改進造紙術，司馬遷史記與班固漢書也成為經典。",
+      summary: "東漢先有光武中興，後來外戚與宦官交替專權。蔡倫改進造紙術，加上漢代的史記與漢書等經典史籍，為後世留下豐富文化遺產。",
+      narration: "同學，東漢先有光武中興，後來外戚與宦官交替專權。蔡倫改進造紙術，漢代史記與漢書也流傳後世。",
       keywords: ["光武中興", "外戚宦官", "蔡倫", "造紙術", "史記漢書"],
       hud: { year: "東漢", event: "政局與科技文化" },
       legend: [
@@ -308,7 +318,7 @@ const EARLYCN_SCRIPT = {
         viewBox: VIEWBOX,
         nodes: [
           ...mapBase({ seaClass: "ha-sea-dawn" }),
-          site(348, 86, "洛陽", 10, 16),
+          site(292, 118, "洛陽", 10, 16),
           noteCard(12, 88, 128, 70, ["光武中興", "外戚宦官"]),
           noteCard(12, 176, 128, 70, ["蔡倫造紙", "史記漢書"]),
           iconCard(500, 168, "造紙", [
@@ -460,10 +470,10 @@ const MIDCN_SCRIPT = {
         viewBox: VIEWBOX,
         nodes: [
           ...mapBase({ seaClass: "ha-sea-war", landClass: "ha-land-dusk" }),
-          { tag: "circle", className: "ha-flame ha-pulse", attrs: { cx: "292", cy: "108", r: "7" } },
-          { tag: "path", className: "ha-flame-tip", attrs: { d: "M292 102 l3 8 h-6 z" } },
-          { tag: "path", className: "ha-route ha-route-war ha-draw", attrs: { d: "M300 128 C 322 156, 340 180, 356 204", "marker-end": "url(#ha-arrow)" } },
-          site(292, 128, "范陽", -48, 4),
+          { tag: "circle", className: "ha-flame ha-pulse", attrs: { cx: "348", cy: "78", r: "7" } },
+          { tag: "path", className: "ha-flame-tip", attrs: { d: "M348 72 l3 8 h-6 z" } },
+          { tag: "path", className: "ha-route ha-route-war ha-draw", attrs: { d: "M340 96 C 338 132, 344 168, 356 204", "marker-end": "url(#ha-arrow)" } },
+          site(348, 86, "范陽", 12, 16),
           noteCard(12, 88, 128, 70, ["755 安史", "之亂爆發"]),
           noteCard(12, 176, 128, 70, ["藩鎮割據", "中央轉弱"]),
           noteCard(492, 168, 132, 70, ["經濟南移", "唐宋轉折"]),
@@ -533,9 +543,9 @@ const LATECN_SCRIPT = {
         nodes: [
           ...mapBase({ seaClass: "ha-sea-ops" }),
           { tag: "path", className: "ha-silk ha-draw", attrs: { d: SILK_PATH, "marker-end": "url(#ha-arrow)" } },
-          site(348, 78, "遼金", 10, -8),
+          site(322, 70, "遼金", -8, -10),
           site(214, 128, "西夏", -48, 4),
-          site(292, 148, "大都", 10, 16),
+          site(348, 92, "大都", 12, 16),
           noteCard(12, 100, 128, 70, ["澶淵之盟", "宋遼並立"]),
           noteCard(12, 188, 128, 70, ["蒙古西征", "元朝一統"]),
           noteCard(492, 168, 132, 70, ["行省制度", "東西交通"]),
@@ -684,8 +694,8 @@ const MODERNCN_SCRIPT = {
         viewBox: VIEWBOX,
         nodes: [
           ...mapBase({ seaClass: "ha-sea-ops", landClass: "ha-land-dusk" }),
-          { tag: "path", className: "ha-route ha-route-war ha-draw", attrs: { d: JP_ROUTE_PATH, "marker-end": "url(#ha-arrow)" } },
-          shipAt(500, 78),
+          { tag: "path", className: "ha-route ha-route-war ha-draw", attrs: { d: JIAWU_ROUTE_PATH, "marker-end": "url(#ha-arrow)" } },
+          shipAtFacingWest(500, 78),
           site(348, 78, "北洋", 10, -8),
           noteCard(12, 88, 128, 70, ["自強運動", "器物改革"]),
           noteCard(12, 176, 128, 70, ["明治維新", "全面西化"]),

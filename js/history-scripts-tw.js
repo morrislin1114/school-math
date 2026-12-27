@@ -80,7 +80,7 @@ function mapBase({ seaClass, landClass, cities = true } = {}) {
     { tag: "path", className: "ha-ridge", attrs: { d: RIDGE_PATH } },
     label(356, 168, "中央山脈", "ha-svg-label ha-ridge-label ha-land-name"),
     { tag: "ellipse", className: "ha-penghu", attrs: { cx: "248", cy: "198", rx: "10", ry: "6" } },
-    label(188, 178, "澎湖", "ha-svg-label ha-city-label ha-land-name"),
+    label(214, 166, "澎湖", "ha-svg-label ha-city-label ha-land-name"),
   ];
   if (cities) {
     nodes.push(
@@ -360,7 +360,7 @@ const JPTW_SCRIPT = {
           camphor(500, 96),
           { tag: "path", className: "ha-route ha-draw", attrs: { d: EXPORT_PATH, "marker-end": "url(#ha-arrow)" } },
           shipIcon("ha-ship ha-travel-export"),
-          label(456, 108, "糖・米・樟腦 → 日本", "ha-svg-label ha-muted"),
+          label(430, 86, "糖・米・樟腦 → 日本", "ha-svg-label ha-muted"),
           {
             tag: "g",
             className: "ha-mono ha-pop",

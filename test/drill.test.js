@@ -3154,7 +3154,7 @@ test("five Taiwan history scripts keep complete five-scene structure", () => {
 
 test("four China history scripts keep complete five-scene structure", () => {
   const expected = {
-    earlycn: ["商周", "商鞅", "郡縣", "張騫", "蔡倫"],
+    earlycn: ["商周", "商鞅", "郡縣", "張騫", "蔡倫", "前1600"],
     midcn: ["三國", "永嘉", "大運河", "遣唐使", "安史"],
     latecn: ["交子", "澶淵", "鄭和", "改土歸流", "利瑪竇"],
     moderncn: ["鴉片", "甲午", "武昌", "五四", "七七"],
@@ -3202,6 +3202,97 @@ test("four China history scripts keep complete five-scene structure", () => {
           if (/url\(/i.test(text)) {
             assert.equal(HISTORY_INTERNAL_SVG_URL.test(text.trim()), true, `${unitId} ${text}`);
           }
+        });
+      });
+    });
+  }
+  const earlycn = HistoryScripts.getScript("earlycn");
+  assert.equal(earlycn.scenes[0].era.includes("前2070"), false);
+  assert.equal(earlycn.scenes[4].caption.includes("漢代的史記與漢書"), true);
+  assert.equal(earlycn.scenes[4].narration.includes("漢代史記與漢書"), true);
+  assert.equal(earlycn.scenes[4].caption.includes("司馬遷"), false);
+  const moderncnJiawu = JSON.stringify(HistoryScripts.getScript("moderncn").scenes[1].visual);
+  assert.equal(moderncnJiawu.includes("M536 70 C 500 78, 456 96, 404 118"), true);
+});
+
+const HISTORY_PANEL_CLASS = /\b(ha-note|ha-icon-card|ha-mono|ha-mobil|ha-civic|ha-finale)\b/;
+
+function parseHistoryTranslate(transform) {
+  const match = String(transform || "").match(/translate\(\s*([-\d.]+)[,\s]+([-\d.]+)\s*\)/);
+  return match ? { x: Number(match[1]), y: Number(match[2]) } : { x: 0, y: 0 };
+}
+
+function historyFontSize(className) {
+  const cls = String(className || "");
+  if (cls.includes("ha-card-label")) return 11;
+  if (cls.includes("ha-land-name") || cls.includes("ha-city-label") || cls.includes("ha-compass-label")) return 16;
+  return 13;
+}
+
+function estimateHistoryTextBox(spec, origin) {
+  const cls = spec.className || "";
+  const size = historyFontSize(cls);
+  const text = String(spec.text || "");
+  let width = 0;
+  for (const ch of text) width += ch.charCodeAt(0) > 255 ? size : size * 0.62;
+  const x = origin.x + Number(spec.attrs?.x || 0);
+  const y = origin.y + Number(spec.attrs?.y || 0);
+  const anchorMiddle = cls.includes("ha-card-label") || cls.includes("ha-compass-label");
+  return {
+    text,
+    x: anchorMiddle ? x - width / 2 : x,
+    y: y - size,
+    w: Math.max(width, 1),
+    h: size + 2,
+    groupId: origin.groupId,
+  };
+}
+
+function historyBoxesOverlap(a, b) {
+  return !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+}
+
+function collectHistoryLayout(spec, origin, texts, panels) {
+  if (!spec || typeof spec !== "object") return;
+  const shift = parseHistoryTranslate(spec.attrs?.transform);
+  const next = {
+    x: origin.x + shift.x,
+    y: origin.y + shift.y,
+    groupId: origin.groupId,
+  };
+  const cls = String(spec.className || "");
+  if (HISTORY_PANEL_CLASS.test(cls)) {
+    next.groupId = `${origin.groupId}/${cls}:${next.x},${next.y}`;
+    const rect = (spec.children || []).find((child) => child && child.tag === "rect");
+    if (rect) {
+      panels.push({
+        groupId: next.groupId,
+        x: next.x + Number(rect.attrs?.x || 0),
+        y: next.y + Number(rect.attrs?.y || 0),
+        w: Number(rect.attrs?.width || 0),
+        h: Number(rect.attrs?.height || 0),
+      });
+    }
+  }
+  if (spec.tag === "text") texts.push(estimateHistoryTextBox(spec, next));
+  (spec.children || []).forEach((child) => collectHistoryLayout(child, next, texts, panels));
+}
+
+test("history map labels stay outside foreign info-card rectangles", () => {
+  for (const unitId of HistoryScripts.listScriptUnits()) {
+    const script = HistoryScripts.getScript(unitId);
+    script.scenes.forEach((scene, index) => {
+      const texts = [];
+      const panels = [];
+      collectHistoryLayout({ tag: "svg", children: scene.visual.nodes }, { x: 0, y: 0, groupId: "root" }, texts, panels);
+      texts.forEach((text) => {
+        panels.forEach((panel) => {
+          if (text.groupId === panel.groupId || String(text.groupId).startsWith(`${panel.groupId}/`)) return;
+          assert.equal(
+            historyBoxesOverlap(text, panel),
+            false,
+            `${unitId} s${index + 1} label "${text.text}" hits card ${panel.x},${panel.y} ${panel.w}x${panel.h}`,
+          );
         });
       });
     });
