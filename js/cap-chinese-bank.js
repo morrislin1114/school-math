@@ -1,16 +1,16 @@
-import { hashString, mulberry32 } from "./engine.js";
-import { CHINESE_DOMAIN, CHINESE_UNITS } from "./chinese-topics.js";
-import { formatCitation } from "./cap-format.js";
-import { ITEMS as ITEMS_106 } from "./cap-chinese-items/106.js";
-import { ITEMS as ITEMS_107 } from "./cap-chinese-items/107.js";
-import { ITEMS as ITEMS_108 } from "./cap-chinese-items/108.js";
-import { ITEMS as ITEMS_109 } from "./cap-chinese-items/109.js";
-import { ITEMS as ITEMS_110 } from "./cap-chinese-items/110.js";
-import { ITEMS as ITEMS_111 } from "./cap-chinese-items/111.js";
-import { ITEMS as ITEMS_112 } from "./cap-chinese-items/112.js";
-import { ITEMS as ITEMS_113 } from "./cap-chinese-items/113.js";
-import { ITEMS as ITEMS_114 } from "./cap-chinese-items/114.js";
-import { ITEMS as ITEMS_115 } from "./cap-chinese-items/115.js";
+import { hashString, mulberry32 } from "./engine.js?v=20261227j";
+import { CHINESE_DOMAIN, CHINESE_UNITS } from "./chinese-topics.js?v=20261227j";
+import { formatCitation } from "./cap-format.js?v=20261227j";
+import { ITEMS as ITEMS_106 } from "./cap-chinese-items/106.js?v=20261227j";
+import { ITEMS as ITEMS_107 } from "./cap-chinese-items/107.js?v=20261227j";
+import { ITEMS as ITEMS_108 } from "./cap-chinese-items/108.js?v=20261227j";
+import { ITEMS as ITEMS_109 } from "./cap-chinese-items/109.js?v=20261227j";
+import { ITEMS as ITEMS_110 } from "./cap-chinese-items/110.js?v=20261227j";
+import { ITEMS as ITEMS_111 } from "./cap-chinese-items/111.js?v=20261227j";
+import { ITEMS as ITEMS_112 } from "./cap-chinese-items/112.js?v=20261227j";
+import { ITEMS as ITEMS_113 } from "./cap-chinese-items/113.js?v=20261227j";
+import { ITEMS as ITEMS_114 } from "./cap-chinese-items/114.js?v=20261227j";
+import { ITEMS as ITEMS_115 } from "./cap-chinese-items/115.js?v=20261227j";
 
 export const CAP_CHINESE_UNIT_ORDER = [
   "sound", "glyph", "word", "idiom", "punct", "rhetoric", "grammar", "classic",
