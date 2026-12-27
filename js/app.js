@@ -24,6 +24,7 @@ import { ENGLISH_DOMAIN, ENGLISH_DOMAIN_ORDER, ENGLISH_ITEMS, ENGLISH_UNITS, eng
 import { SOCIAL_DOMAIN, SOCIAL_DOMAIN_ORDER, SOCIAL_ITEMS, SOCIAL_UNITS, socialExamFocus, socialItemsByUnit } from "./social-topics.js";
 import {
   Q1_BACKUP_MAX_BYTES,
+  Q1_MASTERY_DISCLAIMER,
   Q1_MIXED_SUBJECTS,
   Q1_STORAGE_KEY,
   Q1_SUBJECT_LABELS,
@@ -32,12 +33,17 @@ import {
   checkedCount,
   clearQ1Store,
   completeCheckIn,
+  coolingRevengeItems,
+  currentPresetTitle,
+  dueRevengeItems,
   exportQ1Backup,
+  formatCooldownRemaining,
   isDailyComplete,
   landingStatus,
   loadQ1Store,
   masteryRows,
   mutateStoredQ1,
+  normalizeGameTab,
   parseQ1BackupText,
   pickDaily5,
   pickRevengeItems,
@@ -76,7 +82,7 @@ function papersTrackParam(track = params.get("track")) {
 }
 
 const state = {
-  track: params.get("track") === "cap" ? "cap" : papersTrackParam() ? "papers" : "drill",
+  track: params.get("track") === "cap" ? "cap" : params.get("track") === "game" ? "game" : papersTrackParam() ? "papers" : "drill",
   date: todayIso(),
   unitId: "",
   variant: 0,
@@ -97,6 +103,7 @@ const state = {
   q1Mode: "mixed",
   q1Subject: "math",
   q1Variant: 0,
+  gameTab: normalizeGameTab(params.get("tab")),
   revengeAnswers: [],
   revengeChecked: [],
 };
@@ -119,7 +126,7 @@ let q1Restoring = false;
 let q1StorageNotice = "";
 let q1StoreDirty = false;
 let q1ClearArmed = false;
-let q1MasteryOpen = false;
+let q1DataOpen = false;
 let q1RevengeReturnDrill = false;
 let q1BackupNotice = "";
 let q1ShareOpen = false;
@@ -205,6 +212,14 @@ async function boot() {
     syncQ1Visit();
     renderPapers();
     if (!SELFTEST) recordVisit();
+    return;
+  }
+  if (isGame()) {
+    applyGameRoute();
+    syncQ1Visit();
+    renderGamePage();
+    if (SELFTEST) await runSelftest();
+    else recordVisit();
     return;
   }
   applyInitialRoute();
@@ -340,6 +355,22 @@ function currentCapYears() {
 
 function isPapers() {
   return state.track === "papers";
+}
+
+function isGame() {
+  return state.track === "game";
+}
+
+function applyGameRoute() {
+  state.gameTab = normalizeGameTab(params.get("tab") || state.gameTab);
+}
+
+function syncGameUrl() {
+  const next = new URLSearchParams();
+  if (SELFTEST) next.set("selftest", "1");
+  next.set("track", "game");
+  if (state.gameTab && state.gameTab !== "daily") next.set("tab", state.gameTab);
+  history.replaceState(null, "", `?${next}`);
 }
 
 function isFocusSection() {
@@ -582,6 +613,10 @@ function applyInitialRoute() {
 
 function syncUrl() {
   if (SELFTEST) return;
+  if (isGame()) {
+    syncGameUrl();
+    return;
+  }
   const next = new URLSearchParams();
   if (isCap()) {
     next.set("track", "cap");
@@ -650,6 +685,10 @@ function leaveQ1Session() {
 }
 
 function renderAll() {
+  if (isGame()) {
+    renderGamePage();
+    return;
+  }
   if (state.q1RevengeActive) {
     renderRevengeDrill();
     return;
@@ -671,7 +710,7 @@ function renderAll() {
   if (filterEl) filterEl.hidden = false;
   renderFilterBar();
   renderMast();
-  renderQ1Card();
+  hideQ1Card();
   markNav();
   renderProblems();
   document.title = `${isCap() ? (isNatureCap() ? "自然會考每日十題" : isSocialCap() ? "社會會考每日十題" : isEnglishCap() ? "英文會考每日十題" : isChineseCap() ? "國文會考每日十題" : "會考每日十題") : "每日十題"}・${currentUnit().name}`;
@@ -913,6 +952,7 @@ function markNav() {
     ["nav-cap", isCap()],
     ["nav-focus", isFocusSection()],
     ["nav-papers", isPapers() && !isFocusSection()],
+    ["nav-game", isGame()],
   ];
   for (const [id, active] of items) {
     const link = document.getElementById(id);
@@ -1797,6 +1837,7 @@ function onClick(event) {
   else if (action === "q1-share") openQ1SharePreview(trigger);
   else if (action === "q1-share-close") closeQ1SharePreview();
   else if (action === "q1-share-download") downloadQ1ShareCard();
+  else if (action === "q1-tab") selectGameTab(trigger.dataset.tab);
 }
 
 function onChange(event) {
@@ -1845,7 +1886,7 @@ function selectTrack(track, subject = "", view = "") {
     track = "papers";
     view = view || "focus";
   }
-  if (track !== "drill" && track !== "cap" && track !== "papers") return;
+  if (track !== "drill" && track !== "cap" && track !== "papers" && track !== "game") return;
   const nextView = track === "papers" ? (view === "focus" || view === "unit" ? view : "year") : "";
   let nextSubject = "";
   if (track === "papers") {
@@ -1865,17 +1906,22 @@ function selectTrack(track, subject = "", view = "") {
   setNatureLoadNote("");
   const leavingQ1 = q1SessionActive();
   if (leavingQ1) leaveQ1Session();
-  if (track === state.track && (track !== "papers" || samePapers) && (track !== "cap" || nextCapSubject === state.capSubject)) {
+  if (track === state.track && (track !== "papers" || samePapers) && (track !== "cap" || nextCapSubject === state.capSubject) && track !== "game") {
     if (leavingQ1 && !isPapers()) renderAll();
     return;
   }
   capSubjectGate.next();
   setNatureLoadNote("");
-  if (state.track !== "papers") saveStore();
+  if (state.track !== "papers" && state.track !== "game") saveStore();
   const keepId = state.unitId;
   const previousTrack = state.track;
   const previousSubject = state.capSubject;
   state.track = track;
+  if (track === "game") {
+    leaveQ1Session();
+    renderGamePage();
+    return;
+  }
   if (track === "papers") {
     state.paperSubject = nextSubject;
     const catalog = topicCatalog();
@@ -1919,6 +1965,7 @@ function selectTrack(track, subject = "", view = "") {
         state.capSubject = previousSubject;
         store = loadStore();
         if (state.track === "papers") renderPapers();
+        else if (state.track === "game") renderGamePage();
         else renderAll();
         setNatureLoadNote("自然科題庫載入失敗，請再試一次", true);
       });
@@ -1939,6 +1986,7 @@ function selectTrack(track, subject = "", view = "") {
         state.capSubject = previousSubject;
         store = loadStore();
         if (state.track === "papers") renderPapers();
+        else if (state.track === "game") renderGamePage();
         else renderAll();
         setNatureLoadNote("社會科題庫載入失敗，請再試一次", true);
       });
@@ -1959,6 +2007,7 @@ function selectTrack(track, subject = "", view = "") {
         state.capSubject = previousSubject;
         store = loadStore();
         if (state.track === "papers") renderPapers();
+        else if (state.track === "game") renderGamePage();
         else renderAll();
         setNatureLoadNote("英文科題庫載入失敗，請再試一次", true);
       });
@@ -1979,6 +2028,7 @@ function selectTrack(track, subject = "", view = "") {
         state.capSubject = previousSubject;
         store = loadStore();
         if (state.track === "papers") renderPapers();
+        else if (state.track === "game") renderGamePage();
         else renderAll();
         setNatureLoadNote("國文科題庫載入失敗，請再試一次", true);
       });
@@ -2252,7 +2302,7 @@ function applyCheck(card, problem, value, persist) {
     saveDrafts();
     paintProgress();
     if (state.q1RevengeActive) paintRevengeDisplay();
-    else if (!state.q1Active && !isPapers()) renderQ1Card();
+    else if (isGame() && !state.q1Active) renderGamePage();
   }
   return result;
 }
@@ -2786,8 +2836,10 @@ async function runSelftest() {
   try {
     assert(openedUnit === unitForDate(openedOn).id, "opened unit is not the day's unit");
     assert(unitForDate("2026-11-12").id === "intfrac", "2026-11-12 should be 整數與分數");
-    assert(navLabels().join(",") === "基本功,單元會考,重點整理,歷屆試題", `nav ${navLabels().join(",")}`);
-    assert(document.querySelectorAll(".site-nav a").length === 4, "four nav items");
+    assert(navLabels().join(",") === "基本功,單元會考,重點整理,歷屆試題,刷題遊戲", `nav ${navLabels().join(",")}`);
+    assert(document.querySelectorAll(".site-nav a").length === 5, "five nav items");
+    assert(document.getElementById("nav-game").textContent === "刷題遊戲", "nav game");
+    assert(!document.querySelector("#q1-daily .q1-title") && document.getElementById("q1-daily").hidden, "drill hides q1");
     assert(!document.getElementById("rail"), "rail removed");
     assert(document.getElementById("nav-drill").classList.contains("is-active"), "nav drill active");
     assert(document.querySelector("#filter-unit"), "drill unit select");
@@ -2858,6 +2910,7 @@ async function runSelftest() {
 
     document.querySelector("#nav-cap").click();
     assert(state.track === "cap", "cap track");
+    assert(document.getElementById("q1-daily").hidden, "cap hides q1");
     assert(document.getElementById("nav-cap").textContent === "單元會考", "nav cap");
     assert(document.getElementById("nav-cap").classList.contains("is-active"), "nav cap active");
     assert(document.querySelector(".kicker").textContent === "國中會考數學", "cap heading");
@@ -2993,6 +3046,7 @@ async function runSelftest() {
 
     document.querySelector("#nav-papers").click();
     assert(state.track === "papers", "papers track");
+    assert(document.getElementById("q1-daily").hidden, "papers hides q1");
     assert(document.getElementById("nav-papers").textContent === "歷屆試題", "nav papers");
     assert(document.getElementById("nav-papers").classList.contains("is-active"), "nav papers active");
     assert(document.querySelector("#filter-subject").options.length === 6, "paper subjects");
@@ -3007,6 +3061,7 @@ async function runSelftest() {
 
     document.querySelector("#nav-focus").click();
     assert(document.getElementById("nav-focus").classList.contains("is-active"), "nav focus active");
+    assert(document.getElementById("q1-daily").hidden, "focus hides q1");
     assert(document.querySelector("#filter-subject").options.length === 5, "focus subjects");
     assert(![...document.querySelector("#filter-subject").options].some((option) => option.value === "writing"), "focus hides writing");
     assert(document.querySelector("#filter-view").value === "overview", "focus overview");
@@ -3117,6 +3172,28 @@ async function runSelftest() {
     document.querySelector("#nav-drill").click();
     assert(state.track === "drill", "back from papers");
     assert(document.querySelector(".diff").textContent === "基礎", "drill after papers");
+    assert(document.getElementById("q1-daily").hidden, "drill still hides q1");
+
+    document.querySelector("#nav-game").click();
+    assert(state.track === "game", "game track");
+    assert(document.getElementById("nav-game").classList.contains("is-active"), "nav game active");
+    assert(document.getElementById("filter-bar").hidden, "game hides filters");
+    assert(document.getElementById("q1-daily").hidden === false, "game shows q1");
+    assert(document.body.textContent.includes("今日快刷"), "game daily tab");
+    assert(document.body.textContent.includes("📸 分享戰績圖卡"), "game share");
+    assert(document.getElementById("site-footer").textContent.includes("本站程式碼與原創詳解"), "game footer");
+    document.querySelector("[data-action='q1-tab'][data-tab='revenge']").click();
+    assert(state.gameTab === "revenge", "revenge tab");
+    assert(document.body.textContent.includes("可立即復仇（滿 72 小時）"), "revenge due section");
+    assert(document.body.textContent.includes("累積中錯題（未滿 72 小時冷卻中）"), "revenge cooling section");
+    document.querySelector("[data-action='q1-tab'][data-tab='stats']").click();
+    assert(state.gameTab === "stats", "stats tab");
+    assert(document.body.textContent.includes("本機練習統計（僅供個人練習參考，非官方會考成績預測）"), "stats disclaimer");
+    const dataCard = document.querySelector(".q1-data-manage");
+    assert(dataCard && dataCard.open === false, "data manage collapsed");
+    document.querySelector("#nav-drill").click();
+    assert(state.track === "drill", "back from game");
+    assert(document.getElementById("q1-daily").hidden, "q1 hidden after game");
 
     document.querySelector("[data-action='today']").click();
     assert(state.date === todayIso(), "today");
@@ -3142,7 +3219,7 @@ async function runSelftest() {
       "reshuffle=1",
       "unitSwitch=quad",
       "dateNav=1",
-      "nav=4",
+      "nav=5",
       "filters=1",
     ].join("\n");
   } catch (error) {
@@ -3257,8 +3334,8 @@ function onQ1Storage(event) {
   } else if (state.q1Active) {
     renderQ1Toolbar();
     paintQ1Display();
-  } else if (!isPapers()) {
-    renderQ1Card();
+  } else if (isGame()) {
+    renderGamePage();
   }
   if (q1ShareOpen) paintQ1SharePreview();
 }
@@ -3284,6 +3361,7 @@ function q1Button(label, action, kind, extra = {}) {
   node.textContent = label;
   if (extra.mode) node.dataset.mode = extra.mode;
   if (extra.subject) node.dataset.subject = extra.subject;
+  if (extra.tab) node.dataset.tab = extra.tab;
   if (extra.pressed != null) node.setAttribute("aria-pressed", extra.pressed ? "true" : "false");
   if (extra.active) node.classList.add("is-active");
   return node;
@@ -3292,7 +3370,7 @@ function q1Button(label, action, kind, extra = {}) {
 function q1LegalNote() {
   const note = document.createElement("p");
   note.className = "q1-legal";
-  note.textContent = "本機練習統計（僅供個人練習參考，非官方會考成績預測或保證）";
+  note.textContent = Q1_MASTERY_DISCLAIMER;
   return note;
 }
 
@@ -3323,88 +3401,355 @@ function appendQ1BackupControls(parent) {
   parent.append(wrap);
 }
 
-function appendQ1Mastery(parent) {
-  const section = document.createElement("div");
-  section.className = "q1-mastery";
-  const toggle = q1Button(q1MasteryOpen ? "收合五科練習進度" : "五科練習進度（本機練習統計）", "q1-mastery", "ghost", {
-    pressed: q1MasteryOpen,
-    active: q1MasteryOpen,
-  });
-  section.append(toggle);
-  if (q1MasteryOpen) {
-    section.append(q1LegalNote());
-    const rows = masteryRows(q1Store, Date.now());
-    for (const row of rows) {
-      const item = document.createElement("div");
-      item.className = "q1-mastery-row";
-      const label = document.createElement("p");
-      label.className = "q1-mastery-label";
-      label.textContent = `${row.label} · 已作答 ${row.attempted} 題 · 答對率 ${row.accuracy}% · 待復仇 ${row.pending} 題`;
-      const bar = document.createElement("div");
-      bar.className = "q1-bar";
-      bar.setAttribute("aria-hidden", "true");
-      const fill = document.createElement("span");
-      fill.style.width = `${row.accuracy}%`;
-      bar.append(fill);
-      item.append(label, bar);
-      section.append(item);
-    }
-    const badges = document.createElement("p");
-    badges.className = "q1-badges";
-    const titles = (q1Store.unlockedTitles || []).map((id) => Q1_TITLE_LABELS[id]).filter(Boolean);
-    badges.textContent = titles.length ? `已解鎖稱號：${titles.join("、")}` : "尚未解鎖趣味稱號";
-    section.append(badges);
-  }
-  parent.append(section);
+function q1ItemIdentityLabel(item) {
+  const subject = Q1_SUBJECT_LABELS[item.subject] || item.subject;
+  return `${subject} · ${item.year} 年 · 第 ${item.number} 題`;
 }
 
-function appendQ1RevengeSummary(parent) {
+function appendQ1HeaderStrip(parent) {
+  const strip = document.createElement("div");
+  strip.className = "q1-header-strip";
+  strip.id = "q1-header-strip";
+  const stats = document.createElement("div");
+  stats.className = "q1-header-stats";
+  const status = landingStatus(q1Store, todayIso());
+  const title = currentPresetTitle(q1Store);
+  const streak = document.createElement("p");
+  streak.id = "q1-header-streak";
+  streak.textContent = `🔥 連續打卡 ${status.streak} 天`;
+  const shields = document.createElement("p");
+  shields.id = "q1-header-shields";
+  shields.textContent = `🛡️ 連勝盾 ×${status.shields}`;
+  const badge = document.createElement("p");
+  badge.id = "q1-header-title";
+  badge.textContent = title.starter ? `🌱 ${title.label}` : title.label;
+  stats.append(streak, shields, badge);
+  const share = q1Button("📸 分享戰績圖卡", "q1-share", "ghost");
+  share.id = "q1-header-share";
+  const q2 = document.createElement("div");
+  q2.id = "q2-slot";
+  q2.className = "q2-slot";
+  q2.hidden = true;
+  strip.append(stats, share, q2);
+  parent.append(strip);
+}
+
+function appendQ1Subtabs(parent) {
+  const tabs = document.createElement("div");
+  tabs.className = "q1-subtabs";
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "刷題遊戲分頁");
   const counts = revengeCounts(q1Store, Date.now());
-  const summary = document.createElement("p");
-  summary.className = "q1-meta";
-  summary.id = "q1-revenge-summary";
-  summary.textContent = `待復仇錯題數（已滿 72 小時）${counts.due} · 冷卻中錯題數（未滿 72 小時）${counts.cooling}`;
-  parent.append(summary);
-  if (counts.due >= 1) {
-    const actions = document.createElement("div");
-    actions.className = "q1-actions";
-    actions.append(q1Button(`⚔️ 開始錯題復仇戰（${counts.due} 題）`, "q1-revenge", "primary"));
-    parent.append(actions);
+  const items = [
+    ["daily", "今日快刷"],
+    ["revenge", "錯題復仇戰"],
+    ["stats", "戰績與紀錄"],
+  ];
+  for (const [id, label] of items) {
+    const button = q1Button(label, "q1-tab", "ghost", {
+      tab: id,
+      pressed: state.gameTab === id,
+      active: state.gameTab === id,
+    });
+    button.classList.add("q1-subtab");
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-selected", state.gameTab === id ? "true" : "false");
+    if (id === "revenge" && counts.due > 0) {
+      const badge = document.createElement("span");
+      badge.className = "q1-badge";
+      badge.id = "q1-revenge-badge";
+      badge.textContent = String(counts.due);
+      button.append(badge);
+    }
+    tabs.append(button);
   }
+  parent.append(tabs);
 }
 
-function renderQ1Card() {
-  if (!q1El) return;
-  if (isPapers()) {
-    hideQ1Card();
-    return;
-  }
-  q1El.hidden = false;
-  q1El.replaceChildren();
-  const today = todayIso();
-  const status = landingStatus(q1Store, today);
-  const title = document.createElement("h2");
-  title.className = "q1-title";
-  title.textContent = "今日 5 題快刷";
-  const meta = document.createElement("p");
-  meta.className = "q1-meta";
-  meta.textContent = `今日快刷 ${status.label} · 連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
+function appendQ1Notice(parent) {
   const notice = document.createElement("p");
+  notice.id = "q1-notice";
   notice.className = "q1-notice";
   notice.setAttribute("role", "status");
   notice.textContent = q1NoticeText();
   if (!notice.textContent) notice.hidden = true;
+  parent.append(notice);
+}
+
+function appendQ1Mastery(parent) {
+  const section = document.createElement("div");
+  section.className = "q1-mastery";
+  section.append(q1LegalNote());
+  const rows = masteryRows(q1Store, Date.now());
+  for (const row of rows) {
+    const item = document.createElement("div");
+    item.className = "q1-mastery-row";
+    const label = document.createElement("p");
+    label.className = "q1-mastery-label";
+    label.textContent = `${row.label} · 已作答 ${row.attempted} 題 · 答對率 ${row.accuracy}% · 待復仇 ${row.pending} 題`;
+    const bar = document.createElement("div");
+    bar.className = "q1-bar";
+    bar.setAttribute("aria-hidden", "true");
+    const fill = document.createElement("span");
+    fill.style.width = `${row.accuracy}%`;
+    bar.append(fill);
+    item.append(label, bar);
+    section.append(item);
+  }
+  parent.append(section);
+}
+
+function appendQ1Titles(parent) {
+  const heading = document.createElement("h3");
+  heading.textContent = "已解鎖稱號";
+  const list = document.createElement("ul");
+  list.className = "q1-title-list";
+  const titles = (q1Store.unlockedTitles || []).map((id) => Q1_TITLE_LABELS[id]).filter(Boolean);
+  if (!titles.length) {
+    const empty = document.createElement("li");
+    empty.textContent = "尚未解鎖趣味稱號";
+    list.append(empty);
+  } else {
+    for (const label of titles) {
+      const item = document.createElement("li");
+      item.textContent = label;
+      list.append(item);
+    }
+  }
+  parent.append(heading, list);
+}
+
+function appendQ1DataManage(parent) {
+  const card = document.createElement("details");
+  card.className = "q1-data-manage";
+  card.open = q1DataOpen;
+  card.addEventListener("toggle", () => {
+    q1DataOpen = card.open;
+  });
+  const summary = document.createElement("summary");
+  summary.textContent = "資料管理";
+  card.append(summary);
+  appendQ1BackupControls(card);
+  parent.append(card);
+}
+
+function appendQ1DailyPanel(parent) {
+  const panel = document.createElement("div");
+  panel.className = "q1-panel";
+  panel.id = "q1-panel-daily";
+  const today = todayIso();
+  const status = landingStatus(q1Store, today);
+  const daily = todayDaily(q1Store, today);
+  const liveChecked = checkedCount(daily);
+  const title = document.createElement("h2");
+  title.className = "q1-title";
+  title.textContent = "今日快刷";
+  const meta = document.createElement("p");
+  meta.className = "q1-meta";
+  if (status.done && state.q1Active && !isDailyComplete(daily)) meta.textContent = `本組進度 ${liveChecked} / 5`;
+  else if (status.done) meta.textContent = "今日打卡完成";
+  else meta.textContent = `今日快刷 ${status.label}`;
+  const modes = document.createElement("div");
+  modes.className = "q1-actions";
+  modes.append(
+    q1Button("全五科綜合", "q1-mode", "ghost", { mode: "mixed", pressed: state.q1Mode === "mixed", active: state.q1Mode === "mixed" }),
+    q1Button("單科快刷", "q1-mode", "ghost", { mode: "single", pressed: state.q1Mode === "single", active: state.q1Mode === "single" }),
+  );
+  const subjects = document.createElement("div");
+  subjects.className = "q1-actions";
+  if (state.q1Mode === "single") {
+    for (const subject of Q1_MIXED_SUBJECTS) {
+      subjects.append(q1Button(Q1_SUBJECT_LABELS[subject], "q1-subject", "ghost", {
+        subject,
+        pressed: state.q1Subject === subject,
+        active: state.q1Subject === subject,
+      }));
+    }
+  }
   const actions = document.createElement("div");
   actions.className = "q1-actions";
-  actions.append(
-    q1Button(status.done ? "再看今日快刷" : "開始 5 分鐘快刷", "q1-start", "primary"),
-    q1Button("📸 戰績圖卡", "q1-share", "ghost"),
-  );
-  q1El.append(title, meta);
-  appendQ1RevengeSummary(q1El);
-  q1El.append(notice, actions);
-  appendQ1Mastery(q1El);
-  appendQ1BackupControls(q1El);
+  if (state.q1Active) {
+    actions.append(
+      q1Button("再刷一組 5 題", "q1-reshuffle", "ghost"),
+      q1Button("全部核對", "check-all", "primary"),
+      q1Button("返回今日快刷", "q1-back", "ghost"),
+    );
+  } else {
+    actions.append(q1Button(status.done ? "再看今日快刷" : "開始 5 分鐘快刷", "q1-start", "primary"));
+  }
+  panel.append(title, meta, modes, subjects, actions);
+  appendQ1Notice(panel);
+  parent.append(panel);
+}
+
+function appendQ1RevengePanel(parent) {
+  const panel = document.createElement("div");
+  panel.className = "q1-panel";
+  panel.id = "q1-panel-revenge";
+  const now = Date.now();
+  const counts = revengeCounts(q1Store, now);
+  const dueItems = dueRevengeItems(q1Store, now);
+  const coolingItems = coolingRevengeItems(q1Store, now);
+
+  const due = document.createElement("section");
+  due.className = "q1-section";
+  const dueTitle = document.createElement("h3");
+  dueTitle.textContent = "可立即復仇（滿 72 小時）";
+  const dueMeta = document.createElement("p");
+  dueMeta.className = "q1-meta";
+  dueMeta.id = "q1-revenge-summary";
+  dueMeta.textContent = counts.due ? `待復仇 ${counts.due} 題` : "目前沒有已滿 72 小時的錯題。";
+  due.append(dueTitle, dueMeta);
+  if (dueItems.length) {
+    const list = document.createElement("ul");
+    list.className = "q1-id-list";
+    for (const item of dueItems.slice(0, 10)) {
+      const row = document.createElement("li");
+      row.textContent = q1ItemIdentityLabel(item);
+      list.append(row);
+    }
+    due.append(list);
+    const actions = document.createElement("div");
+    actions.className = "q1-actions";
+    actions.append(q1Button(`⚔️ 開始錯題復仇戰（${counts.due} 題）`, "q1-revenge", "primary"));
+    due.append(actions);
+  }
+
+  const cooling = document.createElement("section");
+  cooling.className = "q1-section";
+  const coolingTitle = document.createElement("h3");
+  coolingTitle.textContent = "累積中錯題（未滿 72 小時冷卻中）";
+  const coolingMeta = document.createElement("p");
+  coolingMeta.className = "q1-meta";
+  coolingMeta.textContent = counts.cooling ? `冷卻中 ${counts.cooling} 題` : "目前沒有冷卻中的錯題。";
+  cooling.append(coolingTitle, coolingMeta);
+  if (coolingItems.length) {
+    const list = document.createElement("ul");
+    list.className = "q1-id-list";
+    for (const item of coolingItems) {
+      const row = document.createElement("li");
+      row.textContent = `${q1ItemIdentityLabel(item)} · ${formatCooldownRemaining(item.remainingMs)}`;
+      list.append(row);
+    }
+    cooling.append(list);
+  }
+
+  panel.append(due, cooling);
+  if (state.q1RevengeActive) {
+    const actions = document.createElement("div");
+    actions.className = "q1-actions";
+    actions.append(
+      q1Button("全部核對", "check-all", "primary"),
+      q1Button("返回錯題復仇戰", "q1-revenge-back", "ghost"),
+    );
+    panel.append(actions);
+  }
+  appendQ1Notice(panel);
+  parent.append(panel);
+}
+
+function appendQ1StatsPanel(parent) {
+  const panel = document.createElement("div");
+  panel.className = "q1-panel";
+  panel.id = "q1-panel-stats";
+  const heading = document.createElement("h2");
+  heading.className = "q1-title";
+  heading.textContent = "戰績與紀錄";
+  panel.append(heading);
+  appendQ1Mastery(panel);
+  const titles = document.createElement("section");
+  titles.className = "q1-section";
+  appendQ1Titles(titles);
+  const shareActions = document.createElement("div");
+  shareActions.className = "q1-actions";
+  shareActions.append(q1Button("📸 分享戰績圖卡", "q1-share", "ghost"));
+  titles.append(shareActions);
+  panel.append(titles);
+  appendQ1Notice(panel);
+  appendQ1DataManage(panel);
+  parent.append(panel);
+}
+
+function renderGameChrome() {
+  if (!q1El) return;
+  q1El.hidden = false;
+  q1El.replaceChildren();
+  appendQ1HeaderStrip(q1El);
+  appendQ1Subtabs(q1El);
+  if (state.q1RevengeActive || state.gameTab === "revenge") appendQ1RevengePanel(q1El);
+  else if (state.gameTab === "stats") appendQ1StatsPanel(q1El);
+  else appendQ1DailyPanel(q1El);
+}
+
+function renderGameMast() {
+  mastEl.replaceChildren();
+  const kicker = document.createElement("p");
+  kicker.className = "kicker";
+  kicker.textContent = "刷題遊戲";
+  const heading = document.createElement("h1");
+  heading.textContent = "刷題遊戲";
+  const rule = document.createElement("hr");
+  rule.className = "rule";
+  const blurb = document.createElement("p");
+  blurb.className = "blurb";
+  blurb.textContent = "每天 5 題快刷、錯題復仇與本機戰績。進度只存在這台裝置，僅供個人練習參考。";
+  mastEl.append(kicker, heading, rule, blurb);
+}
+
+function renderGamePage() {
+  if (!isGame()) {
+    hideQ1Card();
+    return;
+  }
+  if (state.q1RevengeActive) {
+    renderRevengeDrill();
+    return;
+  }
+  if (state.q1Active) {
+    renderQ1Drill();
+    return;
+  }
+  invalidateQ1Load();
+  syncGameUrl();
+  loadNote.hidden = true;
+  problemsEl.hidden = true;
+  problemsEl.replaceChildren();
+  const paperPanel = document.getElementById("paper-panel");
+  if (paperPanel) {
+    paperPanel.hidden = true;
+    paperPanel.replaceChildren();
+  }
+  if (filterEl) {
+    filterEl.hidden = true;
+    filterEl.replaceChildren();
+  }
+  renderGameMast();
+  renderQ1Card();
+  markNav();
+  document.title = "刷題遊戲";
+  document.body.dataset.track = "game";
+  document.body.dataset.q1 = "";
+}
+
+function renderQ1Card() {
+  if (!q1El) return;
+  if (!isGame()) {
+    hideQ1Card();
+    return;
+  }
+  renderGameChrome();
+}
+
+function selectGameTab(tab) {
+  const next = normalizeGameTab(tab);
+  if (!isGame()) state.track = "game";
+  if (state.q1Active || state.q1RevengeActive) {
+    invalidateQ1Load();
+    leaveQ1Session();
+  }
+  state.gameTab = next;
+  q1ClearArmed = false;
+  renderGamePage();
 }
 
 function q1SourceNote(subject) {
@@ -3471,7 +3816,9 @@ async function startQ1Drill() {
   const reqId = q1Gate.next();
   q1Busy = true;
   try {
-    if (!state.q1Active && !state.q1RevengeActive) saveDrafts();
+    if (!state.q1Active && !state.q1RevengeActive && !isGame()) saveDrafts();
+    state.track = "game";
+    state.gameTab = "daily";
     state.q1RevengeActive = false;
     restoreQ1Selection();
     setNatureLoadNote("載入今日快刷題庫中…");
@@ -3494,8 +3841,9 @@ function exitQ1Drill() {
   invalidateQ1Load();
   leaveQ1Session();
   setNatureLoadNote("");
-  if (isPapers()) renderPapers();
-  else renderAll();
+  state.track = "game";
+  state.gameTab = "daily";
+  renderGamePage();
 }
 
 async function reshuffleQ1() {
@@ -3516,7 +3864,7 @@ async function setQ1Mode(mode) {
   state.q1Mode = mode;
   state.q1Variant = 0;
   if (!state.q1Active) {
-    renderQ1Card();
+    if (isGame()) renderGamePage();
     return;
   }
   const result = await reloadQ1Problems();
@@ -3594,19 +3942,24 @@ function paintQ1Display() {
   const status = landingStatus(q1Store, today);
   const setComplete = total === 5 && checked === 5;
   if (status.done && setComplete) score.textContent = `答對 ${correct} / 5 · 今日打卡完成`;
-  else if (status.done) score.textContent = `本組進度 ${checked} / ${total || 5} · 今日打卡完成`;
+  else if (status.done) score.textContent = `本組進度 ${checked} / ${total || 5}`;
   else score.textContent = `今日快刷 ${checked} / ${total || 5}`;
-  streak.textContent = `連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
+  streak.textContent = `🔥 連續打卡 ${status.streak} 天 · 🛡️ 連勝盾 ×${status.shields}`;
   const notice = document.getElementById("q1-notice");
   if (notice) {
     notice.textContent = q1NoticeText();
     notice.hidden = !notice.textContent;
   }
-  const meta = q1El?.querySelector(".q1-meta");
+  const meta = q1El?.querySelector("#q1-panel-daily .q1-meta");
   if (meta) {
-    const progress = status.done && !setComplete ? `本組進度 ${checked}/${total || 5}` : (status.done ? "已完成 5/5" : `${checked}/${total || 5}`);
-    meta.textContent = `今日快刷 ${progress} · 連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
+    if (status.done && !setComplete) meta.textContent = `本組進度 ${checked} / ${total || 5}`;
+    else if (status.done) meta.textContent = "今日打卡完成";
+    else meta.textContent = `今日快刷 ${checked} / ${total || 5}`;
   }
+  const headerStreak = document.getElementById("q1-header-streak");
+  const headerShields = document.getElementById("q1-header-shields");
+  if (headerStreak) headerStreak.textContent = `🔥 連續打卡 ${status.streak} 天`;
+  if (headerShields) headerShields.textContent = `🛡️ 連勝盾 ×${status.shields}`;
   return { checked, correct, total, today };
 }
 
@@ -3674,7 +4027,11 @@ function renderQ1Drill() {
     paperPanel.hidden = true;
     paperPanel.replaceChildren();
   }
-  if (filterEl) filterEl.hidden = true;
+  if (filterEl) {
+    filterEl.hidden = true;
+    filterEl.replaceChildren();
+  }
+  syncGameUrl();
   renderQ1Mast();
   renderQ1Toolbar();
   markNav();
@@ -3684,7 +4041,7 @@ function renderQ1Drill() {
   restoreQ1Drafts(restoredSame ? restored : null);
   paintQ1Progress();
   document.title = "今日 5 題快刷";
-  document.body.dataset.track = state.track;
+  document.body.dataset.track = "game";
   document.body.dataset.q1 = "drill";
 }
 
@@ -3732,48 +4089,8 @@ function renderQ1Mast() {
 
 function renderQ1Toolbar() {
   if (!q1El) return;
-  q1El.hidden = false;
-  q1El.replaceChildren();
-  const status = landingStatus(q1Store, todayIso());
-  const daily = todayDaily(q1Store, todayIso());
-  const liveChecked = checkedCount(daily);
-  const setComplete = isDailyComplete(daily);
-  const progress = status.done && !setComplete ? `本組進度 ${liveChecked}/5` : (status.done ? "已完成 5/5" : `${liveChecked}/5`);
-  const meta = document.createElement("p");
-  meta.className = "q1-meta";
-  meta.textContent = `今日快刷 ${progress} · 連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
-  const modes = document.createElement("div");
-  modes.className = "q1-actions";
-  modes.append(
-    q1Button("全五科綜合", "q1-mode", "ghost", { mode: "mixed", pressed: state.q1Mode === "mixed", active: state.q1Mode === "mixed" }),
-    q1Button("單科快刷", "q1-mode", "ghost", { mode: "single", pressed: state.q1Mode === "single", active: state.q1Mode === "single" }),
-  );
-  const subjects = document.createElement("div");
-  subjects.className = "q1-actions";
-  if (state.q1Mode === "single") {
-    for (const subject of Q1_MIXED_SUBJECTS) {
-      subjects.append(q1Button(Q1_SUBJECT_LABELS[subject], "q1-subject", "ghost", {
-        subject,
-        pressed: state.q1Subject === subject,
-        active: state.q1Subject === subject,
-      }));
-    }
-  }
-  const actions = document.createElement("div");
-  actions.className = "q1-actions";
-  actions.append(
-    q1Button("再刷一組 5 題", "q1-reshuffle", "ghost"),
-    q1Button("全部核對", "check-all", "primary"),
-    q1Button("📸 戰績圖卡", "q1-share", "ghost"),
-    q1Button("返回原練習", "q1-back", "ghost"),
-  );
-  const notice = document.createElement("p");
-  notice.id = "q1-notice";
-  notice.className = "q1-notice";
-  notice.setAttribute("role", "status");
-  notice.textContent = q1NoticeText();
-  if (!notice.textContent) notice.hidden = true;
-  q1El.append(meta, modes, subjects, actions, notice);
+  state.gameTab = "daily";
+  renderGameChrome();
 }
 
 function findBankItem(subject, year, number) {
@@ -3805,7 +4122,9 @@ async function startRevengeBattle() {
   const reqId = q1Gate.next();
   q1Busy = true;
   try {
-    if (!state.q1Active && !state.q1RevengeActive) saveDrafts();
+    if (!state.q1Active && !state.q1RevengeActive && !isGame()) saveDrafts();
+    state.track = "game";
+    state.gameTab = "revenge";
     q1RevengeReturnDrill = Boolean(state.q1Active);
     setNatureLoadNote("載入錯題復仇題庫中…");
     await ensureRevengeBanks(due);
@@ -3843,8 +4162,9 @@ function exitRevengeBattle() {
     startQ1Drill();
     return;
   }
-  if (isPapers()) renderPapers();
-  else renderAll();
+  state.track = "game";
+  state.gameTab = "revenge";
+  renderGamePage();
 }
 
 function renderRevengeMast() {
@@ -3873,26 +4193,8 @@ function renderRevengeMast() {
 
 function renderRevengeToolbar() {
   if (!q1El) return;
-  q1El.hidden = false;
-  q1El.replaceChildren();
-  const counts = revengeCounts(q1Store, Date.now());
-  const meta = document.createElement("p");
-  meta.className = "q1-meta";
-  meta.textContent = `待復仇錯題數（已滿 72 小時）${counts.due} · 冷卻中錯題數（未滿 72 小時）${counts.cooling}`;
-  const actions = document.createElement("div");
-  actions.className = "q1-actions";
-  actions.append(
-    q1Button("全部核對", "check-all", "primary"),
-    q1Button("📸 戰績圖卡", "q1-share", "ghost"),
-    q1Button("返回原練習", "q1-revenge-back", "ghost"),
-  );
-  const notice = document.createElement("p");
-  notice.id = "q1-notice";
-  notice.className = "q1-notice";
-  notice.setAttribute("role", "status");
-  notice.textContent = q1NoticeText();
-  if (!notice.textContent) notice.hidden = true;
-  q1El.append(meta, actions, notice);
+  state.gameTab = "revenge";
+  renderGameChrome();
 }
 
 function paintRevengeDisplay() {
@@ -3919,7 +4221,11 @@ function renderRevengeDrill() {
     paperPanel.hidden = true;
     paperPanel.replaceChildren();
   }
-  if (filterEl) filterEl.hidden = true;
+  if (filterEl) {
+    filterEl.hidden = true;
+    filterEl.replaceChildren();
+  }
+  syncGameUrl();
   renderRevengeMast();
   renderRevengeToolbar();
   markNav();
@@ -3927,7 +4233,7 @@ function renderRevengeDrill() {
   restoreRevengeDrafts();
   paintRevengeDisplay();
   document.title = "72 小時錯題復仇戰";
-  document.body.dataset.track = state.track;
+  document.body.dataset.track = "game";
   document.body.dataset.q1 = "revenge";
 }
 
@@ -3949,10 +4255,7 @@ function restoreRevengeDrafts() {
 }
 
 function toggleQ1Mastery() {
-  q1MasteryOpen = !q1MasteryOpen;
-  if (state.q1RevengeActive) renderRevengeToolbar();
-  else if (state.q1Active) renderQ1Toolbar();
-  else renderQ1Card();
+  if (isGame()) renderGamePage();
 }
 
 function triggerQ1Import() {
@@ -3972,7 +4275,8 @@ function exportQ1BackupFile() {
   link.click();
   URL.revokeObjectURL(url);
   q1BackupNotice = "已匯出 JSON 備份";
-  if (!state.q1Active && !state.q1RevengeActive) renderQ1Card();
+  q1DataOpen = true;
+  if (isGame()) renderGamePage();
 }
 
 async function importQ1BackupFile(file) {
@@ -3981,7 +4285,8 @@ async function importQ1BackupFile(file) {
   if (!file) return;
   if (file.size > Q1_BACKUP_MAX_BYTES) {
     q1BackupNotice = "備份檔太大，請使用 256 KB 以內的 JSON。";
-    renderQ1Card();
+    q1DataOpen = true;
+    if (isGame()) renderGamePage();
     return;
   }
   let text = "";
@@ -3989,43 +4294,38 @@ async function importQ1BackupFile(file) {
     text = await file.text();
   } catch {
     q1BackupNotice = "無法讀取備份檔。";
-    renderQ1Card();
+    q1DataOpen = true;
+    if (isGame()) renderGamePage();
     return;
   }
   const result = parseQ1BackupText(text, file.size);
   if (!result.ok) {
     q1BackupNotice = result.error || "備份檔驗證失敗，原資料未變更。";
-    if (state.q1RevengeActive) renderRevengeToolbar();
-    else if (state.q1Active) renderQ1Toolbar();
-    else renderQ1Card();
+    q1DataOpen = true;
+    if (isGame()) renderGamePage();
     return;
   }
   mutateQ1Store(() => result.store);
   q1BackupNotice = "已匯入 JSON 備份";
   q1Notices = [];
   q1ClearArmed = false;
-  if (state.q1RevengeActive || state.q1Active) {
-    leaveQ1Session();
-    renderAll();
-    return;
-  }
-  renderQ1Card();
+  q1DataOpen = true;
+  if (state.q1RevengeActive || state.q1Active) leaveQ1Session();
+  if (isGame()) renderGamePage();
 }
 
 function armQ1Clear() {
   q1ClearArmed = true;
   q1BackupNotice = "再按一次「確認清除」才會清除本機紀錄。";
-  if (state.q1RevengeActive) renderRevengeToolbar();
-  else if (state.q1Active) renderQ1Toolbar();
-  else renderQ1Card();
+  q1DataOpen = true;
+  if (isGame()) renderGamePage();
 }
 
 function cancelQ1Clear() {
   q1ClearArmed = false;
   q1BackupNotice = "";
-  if (state.q1RevengeActive) renderRevengeToolbar();
-  else if (state.q1Active) renderQ1Toolbar();
-  else renderQ1Card();
+  q1DataOpen = true;
+  if (isGame()) renderGamePage();
 }
 
 function confirmQ1Clear() {
@@ -4051,8 +4351,10 @@ function confirmQ1Clear() {
   q1BackupNotice = "已清除本機紀錄";
   q1StorageNotice = "";
   leaveQ1Session();
-  if (isPapers()) renderPapers();
-  else renderAll();
+  q1DataOpen = true;
+  state.track = "game";
+  state.gameTab = "stats";
+  renderGamePage();
 }
 
 function sharePreviewEl() {

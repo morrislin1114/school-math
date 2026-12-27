@@ -754,6 +754,68 @@ export function completeCheckIn(store, today, payload = {}) {
   return { store: titled.store, notices: [...notices, ...titled.notices], awarded, consumed: visited.consumed, alreadyDone: false, reset: visited.reset };
 }
 
+export const Q1_GAME_TABS = ["daily", "revenge", "stats"];
+export const Q1_STARTER_TITLE = "新手刷題者";
+export const Q1_MASTERY_DISCLAIMER = "本機練習統計（僅供個人練習參考，非官方會考成績預測）";
+
+export function normalizeGameTab(tab) {
+  return Q1_GAME_TABS.includes(tab) ? tab : "daily";
+}
+
+export function currentPresetTitle(store) {
+  const clean = sanitizeQ1Store(store);
+  const titles = Array.isArray(clean.unlockedTitles) ? clean.unlockedTitles : [];
+  if (!titles.length) return { id: "", label: Q1_STARTER_TITLE, starter: true };
+  const id = titles[titles.length - 1];
+  const label = Q1_TITLE_LABELS[id];
+  if (typeof label !== "string" || !label) return { id: "", label: Q1_STARTER_TITLE, starter: true };
+  return { id, label, starter: false };
+}
+
+export function remainingCooldownMs(entry, now = Date.now()) {
+  if (!entry || entry.masteredAt) return 0;
+  const due = Number(entry.revengeDueAt);
+  const stamp = Number(now);
+  if (!Number.isFinite(due) || !Number.isFinite(stamp)) return 0;
+  return Math.max(0, due - stamp);
+}
+
+export function formatCooldownRemaining(ms) {
+  const total = Math.max(0, Math.ceil(Number(ms) / 1000) || 0);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  if (hours >= 1) return minutes ? `剩餘 ${hours} 小時 ${minutes} 分` : `剩餘 ${hours} 小時`;
+  if (minutes >= 1) return `剩餘 ${minutes} 分`;
+  return "即將可復仇";
+}
+
+export function coolingRevengeItems(store, now = Date.now()) {
+  const clean = sanitizeQ1Store(store);
+  return Object.entries(clean.wrongBank)
+    .filter(([, entry]) => isRevengeCooling(entry, now))
+    .sort((left, right) => left[1].revengeDueAt - right[1].revengeDueAt || left[0].localeCompare(right[0]))
+    .map(([key, entry]) => ({
+      key,
+      subject: entry.subject,
+      year: entry.year,
+      number: entry.number,
+      remainingMs: remainingCooldownMs(entry, now),
+    }));
+}
+
+export function dueRevengeItems(store, now = Date.now()) {
+  const clean = sanitizeQ1Store(store);
+  return Object.entries(clean.wrongBank)
+    .filter(([, entry]) => isRevengeDue(entry, now))
+    .sort((left, right) => left[1].revengeDueAt - right[1].revengeDueAt || left[0].localeCompare(right[0]))
+    .map(([key, entry]) => ({
+      key,
+      subject: entry.subject,
+      year: entry.year,
+      number: entry.number,
+    }));
+}
+
 export function landingStatus(store, today) {
   const daily = todayDaily(store, today);
   const done = Boolean(daily?.completed) || (store.checkIns || []).includes(today);
@@ -894,6 +956,15 @@ const Q1Progress = {
   completeCheckIn,
   recordQ1CheckIn,
   landingStatus,
+  Q1_GAME_TABS,
+  Q1_STARTER_TITLE,
+  Q1_MASTERY_DISCLAIMER,
+  normalizeGameTab,
+  currentPresetTitle,
+  remainingCooldownMs,
+  formatCooldownRemaining,
+  coolingRevengeItems,
+  dueRevengeItems,
   q1StoresEqual,
   loadQ1Store,
   saveQ1Store,

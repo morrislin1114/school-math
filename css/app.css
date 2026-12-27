@@ -92,9 +92,10 @@ button { cursor: pointer; }
 }
 
 html[data-track="cap"] #nav-cap,
+html[data-track="game"] #nav-game,
 html[data-section="focus"] #nav-focus,
 html[data-section="papers"] #nav-papers,
-html:not([data-track="cap"]):not([data-track="papers"]) #nav-drill,
+html:not([data-track="cap"]):not([data-track="papers"]):not([data-track="game"]) #nav-drill,
 .site-nav a.is-active {
   background: var(--paper);
   border-color: var(--seal);
@@ -885,6 +886,164 @@ a.topic-name { border-bottom: 1px solid var(--rule); }
   overflow-wrap: anywhere;
 }
 
+body[data-track="game"] .q1-daily {
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.q1-header-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: #fbf6ee;
+  max-width: 100%;
+}
+
+.q1-header-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.q1-header-stats p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.q1-header-strip .btn {
+  flex: none;
+  min-height: 44px;
+}
+
+.q2-slot[hidden] { display: none; }
+
+.q1-subtabs {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 0;
+  max-width: 100%;
+}
+
+.q1-subtab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: rgba(255, 250, 243, 0.72);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.q1-subtab.is-active {
+  background: var(--paper);
+  border-color: var(--seal);
+  color: var(--seal);
+  font-weight: 700;
+}
+
+.q1-badge {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--seal);
+  color: #fffaf3;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.q1-panel {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: #fbf6ee;
+  max-width: 100%;
+}
+
+.q1-section {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.q1-section:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.q1-section h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.q1-id-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.q1-id-list li {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.q1-data-manage {
+  margin-top: 18px;
+  padding: 10px 12px;
+  border: 1px dashed var(--rule);
+  border-radius: 10px;
+  background: rgba(255, 250, 243, 0.55);
+  max-width: 100%;
+}
+
+.q1-data-manage summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.q1-title-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.q1-title-list li {
+  display: inline-block;
+  margin: 6px 8px 0 0;
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 13px;
+}
+
 .q1-title {
   margin: 0;
   font-family: var(--serif);
@@ -1059,15 +1218,20 @@ body.q1-share-open {
 
 @media (max-width: 860px) {
   .site-nav {
-    gap: 6px;
-    padding: 8px 8px;
+    gap: 4px;
+    padding: 8px 6px;
   }
 
   .site-nav a {
-    padding: 6px 4px;
-    font-size: 13px;
-    letter-spacing: 0.02em;
+    padding: 8px 2px;
+    font-size: 12px;
+    letter-spacing: 0;
   }
+
+  .q1-subtabs { gap: 6px; }
+  .q1-subtab { font-size: 13px; padding: 8px 4px; }
+  .q1-header-strip { padding: 12px; }
+  .q1-panel { padding: 12px; }
 
   .filter-bar {
     gap: 6px 8px;
@@ -1088,6 +1252,7 @@ body.q1-share-open {
   }
 
   .q1-daily { padding: 10px 12px; }
+  body[data-track="game"] .q1-daily { padding: 0; }
   .q1-title { font-size: 18px; }
   .q1-share-preview { padding: 10px; }
   .q1-share-dialog { padding: 12px; max-height: calc(100vh - 20px); }

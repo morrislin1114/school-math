@@ -8,13 +8,13 @@
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="css/app.css?v=20261227e">
+  <link rel="stylesheet" href="css/app.css?v=20261227f">
   <script>
     const params = new URLSearchParams(location.search);
     const track = params.get("track");
     const view = params.get("view");
     const papersTrack = track === "papers" || track === "focus";
-    if (track === "cap" || papersTrack) document.documentElement.dataset.track = track === "cap" ? "cap" : "papers";
+    if (track === "cap" || papersTrack || track === "game") document.documentElement.dataset.track = track === "cap" ? "cap" : track === "game" ? "game" : "papers";
     if (papersTrack) {
       const allowed = ["math", "chinese", "english", "social", "nature", "writing"];
       const subject = params.get("subject");
@@ -39,6 +39,7 @@
     <a id="nav-cap" href="./?track=cap" data-action="track" data-track="cap">單元會考</a>
     <a id="nav-focus" href="./?track=papers&amp;view=focus" data-action="track" data-track="papers" data-view="focus">重點整理</a>
     <a id="nav-papers" href="./?track=papers" data-action="track" data-track="papers" data-view="year">歷屆試題</a>
+    <a id="nav-game" href="./?track=game" data-action="track" data-track="game">刷題遊戲</a>
   </nav>
   <div class="filter-bar no-print" id="filter-bar" aria-label="篩選"></div>
   <div class="app">
@@ -70,7 +71,7 @@
   <p id="selftest" class="selftest" hidden></p>
   <noscript><p class="noscript">這個練習需要開啟 JavaScript。</p></noscript>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script type="module" src="js/q1-share-card.js?v=20261227e"></script>
-  <script type="module" src="js/app.js?v=20261227e"></script>
+  <script type="module" src="js/q1-share-card.js?v=20261227f"></script>
+  <script type="module" src="js/app.js?v=20261227f"></script>
 </body>
 </html>
