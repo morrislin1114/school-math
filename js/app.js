@@ -1,4 +1,4 @@
-import { checkAnswer } from "./engine.js?v=20261227j";
+import { checkAnswer } from "./engine.js?v=20261227l";
 import {
   BAND_LABEL,
   DIFFICULTY_LABEL,
@@ -8,20 +8,20 @@ import {
   seedFor,
   unitForDate,
   unitsFor,
-} from "./units.js?v=20261227j";
-import { CAP_BANK, capDraftKey, capPool, capRailUnits, capSeed, capUnitForDate, capVariantKey, sampleCapSet, toProblem } from "./cap-bank.js?v=20261227j";
-import { createNatureBankLoader, createRequestGate } from "./cap-nature-load.js?v=20261227j";
-import { createSocialBankLoader } from "./cap-social-load.js?v=20261227j";
-import { createEnglishBankLoader } from "./cap-english-load.js?v=20261227j";
-import { createChineseBankLoader } from "./cap-chinese-load.js?v=20261227j";
-import { CAP_CHINESE_SOURCE_NOTE, CAP_ENGLISH_SOURCE_NOTE, CAP_NATURE_SOURCE_NOTE, CAP_RIGHTS_SCOPE_NOTE, CAP_SOCIAL_SOURCE_NOTE, CAP_SOURCE_NOTE, CAP_TAKEDOWN_NOTE, CAP_TAKEDOWN_URL, CAP_THIRD_PARTY_NOTE } from "./cap-format.js?v=20261227j";
-import { recordVisit } from "./visits.js?v=20261227j";
-import { PAPERS, SUBJECTS, driveFile, paperByYear, paperFile, subjectById } from "./papers.js?v=20261227j";
-import { PAPER_ITEMS, TOPIC_DOMAIN, TOPIC_DOMAIN_ORDER, TOPIC_UNITS, examFocus, itemCaption, itemsByUnit } from "./paper-topics.js?v=20261227j";
-import { NATURE_DOMAIN, NATURE_DOMAIN_ORDER, NATURE_ITEMS, NATURE_UNITS, natureExamFocus, natureItemsByUnit } from "./nature-topics.js?v=20261227j";
-import { CHINESE_DOMAIN, CHINESE_DOMAIN_ORDER, CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus, chineseItemsByUnit } from "./chinese-topics.js?v=20261227j";
-import { ENGLISH_DOMAIN, ENGLISH_DOMAIN_ORDER, ENGLISH_ITEMS, ENGLISH_UNITS, englishExamFocus, englishItemsByUnit } from "./english-topics.js?v=20261227j";
-import { SOCIAL_DOMAIN, SOCIAL_DOMAIN_ORDER, SOCIAL_ITEMS, SOCIAL_UNITS, socialExamFocus, socialItemsByUnit } from "./social-topics.js?v=20261227j";
+} from "./units.js?v=20261227l";
+import { CAP_BANK, capDraftKey, capPool, capRailUnits, capSeed, capUnitForDate, capVariantKey, sampleCapSet, toProblem } from "./cap-bank.js?v=20261227l";
+import { createNatureBankLoader, createRequestGate } from "./cap-nature-load.js?v=20261227l";
+import { createSocialBankLoader } from "./cap-social-load.js?v=20261227l";
+import { createEnglishBankLoader } from "./cap-english-load.js?v=20261227l";
+import { createChineseBankLoader } from "./cap-chinese-load.js?v=20261227l";
+import { CAP_CHINESE_SOURCE_NOTE, CAP_ENGLISH_SOURCE_NOTE, CAP_NATURE_SOURCE_NOTE, CAP_RIGHTS_SCOPE_NOTE, CAP_SOCIAL_SOURCE_NOTE, CAP_SOURCE_NOTE, CAP_TAKEDOWN_NOTE, CAP_TAKEDOWN_URL, CAP_THIRD_PARTY_NOTE } from "./cap-format.js?v=20261227l";
+import { recordVisit } from "./visits.js?v=20261227l";
+import { PAPERS, SUBJECTS, driveFile, paperByYear, paperFile, subjectById } from "./papers.js?v=20261227l";
+import { PAPER_ITEMS, TOPIC_DOMAIN, TOPIC_DOMAIN_ORDER, TOPIC_UNITS, examFocus, itemCaption, itemsByUnit } from "./paper-topics.js?v=20261227l";
+import { NATURE_DOMAIN, NATURE_DOMAIN_ORDER, NATURE_ITEMS, NATURE_UNITS, natureExamFocus, natureItemsByUnit } from "./nature-topics.js?v=20261227l";
+import { CHINESE_DOMAIN, CHINESE_DOMAIN_ORDER, CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus, chineseItemsByUnit } from "./chinese-topics.js?v=20261227l";
+import { ENGLISH_DOMAIN, ENGLISH_DOMAIN_ORDER, ENGLISH_ITEMS, ENGLISH_UNITS, englishExamFocus, englishItemsByUnit } from "./english-topics.js?v=20261227l";
+import { SOCIAL_DOMAIN, SOCIAL_DOMAIN_ORDER, SOCIAL_ITEMS, SOCIAL_UNITS, socialExamFocus, socialItemsByUnit } from "./social-topics.js?v=20261227l";
 import {
   Q1_BACKUP_MAX_BYTES,
   Q1_MASTERY_DISCLAIMER,
@@ -56,15 +56,15 @@ import {
   subjectUsesKatex,
   syncQ1StreakState,
   todayDaily,
-} from "./q1-progress.js?v=20261227j";
+} from "./q1-progress.js?v=20261227l";
 import {
   SHARE_CARD_FALLBACK,
   buildShareCardModel,
   renderShareCardCanvas,
   shareCardFileName,
-} from "./q1-share-card.js?v=20261227j";
-import HistoryScripts from "./history-scripts.js?v=20261227j";
-import HistoryAnim from "./history-anim.js?v=20261227j";
+} from "./q1-share-card.js?v=20261227l";
+import HistoryScripts from "./history-scripts.js?v=20261227l";
+import HistoryAnim from "./history-anim.js?v=20261227l";
 
 const STORAGE_KEY = "school-math-v1";
 const PDF_PAGE_W = 734;
@@ -123,10 +123,10 @@ let socialBootFailed = false;
 let englishBootFailed = false;
 let chineseBootFailed = false;
 const capSubjectGate = createRequestGate();
-const natureBankLoader = createNatureBankLoader(() => import("./cap-nature-bank.js?v=20261227j"));
-const socialBankLoader = createSocialBankLoader(() => import("./cap-social-bank.js?v=20261227j"));
-const englishBankLoader = createEnglishBankLoader(() => import("./cap-english-bank.js?v=20261227j"));
-const chineseBankLoader = createChineseBankLoader(() => import("./cap-chinese-bank.js?v=20261227j"));
+const natureBankLoader = createNatureBankLoader(() => import("./cap-nature-bank.js?v=20261227l"));
+const socialBankLoader = createSocialBankLoader(() => import("./cap-social-bank.js?v=20261227l"));
+const englishBankLoader = createEnglishBankLoader(() => import("./cap-english-bank.js?v=20261227l"));
+const chineseBankLoader = createChineseBankLoader(() => import("./cap-chinese-bank.js?v=20261227l"));
 let q1Notices = [];
 let q1Busy = false;
 let q1Restoring = false;

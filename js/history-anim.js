@@ -1,6 +1,6 @@
 // Reusable SVG history player. Scene content lives in history-scripts.js.
 
-import HistoryScripts from "./history-scripts.js?v=20261227j";
+import HistoryScripts from "./history-scripts.js?v=20261227l";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const ALLOWED_TAGS = new Set([

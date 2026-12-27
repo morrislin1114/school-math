@@ -203,6 +203,7 @@ html:not([data-track="cap"]):not([data-track="papers"]):not([data-track="game"])
   font-weight: 700;
   letter-spacing: 0.03em;
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .rule {
@@ -491,11 +492,13 @@ a.btn {
   display: inline-flex;
   gap: 6px;
   align-items: baseline;
+  max-width: 100%;
   border: 1px solid var(--rule);
   border-radius: 999px;
   padding: 3px 10px;
   background: rgba(255, 250, 243, 0.72);
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 button.topic-count,
@@ -538,6 +541,12 @@ a.topic-name { border-bottom: 1px solid var(--rule); }
   white-space: nowrap;
 }
 
+.focus-table td:first-child,
+.focus-table th:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .focus-table th {
   font-size: 13px;
   font-weight: 600;
@@ -552,6 +561,8 @@ a.topic-name { border-bottom: 1px solid var(--rule); }
   color: var(--seal);
   font: inherit;
   text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .lead {
@@ -747,6 +758,7 @@ a.topic-name { border-bottom: 1px solid var(--rule); }
 
 .card-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 10px;
 }
@@ -769,7 +781,12 @@ a.topic-name { border-bottom: 1px solid var(--rule); }
 .diff-medium { background: var(--medium-bg); color: var(--medium); }
 .diff-advanced { background: var(--advanced-bg); color: var(--advanced); }
 
-.prompt { color: var(--ink-soft); font-size: 14px; }
+.prompt {
+  min-width: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
 
 .stem {
   margin: 12px 0 14px;
@@ -1364,7 +1381,7 @@ body.q1-share-open {
   }
 
   .filter-field {
-    flex: 1 1 140px;
+    flex: 1 1 100%;
   }
 
   .app { display: block; }
