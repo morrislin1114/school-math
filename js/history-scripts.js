@@ -5,8 +5,8 @@ const VIEWBOX = "0 0 640 340";
 const TAIWAN_PATH = "M368 34c16 8 26 24 28 46 3 28-2 58-12 88-8 26-20 52-36 72-12 16-30 22-44 12-16-12-26-36-28-64-2-32 4-66 16-96 10-26 28-50 50-62 10-6 18-4 26 4z";
 const RIDGE_PATH = "M352 58c6 18 8 42 4 68-4 28-12 54-24 76";
 const RAIL_PATH = "M372 52 C 360 70, 346 92, 332 118 S 312 168, 304 196 S 300 226, 312 248";
-const EXPORT_PATH = "M318 168 C 390 150, 470 118, 548 78";
-const PETITION_PATH = "M250 168 C 340 120, 430 86, 548 62";
+const EXPORT_PATH = "M404 88 C 468 62, 520 48, 572 40";
+const PETITION_PATH = "M250 150 C 340 108, 430 78, 548 54";
 const SOUTH_SEA_PATH = "M330 250 C 360 286, 410 312, 470 322";
 const SOUTH_AIR_PATH = "M348 236 C 400 268, 468 292, 548 300";
 
@@ -26,7 +26,7 @@ function city(x, y, text, dx = 8, dy = 3) {
     children: [
       { tag: "circle", className: "ha-beacon", attrs: { cx: String(x), cy: String(y), r: "4.5" } },
       { tag: "circle", className: "ha-beacon-core", attrs: { cx: String(x), cy: String(y), r: "2" } },
-      label(x + dx, y + dy, text, "ha-svg-label ha-city-label"),
+      label(x + dx, y + dy, text, "ha-svg-label ha-city-label ha-land-name"),
     ],
   };
 }
@@ -45,36 +45,7 @@ function compass(x, y) {
   };
 }
 
-function hud(year, event) {
-  return {
-    tag: "g",
-    className: "ha-hud",
-    children: [
-      { tag: "rect", className: "ha-hud-year", attrs: { x: "12", y: "10", width: "92", height: "26", rx: "6" } },
-      label(58, 28, year, "ha-svg-label ha-hud-year-text ha-year-tick"),
-      { tag: "rect", className: "ha-hud-event", attrs: { x: "112", y: "10", width: "168", height: "26", rx: "6" } },
-      label(196, 28, event, "ha-svg-label ha-hud-event-text"),
-    ],
-  };
-}
-
-function miniLegend(items) {
-  const children = [
-    { tag: "rect", className: "ha-legend-box", attrs: { x: "12", y: "292", width: "248", height: "38", rx: "6" } },
-    label(22, 306, "圖例", "ha-svg-label ha-legend-title"),
-  ];
-  items.forEach((item, index) => {
-    const x = 22 + (index % 3) * 78;
-    const y = 318 + Math.floor(index / 3) * 0;
-    children.push(
-      { tag: "circle", className: item.swatch || "ha-legend-dot", attrs: { cx: String(x), cy: String(y - 3), r: "4" } },
-      label(x + 8, y, item.text, "ha-svg-label ha-legend-item"),
-    );
-  });
-  return { tag: "g", className: "ha-mini-legend", children };
-}
-
-function mapBase({ year, event, seaClass, landClass, legend }) {
+function mapBase({ seaClass, landClass }) {
   const grid = [];
   for (let x = 40; x <= 600; x += 40) {
     grid.push({ tag: "line", className: "ha-grat", attrs: { x1: String(x), y1: "0", x2: String(x), y2: "340" } });
@@ -101,26 +72,24 @@ function mapBase({ year, event, seaClass, landClass, legend }) {
     { tag: "path", className: "ha-coast", attrs: { d: "M8 78c36 8 62 4 98 22 28 14 46 16 68 6" } },
     { tag: "path", className: "ha-japan", attrs: { d: "M548 28c26 8 50 26 60 50-18 6-40 2-58-10-14-12-20-26-2-40z" } },
     label(18, 68, "中國沿岸", "ha-svg-label ha-muted"),
-    label(86, 168, "臺灣海峽", "ha-svg-label ha-muted"),
-    label(556, 48, "日本方向", "ha-svg-label ha-muted"),
-    label(500, 328, "東南亞方向", "ha-svg-label ha-muted"),
+    label(24, 300, "臺灣海峽", "ha-svg-label ha-muted"),
+    label(508, 28, "日本方向", "ha-svg-label ha-muted"),
+    label(508, 328, "東南亞方向", "ha-svg-label ha-muted"),
     { tag: "path", className: `ha-land ${landClass || ""}`.trim(), attrs: { d: TAIWAN_PATH } },
     { tag: "path", className: "ha-ridge-fill", attrs: { d: "M348 62c8 22 8 50 2 78-6 28-16 52-28 70-8-18-12-46-10-76 2-28 12-54 36-72z" } },
     { tag: "path", className: "ha-ridge", attrs: { d: RIDGE_PATH } },
-    label(338, 148, "中央山脈", "ha-svg-label ha-ridge-label"),
+    label(356, 168, "中央山脈", "ha-svg-label ha-ridge-label ha-land-name"),
     { tag: "ellipse", className: "ha-penghu", attrs: { cx: "248", cy: "198", rx: "10", ry: "6" } },
-    label(214, 202, "澎湖", "ha-svg-label ha-city-label"),
-    city(376, 50, "基隆", 8, -2),
-    city(358, 70, "臺北", 8, 4),
-    city(332, 96, "新竹", -28, 4),
-    city(318, 140, "臺中", -28, 4),
-    city(306, 176, "嘉義", -28, 4),
-    city(300, 204, "臺南", -28, 4),
-    city(314, 236, "高雄", 8, 10),
-    city(368, 132, "花蓮", 8, 4),
-    compass(598, 58),
-    hud(year, event),
-    miniLegend(legend),
+    label(214, 196, "澎湖", "ha-svg-label ha-city-label ha-land-name"),
+    city(376, 50, "基隆", 10, -4),
+    city(358, 70, "臺北", -46, 8),
+    city(332, 96, "新竹", -54, 12),
+    city(318, 140, "臺中", -50, 6),
+    city(306, 176, "嘉義", -50, -4),
+    city(300, 204, "臺南", -50, 12),
+    city(314, 236, "高雄", 12, 14),
+    city(368, 132, "花蓮", 12, 14),
+    compass(604, 292),
   ];
 }
 
@@ -247,24 +216,21 @@ const JPTW_SCRIPT = {
       durationSec: 12,
       summary: "1895 年清廷簽下馬關條約，把臺灣交給日本。開頭幾年統治方針還不穩，後來總督權力變得很大，六三法讓他幾乎能自己訂規則。地方上則靠警察搭配保甲，用鄰居互相監督來維持秩序。",
       keywords: ["馬關條約", "無方針主義", "六三法", "警察", "保甲"],
+      hud: { year: "1895", event: "割臺與初期統治" },
+      legend: [
+        { text: "登陸箭頭", swatch: "ha-legend-arrow" },
+        { text: "抗日烽火", swatch: "ha-legend-fire" },
+        { text: "控制格網", swatch: "ha-legend-grid" },
+      ],
       visual: {
         viewBox: VIEWBOX,
         nodes: [
-          ...mapBase({
-            year: "1895",
-            event: "割臺與初期統治",
-            seaClass: "ha-sea-ops",
-            legend: [
-              { text: "登陸箭頭", swatch: "ha-legend-arrow" },
-              { text: "抗日烽火", swatch: "ha-legend-fire" },
-              { text: "控制格網", swatch: "ha-legend-grid" },
-            ],
-          }),
-          { tag: "path", className: "ha-route ha-draw", attrs: { d: "M548 70 C 470 78, 420 70, 378 54", "marker-end": "url(#ha-arrow)" } },
-          { tag: "path", className: "ha-route ha-draw", attrs: { d: "M248 210 C 270 214, 286 214, 300 206", "marker-end": "url(#ha-arrow)" } },
+          ...mapBase({ seaClass: "ha-sea-ops" }),
+          { tag: "path", className: "ha-route ha-draw", attrs: { d: "M548 78 C 470 86, 424 78, 384 58", "marker-end": "url(#ha-arrow)" } },
+          { tag: "path", className: "ha-route ha-draw", attrs: { d: "M268 248 C 286 252, 300 250, 314 242", "marker-end": "url(#ha-arrow)" } },
           shipIcon("ha-ship ha-travel-land-n"),
           shipIcon("ha-ship ha-travel-land-s"),
-          label(470, 64, "澳底方向", "ha-svg-label ha-muted"),
+          label(470, 72, "澳底方向", "ha-svg-label ha-muted"),
           {
             tag: "g",
             className: "ha-resist",
@@ -281,9 +247,9 @@ const JPTW_SCRIPT = {
             tag: "g",
             className: "ha-hq",
             children: [
-              { tag: "polygon", attrs: { points: "358,62 368,52 378,62" } },
-              { tag: "rect", attrs: { x: "360", y: "62", width: "16", height: "12" } },
-              label(368, 86, "總督府", "ha-svg-label ha-city-label"),
+              { tag: "polygon", attrs: { points: "388,78 398,68 408,78" } },
+              { tag: "rect", attrs: { x: "390", y: "78", width: "16", height: "12" } },
+              label(398, 104, "總督府", "ha-svg-label ha-city-label ha-land-name"),
             ],
           },
           {
@@ -309,28 +275,24 @@ const JPTW_SCRIPT = {
       durationSec: 12,
       summary: "總督府先做土地與人口調查，把誰擁有哪一塊地、要繳多少稅摸清楚。鴉片、樟腦、鹽和菸酒改成專賣，收入進公庫。縱貫鐵路把南北接起來後，糖和米更容易運出去，臺灣被安排成供應原料的農業角色。",
       keywords: ["土地調查", "專賣制度", "縱貫鐵路", "糖業", "農業臺灣"],
+      hud: { year: "1908", event: "工業日本、農業臺灣" },
+      legend: [
+        { text: "縱貫鐵路", swatch: "ha-legend-rail" },
+        { text: "出口航線", swatch: "ha-legend-arrow" },
+        { text: "物產據點", swatch: "ha-legend-crop" },
+      ],
       visual: {
         viewBox: VIEWBOX,
         nodes: [
-          ...mapBase({
-            year: "1908",
-            event: "工業日本、農業臺灣",
-            seaClass: "ha-sea-econ",
-            landClass: "ha-land-survey",
-            legend: [
-              { text: "縱貫鐵路", swatch: "ha-legend-rail" },
-              { text: "出口航線", swatch: "ha-legend-arrow" },
-              { text: "物產據點", swatch: "ha-legend-crop" },
-            ],
-          }),
+          ...mapBase({ seaClass: "ha-sea-econ", landClass: "ha-land-survey" }),
           { tag: "path", className: "ha-rail ha-draw", attrs: { d: RAIL_PATH } },
           trainIcon(),
-          sugarcane(430, 214),
-          riceSheaf(430, 148),
-          camphor(430, 82),
+          sugarcane(448, 220),
+          riceSheaf(448, 154),
+          camphor(500, 96),
           { tag: "path", className: "ha-route ha-draw", attrs: { d: EXPORT_PATH, "marker-end": "url(#ha-arrow)" } },
           shipIcon("ha-ship ha-travel-export"),
-          label(500, 118, "糖・米・樟腦 → 日本", "ha-svg-label ha-muted"),
+          label(456, 108, "糖・米・樟腦 → 日本", "ha-svg-label ha-muted"),
           {
             tag: "g",
             className: "ha-mono ha-pop",
@@ -350,42 +312,38 @@ const JPTW_SCRIPT = {
       durationSec: 12,
       summary: "1919 年後改派文官總督，並把臺灣說成日本內地的延長。八田與一主持嘉南大圳，讓嘉南平原比較不怕缺水。同一時期，臺灣文化協會用演講和讀報推廣新知，議會設置請願運動則希望臺灣人能參與立法。",
       keywords: ["文官總督", "內地延長主義", "嘉南大圳", "臺灣文化協會", "議會請願"],
+      hud: { year: "1919", event: "非武裝抗日" },
+      legend: [
+        { text: "嘉南大圳", swatch: "ha-legend-canal" },
+        { text: "請願航線", swatch: "ha-legend-arrow" },
+        { text: "文化據點", swatch: "ha-legend-crop" },
+      ],
       visual: {
         viewBox: VIEWBOX,
         nodes: [
-          ...mapBase({
-            year: "1919",
-            event: "非武裝抗日",
-            seaClass: "ha-sea-civic",
-            landClass: "ha-land-green",
-            legend: [
-              { text: "嘉南大圳", swatch: "ha-legend-canal" },
-              { text: "請願航線", swatch: "ha-legend-arrow" },
-              { text: "文化據點", swatch: "ha-legend-crop" },
-            ],
-          }),
-          { tag: "ellipse", className: "ha-plain ha-plain-grow", attrs: { cx: "312", cy: "196", rx: "28", ry: "36" } },
-          { tag: "path", className: "ha-canal ha-flow", attrs: { d: "M300 168 C 308 186, 314 206, 310 228" } },
-          { tag: "path", className: "ha-canal ha-flow", attrs: { d: "M318 172 C 328 190, 332 210, 326 232" } },
-          label(268, 188, "嘉南平原", "ha-svg-label ha-city-label"),
-          { tag: "ellipse", className: "ha-lake", attrs: { cx: "348", cy: "128", rx: "12", ry: "7" } },
+          ...mapBase({ seaClass: "ha-sea-civic", landClass: "ha-land-green" }),
+          { tag: "ellipse", className: "ha-plain ha-plain-grow", attrs: { cx: "312", cy: "206", rx: "26", ry: "30" } },
+          { tag: "path", className: "ha-canal ha-flow", attrs: { d: "M300 176 C 308 194, 314 212, 310 232" } },
+          { tag: "path", className: "ha-canal ha-flow", attrs: { d: "M318 180 C 328 198, 332 216, 326 236" } },
+          label(232, 248, "嘉南平原", "ha-svg-label ha-city-label ha-land-name"),
+          { tag: "ellipse", className: "ha-lake", attrs: { cx: "342", cy: "118", rx: "12", ry: "7" } },
           {
             tag: "g",
             className: "ha-bolt ha-pulse",
             children: [
-              { tag: "polygon", attrs: { points: "348,112 340,128 348,128 344,144 360,124 350,124" } },
+              { tag: "polygon", attrs: { points: "342,100 334,116 342,116 338,130 354,112 344,112" } },
             ],
           },
-          label(348, 112, "日月潭", "ha-svg-label ha-city-label"),
+          label(360, 108, "日月潭", "ha-svg-label ha-city-label ha-land-name"),
           {
             tag: "g",
             className: "ha-civic ha-pop",
             children: [
-              { tag: "rect", attrs: { x: "28", y: "78", width: "150", height: "86", rx: "8" } },
-              { tag: "rect", className: "ha-hall", attrs: { x: "42", y: "96", width: "36", height: "28" } },
-              { tag: "polygon", className: "ha-mega", attrs: { points: "92,104 118,96 118,124 92,116" } },
-              { tag: "rect", className: "ha-news", attrs: { x: "128", y: "98", width: "34", height: "26", rx: "2" } },
-              label(103, 150, "臺灣文化協會", "ha-svg-label ha-card-label"),
+              { tag: "rect", attrs: { x: "24", y: "86", width: "150", height: "86", rx: "8" } },
+              { tag: "rect", className: "ha-hall", attrs: { x: "38", y: "104", width: "36", height: "28" } },
+              { tag: "polygon", className: "ha-mega", attrs: { points: "88,112 114,104 114,132 88,124" } },
+              { tag: "rect", className: "ha-news", attrs: { x: "124", y: "106", width: "34", height: "26", rx: "2" } },
+              label(99, 158, "臺灣文化協會", "ha-svg-label ha-card-label"),
             ],
           },
           { tag: "path", className: "ha-route ha-draw", attrs: { d: PETITION_PATH, "marker-end": "url(#ha-arrow)" } },
@@ -401,22 +359,18 @@ const JPTW_SCRIPT = {
       durationSec: 12,
       summary: "1937 年戰爭擴大後，臺灣被當成南進基地，日月潭水力發電也支援軍需工業。學校與家庭被要求使用國語，有人被迫改成日本式姓名。後期先招募志願兵，再實施徵兵，許多年輕人因此被送上戰場。",
       keywords: ["皇民化", "南進基地", "國語家庭", "改姓名", "徵兵"],
+      hud: { year: "1937", event: "南進基地" },
+      legend: [
+        { text: "南進箭頭", swatch: "ha-legend-arrow" },
+        { text: "動員雷達", swatch: "ha-legend-fire" },
+        { text: "軍需工業", swatch: "ha-legend-grid" },
+      ],
       visual: {
         viewBox: VIEWBOX,
         nodes: [
-          ...mapBase({
-            year: "1937",
-            event: "南進基地",
-            seaClass: "ha-sea-war",
-            landClass: "ha-land-dusk",
-            legend: [
-              { text: "南進箭頭", swatch: "ha-legend-arrow" },
-              { text: "動員雷達", swatch: "ha-legend-fire" },
-              { text: "軍需工業", swatch: "ha-legend-grid" },
-            ],
-          }),
-          { tag: "circle", className: "ha-radar ha-radar-ring", attrs: { cx: "340", cy: "168", r: "28" } },
-          { tag: "circle", className: "ha-radar ha-radar-ring ha-radar-delay", attrs: { cx: "340", cy: "168", r: "28" } },
+          ...mapBase({ seaClass: "ha-sea-war", landClass: "ha-land-dusk" }),
+          { tag: "circle", className: "ha-radar ha-radar-ring", attrs: { cx: "452", cy: "208", r: "20" } },
+          { tag: "circle", className: "ha-radar ha-radar-ring ha-radar-delay", attrs: { cx: "452", cy: "208", r: "20" } },
           { tag: "path", className: "ha-route ha-route-war ha-draw", attrs: { d: SOUTH_SEA_PATH, "marker-end": "url(#ha-arrow)" } },
           { tag: "path", className: "ha-route ha-route-air ha-draw", attrs: { d: SOUTH_AIR_PATH, "marker-end": "url(#ha-arrow)" } },
           shipIcon("ha-ship ha-travel-south"),
@@ -454,25 +408,22 @@ const JPTW_SCRIPT = {
       durationSec: 12,
       summary: "日治五十年也改變日常：新式學校、醫院防疫、看鐘點守時，以及放足和斷髮。1945 年日本戰敗，這段統治結束。下一單元會接著看戰後臺灣如何接手與重建。",
       keywords: ["新式教育", "公共衛生", "守時", "放足斷髮", "1945 終戰"],
+      hud: { year: "1945", event: "終戰與生活變遷" },
+      legend: [
+        { text: "生活圖卡", swatch: "ha-legend-crop" },
+        { text: "終戰旗幟", swatch: "ha-legend-arrow" },
+        { text: "下一單元", swatch: "ha-legend-canal" },
+      ],
       visual: {
         viewBox: VIEWBOX,
         nodes: [
-          ...mapBase({
-            year: "1945",
-            event: "終戰與生活變遷",
-            seaClass: "ha-sea-dawn",
-            legend: [
-              { text: "生活圖卡", swatch: "ha-legend-crop" },
-              { text: "終戰旗幟", swatch: "ha-legend-arrow" },
-              { text: "下一單元", swatch: "ha-legend-canal" },
-            ],
-          }),
+          ...mapBase({ seaClass: "ha-sea-dawn" }),
           iconCard(28, 78, "守時星期制", [
             { tag: "circle", className: "ha-clock-face", attrs: { cx: "39", cy: "30", r: "16" } },
             { tag: "line", className: "ha-hand ha-tick-hour", attrs: { x1: "39", y1: "30", x2: "39", y2: "20" } },
             { tag: "line", className: "ha-hand ha-tick-min", attrs: { x1: "39", y1: "30", x2: "50", y2: "30" } },
           ], "ha-pop-1"),
-          iconCard(28, 168, "公共衛生", [
+          iconCard(28, 188, "公共衛生", [
             { tag: "rect", className: "ha-cross", attrs: { x: "34", y: "16", width: "10", height: "28" } },
             { tag: "rect", className: "ha-cross", attrs: { x: "25", y: "25", width: "28", height: "10" } },
           ], "ha-pop-2"),
@@ -494,7 +445,7 @@ const JPTW_SCRIPT = {
               label(262, 285, "日治時期", "ha-svg-label ha-card-label"),
               { tag: "rect", className: "ha-banner-new ha-flag-in", attrs: { x: "322", y: "268", width: "120", height: "24", rx: "4" } },
               label(382, 285, "1945 終戰", "ha-svg-label ha-card-label"),
-              label(500, 318, "下一單元：戰後臺灣", "ha-svg-label ha-muted"),
+              label(430, 310, "下一單元：戰後臺灣", "ha-svg-label ha-muted"),
             ],
           },
         ],
@@ -509,6 +460,7 @@ const HISTORY_SCRIPTS = {
 
 function getScript(unitId) {
   if (!unitId || typeof unitId !== "string") return null;
+  if (!Object.hasOwn(HISTORY_SCRIPTS, unitId)) return null;
   return HISTORY_SCRIPTS[unitId] || null;
 }
 

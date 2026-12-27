@@ -9,7 +9,7 @@ import {
   nonzero,
   pick,
   problem,
-} from "./engine.js";
+} from "./engine.js?v=20261227j";
 
 // Original drills for topics that show up on the 106–115 CAP math exams.
 // These are not reproductions of the official items.

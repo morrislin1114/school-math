@@ -2685,7 +2685,11 @@ test("jptw history script has five original scenes totaling about 60 seconds", (
     assert.equal(packedScene.includes("ha-ocean"), true);
     assert.equal(packedScene.includes("ha-compass"), true);
     assert.equal(packedScene.includes("中央山脈"), true);
-    assert.equal(packedScene.includes("圖例"), true);
+    assert.equal(packedScene.includes("ha-hud"), false);
+    assert.equal(packedScene.includes("ha-land-name"), true);
+    assert.equal(Array.isArray(scene.legend) && scene.legend.length >= 3, true);
+    assert.equal(typeof scene.hud?.year, "string");
+    assert.equal(typeof scene.hud?.event, "string");
   }
   const packed = JSON.stringify(script);
   assert.equal(packed.includes("earlytw"), false);
@@ -2705,8 +2709,14 @@ test("history modules stay original, local, and free of innerHTML", () => {
   assert.equal(scripts.includes("module.exports"), true);
   assert.equal(anim.includes("module.exports"), true);
   assert.equal(anim.includes("createElementNS"), true);
-  assert.equal(html.includes("js/history-scripts.js?v=20261227j"), true);
-  assert.equal(html.includes("js/history-anim.js?v=20261227j"), true);
+  assert.equal(html.includes("js/history-scripts.js"), false);
+  assert.equal(html.includes("js/history-anim.js"), false);
+  assert.equal(app.includes('from "./history-scripts.js?v=20261227j"'), true);
+  assert.equal(app.includes('from "./history-anim.js?v=20261227j"'), true);
+  assert.equal(anim.includes('from "./history-scripts.js?v=20261227j"'), true);
+  assert.equal(scripts.includes("Object.hasOwn(HISTORY_SCRIPTS, unitId)"), true);
+  assert.equal(anim.includes("lastRenderedSceneIndex"), true);
+  assert.equal(anim.includes("safeAttrName"), true);
   assert.equal(html.includes("id=\"history-anim\""), true);
   assert.equal(html.includes("id=\"site-footer\""), true);
   assert.equal(html.includes("本站程式碼與原創詳解"), true);
@@ -2721,6 +2731,12 @@ test("history modules stay original, local, and free of innerHTML", () => {
   assert.equal(packed.includes("縱貫鐵路") || packed.includes("ha-travel-rail"), true);
   assert.equal(packed.includes("南進基地"), true);
   assert.equal(packed.includes("1945 終戰"), true);
+  assert.equal(css.includes("font-size: 9px"), false);
+  assert.equal(css.includes(".ha-land-name"), true);
+  assert.equal(css.includes("#16202c"), true);
+  const radar = JSON.stringify(HistoryScripts.getScript("jptw").scenes[3].visual);
+  assert.equal(radar.includes("\"cx\":\"452\""), true);
+  assert.equal(radar.includes("\"cy\":\"208\""), true);
 });
 
 test("history lookup mounts only social cap jptw", () => {
@@ -2805,4 +2821,156 @@ test("history player play pause next prev jump replay and destroy", () => {
   player.play();
   assert.equal(player.getState().playing, false);
   assert.equal(clock.size(), 0);
+});
+
+function installHistoryDom() {
+  class FakeNode {
+    constructor(tag, ns = "") {
+      this.tagName = String(tag || "").toUpperCase();
+      this.namespaceURI = ns;
+      this.children = [];
+      this.attrs = {};
+      this.dataset = {};
+      this.style = {};
+      this.hidden = false;
+      this.disabled = false;
+      this.textContent = "";
+      this.id = "";
+      this.className = "";
+      this.parentNode = null;
+      this.listeners = {};
+      const self = this;
+      this.classList = {
+        add(...names) {
+          const set = new Set(String(self.className || "").split(/\s+/).filter(Boolean));
+          names.forEach((name) => set.add(name));
+          self.className = [...set].join(" ");
+        },
+        remove(...names) {
+          const set = new Set(String(self.className || "").split(/\s+/).filter(Boolean));
+          names.forEach((name) => set.delete(name));
+          self.className = [...set].join(" ");
+        },
+        toggle(name, force) {
+          const has = String(self.className || "").split(/\s+/).includes(name);
+          const next = force == null ? !has : Boolean(force);
+          if (next) this.add(name);
+          else this.remove(name);
+          return next;
+        },
+      };
+    }
+    get firstChild() {
+      return this.children[0] || null;
+    }
+    setAttribute(key, value) {
+      this.attrs[key] = String(value);
+      if (key === "id") this.id = String(value);
+      if (key === "class") this.className = String(value);
+    }
+    getAttribute(key) {
+      return Object.hasOwn(this.attrs, key) ? this.attrs[key] : null;
+    }
+    hasAttribute(key) {
+      return Object.hasOwn(this.attrs, key);
+    }
+    append(...nodes) {
+      nodes.forEach((node) => {
+        if (!node) return;
+        node.parentNode = this;
+        this.children.push(node);
+      });
+    }
+    removeChild(node) {
+      this.children = this.children.filter((child) => child !== node);
+      node.parentNode = null;
+      return node;
+    }
+    replaceChildren() {
+      this.children = [];
+    }
+    addEventListener(type, fn) {
+      this.listeners[type] = this.listeners[type] || [];
+      this.listeners[type].push(fn);
+    }
+    removeEventListener(type, fn) {
+      this.listeners[type] = (this.listeners[type] || []).filter((item) => item !== fn);
+    }
+    contains(node) {
+      if (node === this) return true;
+      return this.children.some((child) => child.contains(node));
+    }
+    closest() {
+      return null;
+    }
+    querySelector(selector) {
+      return this.querySelectorAll(selector)[0] || null;
+    }
+    querySelectorAll(selector) {
+      const out = [];
+      const walk = (node) => {
+        if (selector.startsWith(".") && String(node.className || "").split(/\s+/).includes(selector.slice(1))) out.push(node);
+        if (selector.startsWith("#") && node.id === selector.slice(1)) out.push(node);
+        node.children.forEach(walk);
+      };
+      this.children.forEach(walk);
+      return out;
+    }
+  }
+  globalThis.document = {
+    createElement(tag) {
+      return new FakeNode(tag);
+    },
+    createElementNS(ns, tag) {
+      return new FakeNode(tag, ns);
+    },
+    getElementById() {
+      return null;
+    },
+  };
+  return FakeNode;
+}
+
+test("history player keeps the same SVG node across same-scene ticks", () => {
+  installHistoryDom();
+  const script = HistoryScripts.getScript("jptw");
+  const clock = historyFakeClock();
+  const host = document.createElement("section");
+  const mounted = HistoryAnim.mount(host, {
+    script,
+    clock: {
+      setIntervalFn: clock.setIntervalFn,
+      clearIntervalFn: clock.clearIntervalFn,
+      tickMs: 100,
+    },
+  });
+  assert.equal(Boolean(mounted), true);
+  const stage = host.querySelector(".ha-stage");
+  const svgNodeBefore = stage.firstChild;
+  assert.equal(Boolean(svgNodeBefore), true);
+  mounted.controller.play();
+  clock.flush(8);
+  const svgNodeAfter = stage.firstChild;
+  assert.equal(svgNodeBefore === svgNodeAfter, true);
+  assert.equal(mounted.controller.getState().elapsedMs, 800);
+  mounted.controller.jump(1);
+  assert.equal(stage.firstChild === svgNodeBefore, false);
+  HistoryAnim.unmount();
+});
+
+test("history mount rejects empty scenes and svg attrs stay allowlisted", () => {
+  installHistoryDom();
+  const host = document.createElement("section");
+  assert.equal(HistoryAnim.mount(host, { script: { unit: "jptw", scenes: [] } }), null);
+  const svg = HistoryAnim.renderSceneSvg({
+    title: "安全檢查",
+    visual: {
+      viewBox: "0 0 640 340",
+      nodes: [{ tag: "rect", attrs: { x: "0", y: "0", width: "10", height: "10", onclick: "alert(1)", href: "javascript:alert(1)" } }],
+    },
+  });
+  const rect = svg.children.find((node) => node.tagName === "RECT");
+  assert.equal(rect.getAttribute("onclick"), null);
+  assert.equal(rect.getAttribute("href"), null);
+  assert.equal(rect.getAttribute("x"), "0");
 });

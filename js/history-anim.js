@@ -1,11 +1,17 @@
 // Reusable SVG history player. Scene content lives in history-scripts.js.
 
-import HistoryScripts from "./history-scripts.js";
+import HistoryScripts from "./history-scripts.js?v=20261227j";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const ALLOWED_TAGS = new Set([
   "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon",
   "text", "tspan", "defs", "marker", "linearGradient", "stop", "title",
+]);
+const ALLOWED_ATTRS = new Set([
+  "id", "class", "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry",
+  "width", "height", "d", "points", "transform", "viewBox", "role", "focusable",
+  "fill", "stroke", "marker-end", "markerWidth", "markerHeight", "refX", "refY",
+  "orient", "aria-hidden", "aria-label",
 ]);
 const TICK_MS = 100;
 
@@ -211,13 +217,22 @@ function clearNode(node) {
   while (node.firstChild) node.removeChild(node.firstChild);
 }
 
+function safeAttrName(key) {
+  const name = String(key || "");
+  if (!name || /^on/i.test(name)) return "";
+  if (name === "href" || name === "xlink:href" || name.endsWith(":href")) return "";
+  return ALLOWED_ATTRS.has(name) ? name : "";
+}
+
 function svgEl(tag, attrs, className) {
   const node = document.createElementNS(SVG_NS, tag);
   if (className) node.setAttribute("class", className);
   if (attrs) {
     Object.keys(attrs).forEach((key) => {
       if (key === "class" || key === "className") return;
-      node.setAttribute(key, String(attrs[key]));
+      const safe = safeAttrName(key);
+      if (!safe) return;
+      node.setAttribute(safe, String(attrs[key]));
     });
   }
   return node;
@@ -267,7 +282,7 @@ function mount(host, options = {}) {
   if (!host || typeof document === "undefined") return null;
   unmount();
   const script = options.script || getScript(options.unitId);
-  if (!script) return null;
+  if (!script || !Array.isArray(script.scenes) || script.scenes.length === 0) return null;
 
   const reduced = options.reducedMotion != null ? Boolean(options.reducedMotion) : prefersReducedMotion();
   const controller = createController(script, options.clock || {});
@@ -305,8 +320,20 @@ function mount(host, options = {}) {
   sceneCount.className = "ha-scene-count";
   meta.append(era, sceneTitle, sceneCount);
 
+  const mapHud = document.createElement("div");
+  mapHud.className = "ha-map-hud";
+  const yearBadge = document.createElement("span");
+  yearBadge.className = "ha-html-year";
+  const eventBadge = document.createElement("span");
+  eventBadge.className = "ha-html-event";
+  mapHud.append(yearBadge, eventBadge);
+
   const stage = document.createElement("div");
   stage.className = "ha-stage";
+
+  const legend = document.createElement("div");
+  legend.className = "ha-html-legend";
+  legend.setAttribute("aria-label", "圖例");
 
   const summary = document.createElement("p");
   summary.className = "ha-summary";
@@ -334,10 +361,16 @@ function mount(host, options = {}) {
     node.className = "ha-node";
     node.dataset.haAction = "jump";
     node.dataset.scene = String(index);
+    node.id = `history-anim-tab-${index + 1}`;
+    node.setAttribute("role", "tab");
+    node.setAttribute("aria-controls", "history-anim-stage");
+    node.setAttribute("aria-selected", index === 0 ? "true" : "false");
     node.setAttribute("aria-label", `第 ${index + 1} 幕：${scene.title}`);
     node.textContent = String(index + 1);
     timeline.append(node);
   });
+  stage.id = "history-anim-stage";
+  stage.setAttribute("role", "tabpanel");
 
   const controls = document.createElement("div");
   controls.className = "ha-controls";
@@ -347,18 +380,21 @@ function mount(host, options = {}) {
   const replayBtn = button("重播", "replay");
   controls.append(prevBtn, playBtn, nextBtn, replayBtn);
 
-  body.append(meta, stage, summary, chips, progress, timeline, controls);
+  body.append(meta, mapHud, stage, legend, summary, chips, progress, timeline, controls);
 
   const practice = button("開始練本單元會考真題 ↓", "practice", "btn primary ha-practice");
   host.append(header, body, practice);
 
   let expanded = options.expanded !== false;
+  let lastRenderedSceneIndex = -1;
+  let lastRenderedUnitId = "";
 
-  function paint(snap) {
-    const scene = script.scenes[snap.sceneIndex] || script.scenes[0];
+  function paintScene(scene, snap) {
     era.textContent = scene.era || "";
     sceneTitle.textContent = scene.title || "";
     sceneCount.textContent = `第 ${snap.sceneIndex + 1} / ${snap.sceneCount} 幕`;
+    yearBadge.textContent = scene.hud?.year || scene.era || "";
+    eventBadge.textContent = scene.hud?.event || scene.title || "";
     summary.textContent = scene.summary || "";
     clearNode(chips);
     (scene.keywords || []).forEach((word) => {
@@ -367,8 +403,29 @@ function mount(host, options = {}) {
       chip.textContent = word;
       chips.append(chip);
     });
+    clearNode(legend);
+    const legendTitle = document.createElement("span");
+    legendTitle.className = "ha-html-legend-title";
+    legendTitle.textContent = "圖例";
+    legend.append(legendTitle);
+    (scene.legend || []).forEach((item) => {
+      const row = document.createElement("span");
+      row.className = "ha-html-legend-item";
+      const dot = document.createElement("span");
+      dot.className = `ha-html-legend-dot ${item.swatch || ""}`.trim();
+      const text = document.createElement("span");
+      text.textContent = item.text || "";
+      row.append(dot, text);
+      legend.append(row);
+    });
     clearNode(stage);
     stage.append(renderSceneSvg(scene));
+    lastRenderedSceneIndex = snap.sceneIndex;
+    lastRenderedUnitId = script.unit || "";
+    stage.setAttribute("aria-labelledby", `history-anim-tab-${snap.sceneIndex + 1}`);
+  }
+
+  function paintProgress(snap) {
     const pct = Math.round(snap.overallProgress * 100);
     progressBar.style.width = `${pct}%`;
     progress.setAttribute("aria-valuenow", String(pct));
@@ -378,11 +435,21 @@ function mount(host, options = {}) {
     [...timeline.children].forEach((node, index) => {
       const current = index === snap.sceneIndex;
       node.classList.toggle("is-current", current);
+      node.setAttribute("aria-selected", current ? "true" : "false");
       node.setAttribute("aria-current", current ? "true" : "false");
     });
     host.dataset.scene = String(snap.sceneIndex + 1);
     host.dataset.playing = snap.playing ? "1" : "0";
     host.dataset.ended = snap.ended ? "1" : "0";
+  }
+
+  function paint(snap) {
+    const scene = script.scenes[snap.sceneIndex] || script.scenes[0];
+    const unitId = script.unit || "";
+    if (snap.sceneIndex !== lastRenderedSceneIndex || unitId !== lastRenderedUnitId) {
+      paintScene(scene, snap);
+    }
+    paintProgress(snap);
   }
 
   function setExpanded(next) {
@@ -429,6 +496,13 @@ function mount(host, options = {}) {
   activeMount = {
     host,
     controller,
+    stage,
+    get lastRenderedSceneIndex() {
+      return lastRenderedSceneIndex;
+    },
+    get lastRenderedUnitId() {
+      return lastRenderedUnitId;
+    },
     destroy() {
       host.removeEventListener("click", onClick);
       unsubscribe();
