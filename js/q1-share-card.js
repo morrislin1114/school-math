@@ -11,7 +11,7 @@ import {
 export const SHARE_CARD_WIDTH = 1080;
 export const SHARE_CARD_HEIGHT = 1350;
 export const SHARE_CARD_FONT = 'system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif';
-export const SHARE_CARD_TITLE = "國中會考五科刷題 · 練習戰績卡";
+export const SHARE_CARD_TITLE = "會考練功房 · 練習戰績卡";
 export const SHARE_CARD_DISCLAIMER = "本機練習統計（僅供個人練習參考，非官方會考成績預測） · morrislin1114.github.io/school-math";
 export const SHARE_CARD_STARTER = "每天 5 題，累積你的會考好手感！";
 export const SHARE_CARD_FALLBACK = "這台裝置目前無法繪製戰績圖卡，請改用支援 Canvas 的瀏覽器。";
