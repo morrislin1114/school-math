@@ -339,73 +339,30 @@ export function q1StoresEqual(left, right) {
   return JSON.stringify(sanitizeQ1Store(left)) === JSON.stringify(sanitizeQ1Store(right));
 }
 
-function mergeDaily(fresh, local) {
-  if (!fresh) return local;
-  if (!local) return fresh;
-  const sameKeys = Array.isArray(fresh.keys) && Array.isArray(local.keys) && fresh.keys.join("|") === local.keys.join("|");
-  const completed = Boolean(fresh.completed || local.completed);
-  const correctCount = fresh.completed
-    ? (typeof fresh.correctCount === "number" ? fresh.correctCount : 0)
-    : local.completed
-      ? (typeof local.correctCount === "number" ? local.correctCount : 0)
-      : (typeof local.correctCount === "number" ? local.correctCount : (typeof fresh.correctCount === "number" ? fresh.correctCount : 0));
-  return sanitizeDaily({
-    keys: local.keys?.length ? local.keys : fresh.keys,
-    answers: sameKeys
-      ? local.answers.map((value, index) => value || fresh.answers[index] || "")
-      : (local.keys?.length ? local.answers : fresh.answers),
-    checked: sameKeys
-      ? local.checked.map((value, index) => Boolean(value || fresh.checked[index]))
-      : (local.keys?.length ? local.checked : fresh.checked),
-    mode: local.mode || fresh.mode,
-    subject: local.subject || fresh.subject,
-    variant: Number.isInteger(local.variant) ? local.variant : fresh.variant,
-    completed,
-    correctCount,
-  });
-}
-
-export function mutateStoredQ1(storage, mutator, { selftest = false, fallback = null } = {}) {
+export function mutateStoredQ1(storage, mutator, { selftest = false, fallback = null, dirty = false } = {}) {
   if (selftest) {
     const base = sanitizeQ1Store(fallback || emptyQ1Store());
     return { store: sanitizeQ1Store(mutator(base)), wrote: false, changed: false, readable: false };
   }
   let readable = false;
   let fresh = sanitizeQ1Store(fallback || emptyQ1Store());
-  try {
-    if (storageAvailable(storage)) {
-      fresh = loadQ1Store(storage, { selftest: false });
-      readable = true;
+  if (!dirty) {
+    try {
+      if (storageAvailable(storage)) {
+        fresh = loadQ1Store(storage, { selftest: false });
+        readable = true;
+      }
+    } catch {
+      readable = false;
     }
-  } catch {
-    readable = false;
+  } else {
+    readable = storageAvailable(storage);
   }
   const next = sanitizeQ1Store(mutator(fresh));
   const changed = !q1StoresEqual(fresh, next);
   let wrote = false;
-  if (changed && readable) wrote = saveQ1Store(storage, next, { selftest: false });
+  if ((changed || dirty) && readable) wrote = saveQ1Store(storage, next, { selftest: false });
   return { store: next, wrote, changed, readable };
-}
-
-export function mergeQ1Stores(freshRaw, localRaw) {
-  const fresh = sanitizeQ1Store(freshRaw);
-  const local = sanitizeQ1Store(localRaw);
-  const lastCheckIn = [fresh.lastCheckIn, local.lastCheckIn].filter(Boolean).sort().pop() || "";
-  const primary = (local.lastCheckIn || "") > (fresh.lastCheckIn || "") ? local : fresh;
-  const daily = { ...fresh.daily };
-  for (const [date, entry] of Object.entries(local.daily)) {
-    daily[date] = mergeDaily(fresh.daily[date], entry);
-  }
-  return sanitizeQ1Store({
-    version: Q1_VERSION,
-    streak: primary.streak,
-    bestStreak: Math.max(fresh.bestStreak, local.bestStreak),
-    shields: primary.shields,
-    frozenDates: uniqueDates([...fresh.frozenDates, ...local.frozenDates]),
-    lastCheckIn,
-    checkIns: uniqueDates([...fresh.checkIns, ...local.checkIns]),
-    daily,
-  });
 }
 
 export function recordQ1CheckIn(store, today, payload = {}) {
@@ -487,7 +444,6 @@ const Q1Progress = {
   recordQ1CheckIn,
   landingStatus,
   q1StoresEqual,
-  mergeQ1Stores,
   loadQ1Store,
   saveQ1Store,
   readRawQ1,

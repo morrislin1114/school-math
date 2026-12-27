@@ -96,6 +96,7 @@ let q1Notices = [];
 let q1Busy = false;
 let q1Restoring = false;
 let q1StorageNotice = "";
+let q1StoreDirty = false;
 let plainRenderSubject = "";
 const q1Gate = createRequestGate();
 let store = loadStore();
@@ -3089,10 +3090,19 @@ function mutateQ1Store(mutator) {
     q1Store = mutator(q1Store);
     return q1Store;
   }
-  const result = mutateStoredQ1(q1Storage(), mutator, { selftest: false, fallback: q1Store });
+  const result = mutateStoredQ1(q1Storage(), mutator, {
+    selftest: false,
+    fallback: q1Store,
+    dirty: q1StoreDirty,
+  });
   q1Store = result.store;
-  if (!result.readable || (result.changed && !result.wrote)) noteQ1StorageFailure();
-  else if (result.wrote || result.readable) clearQ1StorageNotice();
+  if (result.wrote) {
+    q1StoreDirty = false;
+    clearQ1StorageNotice();
+  } else if (!result.readable || result.changed || q1StoreDirty) {
+    q1StoreDirty = true;
+    noteQ1StorageFailure();
+  }
   return q1Store;
 }
 
@@ -3112,10 +3122,11 @@ function syncQ1Visit() {
 function onQ1Storage(event) {
   if (SELFTEST) return;
   if (!event || event.key !== Q1_STORAGE_KEY) return;
+  if (q1StoreDirty) return;
   q1Store = loadQ1Store(q1Storage(), { selftest: SELFTEST });
   if (state.q1Active) {
     renderQ1Toolbar();
-    paintQ1Progress();
+    paintQ1Display();
   } else if (!isPapers()) {
     renderQ1Card();
   }
@@ -3347,7 +3358,7 @@ function persistQ1Answers(values) {
   });
 }
 
-function paintQ1Progress() {
+function paintQ1Display() {
   const score = document.getElementById("score");
   const streak = document.getElementById("streak");
   if (!score || !streak) return;
@@ -3355,10 +3366,29 @@ function paintQ1Progress() {
   const checked = cards.filter((card) => card.dataset.status === "ok" || card.dataset.status === "bad").length;
   const correct = cards.filter((card) => card.dataset.status === "ok").length;
   const total = cards.length;
-  score.textContent = `今日快刷 ${checked} / ${total || 5}`;
   const today = todayIso();
+  const status = landingStatus(q1Store, today);
+  if (status.done) score.textContent = `答對 ${status.correctCount} / 5 · 今日打卡完成`;
+  else score.textContent = `今日快刷 ${checked} / ${total || 5}`;
+  streak.textContent = `連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
+  const notice = document.getElementById("q1-notice");
+  if (notice) {
+    notice.textContent = q1NoticeText();
+    notice.hidden = !notice.textContent;
+  }
+  const meta = q1El?.querySelector(".q1-meta");
+  if (meta) {
+    meta.textContent = `今日快刷 ${status.done ? "已完成 5/5" : `${checked}/${total || 5}`} · 連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
+  }
+  return { checked, correct, total, today };
+}
+
+function paintQ1Progress() {
+  const preview = paintQ1Display();
+  if (!preview) return;
+  const { checked, correct, total, today } = preview;
   if (total === 5 && checked === 5) {
-    const answers = cards.map((card) => cardAnswerValue(card));
+    const answers = [...problemsEl.querySelectorAll(".card")].map((card) => cardAnswerValue(card));
     persistQ1Answers(answers);
     mutateQ1Store((fresh) => {
       const alreadyDone = Boolean(todayDaily(fresh, today)?.completed) || fresh.checkIns.includes(today);
@@ -3380,18 +3410,7 @@ function paintQ1Progress() {
         completed: true,
       });
     });
-    score.textContent = `答對 ${correct} / 5 · 今日打卡完成`;
-  }
-  const status = landingStatus(q1Store, today);
-  streak.textContent = `連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
-  const notice = document.getElementById("q1-notice");
-  if (notice) {
-    notice.textContent = q1NoticeText();
-    notice.hidden = !notice.textContent;
-  }
-  const meta = q1El?.querySelector(".q1-meta");
-  if (meta) {
-    meta.textContent = `今日快刷 ${status.done ? "已完成 5/5" : `${checked}/${total || 5}`} · 連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
+    paintQ1Display();
   }
 }
 

@@ -1785,6 +1785,49 @@ test("q1 reselecting after check persists unchecked state across reload", () => 
   assert.equal(app.includes("if (result === \"fail\")"), true);
 });
 
+test("q1 quota failures keep in-memory check-in until a later write succeeds", () => {
+  let failWrites = true;
+  const data = {};
+  const storage = {
+    getItem(key) {
+      return Object.prototype.hasOwnProperty.call(data, key) ? data[key] : null;
+    },
+    setItem(key, value) {
+      if (failWrites) {
+        const error = new Error("quota");
+        error.name = "QuotaExceededError";
+        throw error;
+      }
+      data[key] = String(value);
+    },
+  };
+  const first = mutateStoredQ1(storage, (fresh) => completeCheckIn(fresh, "2026-12-27", { correctCount: 4 }).store);
+  assert.equal(first.wrote, false);
+  assert.equal(first.store.streak, 1);
+  assert.equal(first.store.daily["2026-12-27"].completed, true);
+  const second = mutateStoredQ1(storage, (fresh) => saveDailyProgress(fresh, "2026-12-27", {
+    answers: ["A", "B", "C", "D", "A"],
+  }), { fallback: first.store, dirty: true });
+  assert.equal(second.store.streak, 1);
+  assert.deepEqual(second.store.checkIns, ["2026-12-27"]);
+  assert.equal(second.store.daily["2026-12-27"].completed, true);
+  assert.equal(loadQ1Store(storage).streak, 0);
+  failWrites = false;
+  const flushed = mutateStoredQ1(storage, (fresh) => fresh, { fallback: second.store, dirty: true });
+  assert.equal(flushed.wrote, true);
+  assert.equal(loadQ1Store(storage).streak, 1);
+  assert.equal(loadQ1Store(storage).daily["2026-12-27"].completed, true);
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const q1 = readFileSync(new URL("../js/q1-progress.js", import.meta.url), "utf8");
+  const storageHandler = app.slice(app.indexOf("function onQ1Storage"), app.indexOf("function invalidateQ1Load"));
+  assert.equal(storageHandler.includes("paintQ1Progress"), false);
+  assert.equal(storageHandler.includes("paintQ1Display"), true);
+  assert.equal(storageHandler.includes("q1StoreDirty"), true);
+  assert.equal(app.includes("q1StoreDirty = true"), true);
+  assert.equal(q1.includes("mergeQ1Stores"), false);
+  assert.equal(q1.includes("function mergeDaily"), false);
+});
+
 test("q1 iso dates reject non-strings and clock rollback cannot regrant shields", () => {
   assert.equal(isIsoDate(20261227), false);
   assert.equal(isIsoDate(null), false);
