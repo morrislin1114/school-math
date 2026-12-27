@@ -63,6 +63,8 @@ import {
   renderShareCardCanvas,
   shareCardFileName,
 } from "./q1-share-card.js";
+import HistoryScripts from "./history-scripts.js";
+import HistoryAnim from "./history-anim.js";
 
 const STORAGE_KEY = "school-math-v1";
 const PDF_PAGE_W = 734;
@@ -715,6 +717,54 @@ function clearQ1AfterProblems() {
   host.hidden = true;
 }
 
+function historyAnimHost() {
+  let host = document.getElementById("history-anim");
+  if (!host) {
+    host = document.createElement("section");
+    host.id = "history-anim";
+    host.className = "history-anim no-print";
+    host.hidden = true;
+    mastEl.after(host);
+  }
+  return host;
+}
+
+function unmountHistoryAnim() {
+  if (HistoryAnim && typeof HistoryAnim.unmount === "function") HistoryAnim.unmount();
+  const host = document.getElementById("history-anim");
+  if (!host) return;
+  host.hidden = true;
+  host.replaceChildren();
+  host.dataset.unit = "";
+  host.dataset.playing = "0";
+}
+
+function syncHistoryAnim() {
+  const unitId = state.unitId;
+  const show = Boolean(
+    HistoryAnim
+    && HistoryScripts
+    && HistoryAnim.shouldMount({
+      track: state.track,
+      subject: isCap() ? state.capSubject : "",
+      unitId,
+    }),
+  );
+  if (!show) {
+    unmountHistoryAnim();
+    return;
+  }
+  const host = historyAnimHost();
+  const mounted = HistoryAnim.getActiveMount();
+  if (mounted && mounted.host === host && host.dataset.unit === unitId && !host.hidden) return;
+  HistoryAnim.mount(host, {
+    script: HistoryScripts.getScript(unitId),
+    unitId,
+    questionsEl: problemsEl,
+    expanded: true,
+  });
+}
+
 function renderAll() {
   if (isGame()) {
     renderGamePage();
@@ -745,6 +795,7 @@ function renderAll() {
   clearQ1AfterProblems();
   markNav();
   renderProblems();
+  syncHistoryAnim();
   document.title = `${isCap() ? (isNatureCap() ? "自然會考每日十題" : isSocialCap() ? "社會會考每日十題" : isEnglishCap() ? "英文會考每日十題" : isChineseCap() ? "國文會考每日十題" : "會考每日十題") : "每日十題"}・${currentUnit().name}`;
   document.body.dataset.track = state.track;
   document.body.dataset.unit = state.unitId;
@@ -998,6 +1049,7 @@ function markNav() {
 function renderPapers() {
   invalidateQ1Load();
   leaveQ1Session();
+  unmountHistoryAnim();
   normalizePaperDoc();
   ensurePaperFocus();
   syncPaperUrl();
@@ -3755,6 +3807,7 @@ function renderGamePage() {
     return;
   }
   invalidateQ1Load();
+  unmountHistoryAnim();
   syncGameUrl();
   loadNote.hidden = true;
   problemsEl.hidden = true;
@@ -4281,6 +4334,7 @@ function paintQ1Progress() {
 }
 
 function renderQ1Drill() {
+  unmountHistoryAnim();
   const today = todayIso();
   const banks = currentQ1Banks();
   const picked = pickDaily5({
@@ -4519,6 +4573,7 @@ function paintRevengeDisplay() {
 }
 
 function renderRevengeDrill() {
+  unmountHistoryAnim();
   problemsEl.hidden = false;
   const paperPanel = document.getElementById("paper-panel");
   if (paperPanel) {
