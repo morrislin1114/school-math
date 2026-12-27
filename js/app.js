@@ -9,7 +9,7 @@ import {
   unitForDate,
   unitsFor,
 } from "./units.js";
-import { capDraftKey, capPool, capRailUnits, capSeed, capUnitForDate, capVariantKey, sampleCapSet, toProblem } from "./cap-bank.js";
+import { CAP_BANK, capDraftKey, capPool, capRailUnits, capSeed, capUnitForDate, capVariantKey, sampleCapSet, toProblem } from "./cap-bank.js";
 import { createNatureBankLoader, createRequestGate } from "./cap-nature-load.js";
 import { createSocialBankLoader } from "./cap-social-load.js";
 import { createEnglishBankLoader } from "./cap-english-load.js";
@@ -22,6 +22,20 @@ import { NATURE_DOMAIN, NATURE_DOMAIN_ORDER, NATURE_ITEMS, NATURE_UNITS, natureE
 import { CHINESE_DOMAIN, CHINESE_DOMAIN_ORDER, CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus, chineseItemsByUnit } from "./chinese-topics.js";
 import { ENGLISH_DOMAIN, ENGLISH_DOMAIN_ORDER, ENGLISH_ITEMS, ENGLISH_UNITS, englishExamFocus, englishItemsByUnit } from "./english-topics.js";
 import { SOCIAL_DOMAIN, SOCIAL_DOMAIN_ORDER, SOCIAL_ITEMS, SOCIAL_UNITS, socialExamFocus, socialItemsByUnit } from "./social-topics.js";
+import {
+  Q1_MIXED_SUBJECTS,
+  Q1_SUBJECT_LABELS,
+  applyVisit,
+  checkedCount,
+  completeCheckIn,
+  landingStatus,
+  loadQ1Store,
+  pickDaily5,
+  saveDailyProgress,
+  saveQ1Store,
+  subjectUsesKatex,
+  todayDaily,
+} from "./q1-progress.js";
 
 const STORAGE_KEY = "school-math-v1";
 const PDF_PAGE_W = 734;
@@ -59,6 +73,10 @@ const state = {
   capSubject: params.get("track") === "cap" && (params.get("subject") === "nature" || params.get("subject") === "social" || params.get("subject") === "english" || params.get("subject") === "chinese")
     ? params.get("subject")
     : "math",
+  q1Active: false,
+  q1Mode: "mixed",
+  q1Subject: "math",
+  q1Variant: 0,
 };
 let natureApi = null;
 let socialApi = null;
@@ -74,11 +92,16 @@ const socialBankLoader = createSocialBankLoader(() => import("./cap-social-bank.
 const englishBankLoader = createEnglishBankLoader(() => import("./cap-english-bank.js"));
 const chineseBankLoader = createChineseBankLoader(() => import("./cap-chinese-bank.js"));
 let store = loadStore();
+let q1Store = loadQ1Store(typeof localStorage === "undefined" ? null : localStorage, { selftest: SELFTEST });
+let q1Notices = [];
+let q1Busy = false;
+let plainRenderSubject = "";
 
 const filterEl = document.getElementById("filter-bar");
 const mastEl = document.getElementById("mast");
 const problemsEl = document.getElementById("problems");
 const loadNote = document.getElementById("load-note");
+const q1El = document.getElementById("q1-daily");
 
 document.body.addEventListener("click", onClick);
 document.body.addEventListener("change", onChange);
@@ -144,11 +167,13 @@ async function boot() {
   }
   if (isPapers()) {
     applyPaperRoute();
+    syncQ1Visit();
     renderPapers();
     if (!SELFTEST) recordVisit();
     return;
   }
   applyInitialRoute();
+  syncQ1Visit();
   renderAll();
   if (natureBootFailed) setNatureLoadNote("自然科題庫載入失敗，請再試一次", true);
   if (socialBootFailed) setNatureLoadNote("社會科題庫載入失敗，請再試一次", true);
@@ -291,6 +316,9 @@ function focusSubject(subject) {
 }
 
 function shownLabel(problem) {
+  if (problem?.q1Subject) {
+    return { key: problem.q1Subject, text: Q1_SUBJECT_LABELS[problem.q1Subject] || problem.q1Subject };
+  }
   if (isCap()) {
     const band = bandOf(problem.difficulty);
     return { key: band, text: BAND_LABEL[band] };
@@ -570,6 +598,10 @@ function loadProblems() {
 }
 
 function renderAll() {
+  if (state.q1Active) {
+    renderQ1Drill();
+    return;
+  }
   store.variant[variantKey()] = state.variant;
   saveStore();
   syncUrl();
@@ -580,14 +612,17 @@ function renderAll() {
     paperPanel.hidden = true;
     paperPanel.replaceChildren();
   }
+  if (filterEl) filterEl.hidden = false;
   renderFilterBar();
   renderMast();
+  renderQ1Card();
   markNav();
   renderProblems();
   document.title = `${isCap() ? (isNatureCap() ? "自然會考每日十題" : isSocialCap() ? "社會會考每日十題" : isEnglishCap() ? "英文會考每日十題" : isChineseCap() ? "國文會考每日十題" : "會考每日十題") : "每日十題"}・${currentUnit().name}`;
   document.body.dataset.track = state.track;
   document.body.dataset.unit = state.unitId;
   document.body.dataset.date = state.date;
+  document.body.dataset.q1 = "";
 }
 
 function filterField(label, select) {
@@ -833,16 +868,20 @@ function markNav() {
 }
 
 function renderPapers() {
+  state.q1Active = false;
   normalizePaperDoc();
   ensurePaperFocus();
   syncPaperUrl();
   loadNote.hidden = true;
   problemsEl.hidden = true;
   problemsEl.replaceChildren();
+  if (filterEl) filterEl.hidden = false;
   renderFilterBar();
   renderPaperMast();
+  hideQ1Card();
   renderPaperFrame();
   markNav();
+  document.body.dataset.q1 = "";
   const subject = subjectById(state.paperSubject);
   const catalog = topicCatalog();
   document.title = state.paperView === "focus"
@@ -1389,8 +1428,9 @@ function renderProblems() {
     paintProgress();
     return;
   }
-  const drafts = store.drafts[draftKey()] || [];
-  const open = store.open[draftKey()] || [];
+  const q1Daily = state.q1Active ? todayDaily(q1Store, todayIso()) : null;
+  const drafts = state.q1Active ? (q1Daily?.answers || []) : (store.drafts[draftKey()] || []);
+  const open = state.q1Active ? [] : (store.open[draftKey()] || []);
   const unit = currentUnit();
   let previous = "";
   state.problems.forEach((problem, index) => {
@@ -1419,13 +1459,13 @@ function renderProblems() {
     if (choice && selected) card.dataset.choice = selected;
     const body = document.createElement("div");
     body.className = "card-body";
-    appendQuestionBody(body, problem, true);
+    withProblemRender(problem, () => appendQuestionBody(body, problem, true));
 
     const row = document.createElement("div");
     row.className = "answer-row";
     let input = null;
     if (choice) {
-      row.append(choiceButtons(problem, selected));
+      withProblemRender(problem, () => row.append(choiceButtons(problem, selected)));
     } else {
       const label = document.createElement("label");
       const sr = document.createElement("span");
@@ -1475,13 +1515,16 @@ function renderProblems() {
     solutionLabel.textContent = "解答";
     const answer = document.createElement("div");
     answer.className = "answer-tex";
-    if (choice) typesetRich(answer, `(${problem.answer.letter}) ${problem.options[problem.answer.letter]}`);
-    else typeset(answer, problem.answer.latex, true);
-    solution.append(solutionLabel, answer, stepList(problem, "steps", "step-text", "step-math"));
+    withProblemRender(problem, () => {
+      if (choice) typesetRich(answer, `(${problem.answer.letter}) ${problem.options[problem.answer.letter]}`);
+      else typeset(answer, problem.answer.latex, true);
+      solution.append(solutionLabel, answer, stepList(problem, "steps", "step-text", "step-math"));
+    });
     const nodes = [top, body, row];
     if (!choice) nodes.push(write);
     nodes.push(feedback, reveal, solution);
     card.append(...nodes);
+    if (problem.q1Subject) card.append(q1ItemSource(problem.q1Subject));
     if (problem.lead) card.insertBefore(leadLine(problem), body);
     problemsEl.append(card);
     const drafted = choice ? selected : input.value.trim();
@@ -1593,10 +1636,25 @@ function rendersEnglishPlainText() {
   return state.track === "cap" && (state.capSubject === "english" || state.capSubject === "chinese");
 }
 
+function rendersPlainText() {
+  if (plainRenderSubject) return !subjectUsesKatex(plainRenderSubject);
+  return rendersEnglishPlainText();
+}
+
+function withProblemRender(problem, fn) {
+  const previous = plainRenderSubject;
+  plainRenderSubject = problem?.q1Subject || "";
+  try {
+    fn();
+  } finally {
+    plainRenderSubject = previous;
+  }
+}
+
 function typeset(node, latex, display) {
   node.replaceChildren();
   if (!latex) return;
-  if (rendersEnglishPlainText() || !window.katex) {
+  if (rendersPlainText() || rendersEnglishPlainText() && !plainRenderSubject || !window.katex) {
     node.textContent = latex;
     return;
   }
@@ -1615,7 +1673,7 @@ function typesetRich(node, source) {
   node.replaceChildren();
   const text = String(source || "");
   if (!text) return;
-  if (rendersEnglishPlainText()) {
+  if (rendersPlainText() || rendersEnglishPlainText() && !plainRenderSubject) {
     node.append(document.createTextNode(text));
     return;
   }
@@ -1658,6 +1716,11 @@ function onClick(event) {
   else if (action === "check") checkCard(trigger.closest(".card"));
   else if (action === "reveal") toggleReveal(trigger.closest(".card"));
   else if (action === "download-pdf") downloadWorksheet(trigger);
+  else if (action === "q1-start") startQ1Drill();
+  else if (action === "q1-back") exitQ1Drill();
+  else if (action === "q1-reshuffle") reshuffleQ1();
+  else if (action === "q1-mode") setQ1Mode(trigger.dataset.mode);
+  else if (action === "q1-subject") setQ1Subject(trigger.dataset.subject);
 }
 
 function onChange(event) {
@@ -1715,7 +1778,12 @@ function selectTrack(track, subject = "", view = "") {
   const samePapers = track === "papers" && nextSubject === state.paperSubject && (
     nextView === "year" ? state.paperView === "year" : nextView === "focus" ? state.paperView === "focus" : state.paperView === "unit"
   );
-  if (track === state.track && (track !== "papers" || samePapers) && (track !== "cap" || nextCapSubject === state.capSubject)) return;
+  const leavingQ1 = state.q1Active;
+  if (leavingQ1) state.q1Active = false;
+  if (track === state.track && (track !== "papers" || samePapers) && (track !== "cap" || nextCapSubject === state.capSubject)) {
+    if (leavingQ1 && !isPapers()) renderAll();
+    return;
+  }
   capSubjectGate.next();
   setNatureLoadNote("");
   if (state.track !== "papers") saveStore();
@@ -2093,16 +2161,25 @@ function toggleReveal(card) {
 
 function saveDrafts() {
   const values = [...problemsEl.querySelectorAll(".card")].map((card) => cardAnswerValue(card));
+  if (state.q1Active) {
+    persistQ1Answers(values);
+    return;
+  }
   store.drafts[draftKey()] = values;
   saveStore();
 }
 
 function saveOpen() {
+  if (state.q1Active) return;
   store.open[draftKey()] = [...problemsEl.querySelectorAll(".card")].map((card) => card.classList.contains("is-open"));
   saveStore();
 }
 
 function paintProgress() {
+  if (state.q1Active) {
+    paintQ1Progress();
+    return;
+  }
   const score = document.getElementById("score");
   const streak = document.getElementById("streak");
   if (!score || !streak) return;
@@ -2946,6 +3023,382 @@ async function runSelftest() {
     box.dataset.status = "fail";
     box.textContent = `SELFTEST fail\n${error && error.stack ? error.stack : error}`;
   }
+}
+
+function persistQ1Store() {
+  saveQ1Store(typeof localStorage === "undefined" ? null : localStorage, q1Store, { selftest: SELFTEST });
+}
+
+function syncQ1Visit() {
+  if (SELFTEST) {
+    q1Store = loadQ1Store(null, { selftest: true });
+    q1Notices = [];
+    return;
+  }
+  const result = applyVisit(q1Store, todayIso());
+  q1Store = result.store;
+  if (result.notices.length) q1Notices = result.notices;
+  persistQ1Store();
+}
+
+function hideQ1Card() {
+  if (!q1El) return;
+  q1El.hidden = true;
+  q1El.replaceChildren();
+}
+
+function q1Button(label, action, kind, extra = {}) {
+  const node = document.createElement("button");
+  node.type = "button";
+  node.className = `btn ${kind}`;
+  node.dataset.action = action;
+  node.textContent = label;
+  if (extra.mode) node.dataset.mode = extra.mode;
+  if (extra.subject) node.dataset.subject = extra.subject;
+  if (extra.pressed != null) node.setAttribute("aria-pressed", extra.pressed ? "true" : "false");
+  if (extra.active) node.classList.add("is-active");
+  return node;
+}
+
+function renderQ1Card() {
+  if (!q1El) return;
+  if (isPapers()) {
+    hideQ1Card();
+    return;
+  }
+  q1El.hidden = false;
+  q1El.replaceChildren();
+  const today = todayIso();
+  const status = landingStatus(q1Store, today);
+  const title = document.createElement("h2");
+  title.className = "q1-title";
+  title.textContent = "今日 5 題快刷";
+  const meta = document.createElement("p");
+  meta.className = "q1-meta";
+  meta.textContent = `今日快刷 ${status.label} · 連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
+  const notice = document.createElement("p");
+  notice.className = "q1-notice";
+  notice.setAttribute("role", "status");
+  notice.textContent = q1Notices.join(" ");
+  if (!q1Notices.length) notice.hidden = true;
+  const actions = document.createElement("div");
+  actions.className = "q1-actions";
+  actions.append(q1Button(status.done ? "再看今日快刷" : "開始 5 分鐘快刷", "q1-start", "primary"));
+  q1El.append(title, meta, notice, actions);
+}
+
+function q1SourceNote(subject) {
+  if (subject === "nature") return CAP_NATURE_SOURCE_NOTE;
+  if (subject === "social") return CAP_SOCIAL_SOURCE_NOTE;
+  if (subject === "english") return CAP_ENGLISH_SOURCE_NOTE;
+  if (subject === "chinese") return CAP_CHINESE_SOURCE_NOTE;
+  return CAP_SOURCE_NOTE;
+}
+
+function q1ItemSource(subject) {
+  const note = document.createElement("p");
+  note.className = "q1-item-source";
+  note.textContent = q1SourceNote(subject);
+  return note;
+}
+
+function q1ToProblem(picked) {
+  const converted = picked.subject === "nature"
+    ? natureApi.natureToProblem(picked.item)
+    : picked.subject === "social"
+      ? socialApi.socialToProblem(picked.item)
+      : picked.subject === "english"
+        ? englishApi.englishToProblem(picked.item)
+        : picked.subject === "chinese"
+          ? chineseApi.chineseToProblem(picked.item)
+          : toProblem(picked.item);
+  converted.q1Subject = picked.subject;
+  converted.q1Key = picked.key;
+  converted.prompt = Q1_SUBJECT_LABELS[picked.subject];
+  return converted;
+}
+
+async function ensureQ1Banks(mode, subject) {
+  if (mode === "mixed") {
+    await Promise.all([ensureNatureBank(), ensureSocialBank(), ensureEnglishBank(), ensureChineseBank()]);
+    return;
+  }
+  if (subject === "nature") await ensureNatureBank();
+  else if (subject === "social") await ensureSocialBank();
+  else if (subject === "english") await ensureEnglishBank();
+  else if (subject === "chinese") await ensureChineseBank();
+}
+
+function currentQ1Banks() {
+  return {
+    math: CAP_BANK,
+    nature: natureApi?.CAP_NATURE_BANK || [],
+    social: socialApi?.CAP_SOCIAL_BANK || [],
+    english: englishApi?.CAP_ENGLISH_BANK || [],
+    chinese: chineseApi?.CAP_CHINESE_BANK || [],
+  };
+}
+
+function restoreQ1Selection() {
+  const daily = todayDaily(q1Store, todayIso());
+  if (!daily) return;
+  if (daily.mode === "single" || daily.mode === "mixed") state.q1Mode = daily.mode;
+  if (Q1_MIXED_SUBJECTS.includes(daily.subject)) state.q1Subject = daily.subject;
+  if (Number.isInteger(daily.variant) && daily.variant >= 0) state.q1Variant = daily.variant;
+}
+
+async function startQ1Drill() {
+  if (q1Busy) return;
+  q1Busy = true;
+  try {
+    if (!state.q1Active) saveDrafts();
+    restoreQ1Selection();
+    setNatureLoadNote("載入今日快刷題庫中…");
+    await ensureQ1Banks(state.q1Mode, state.q1Subject);
+    state.q1Active = true;
+    setNatureLoadNote("");
+    renderQ1Drill();
+  } catch (error) {
+    console.error(error);
+    state.q1Active = false;
+    setNatureLoadNote("今日快刷題庫載入失敗，請再試一次", true);
+  } finally {
+    q1Busy = false;
+  }
+}
+
+function exitQ1Drill() {
+  state.q1Active = false;
+  setNatureLoadNote("");
+  if (isPapers()) renderPapers();
+  else renderAll();
+}
+
+async function reshuffleQ1() {
+  if (!state.q1Active || q1Busy) return;
+  state.q1Variant += 1;
+  await reloadQ1Problems();
+}
+
+async function setQ1Mode(mode) {
+  if (mode !== "mixed" && mode !== "single") return;
+  state.q1Mode = mode;
+  state.q1Variant = 0;
+  if (!state.q1Active) {
+    renderQ1Card();
+    return;
+  }
+  await reloadQ1Problems();
+}
+
+async function setQ1Subject(subject) {
+  if (!Q1_MIXED_SUBJECTS.includes(subject)) return;
+  state.q1Subject = subject;
+  state.q1Mode = "single";
+  state.q1Variant = 0;
+  if (!state.q1Active) return;
+  await reloadQ1Problems();
+}
+
+async function reloadQ1Problems() {
+  if (q1Busy) return;
+  q1Busy = true;
+  try {
+    setNatureLoadNote("載入今日快刷題庫中…");
+    await ensureQ1Banks(state.q1Mode, state.q1Subject);
+    setNatureLoadNote("");
+    renderQ1Drill();
+  } catch (error) {
+    console.error(error);
+    setNatureLoadNote("今日快刷題庫載入失敗，請再試一次", true);
+  } finally {
+    q1Busy = false;
+  }
+}
+
+function persistQ1Answers(values) {
+  const today = todayIso();
+  const daily = todayDaily(q1Store, today) || {};
+  const checked = [...problemsEl.querySelectorAll(".card")].map((card) => card.dataset.status === "ok" || card.dataset.status === "bad");
+  q1Store = saveDailyProgress(q1Store, today, {
+    keys: state.problems.map((problem) => problem.q1Key),
+    answers: values,
+    checked,
+    mode: state.q1Mode,
+    subject: state.q1Subject,
+    variant: state.q1Variant,
+    completed: Boolean(daily.completed),
+    correctCount: daily.correctCount || 0,
+  });
+  persistQ1Store();
+}
+
+function paintQ1Progress() {
+  const score = document.getElementById("score");
+  const streak = document.getElementById("streak");
+  if (!score || !streak) return;
+  const cards = [...problemsEl.querySelectorAll(".card")];
+  const checked = cards.filter((card) => card.dataset.status === "ok" || card.dataset.status === "bad").length;
+  const correct = cards.filter((card) => card.dataset.status === "ok").length;
+  const total = cards.length;
+  score.textContent = `今日快刷 ${checked} / ${total || 5}`;
+  const today = todayIso();
+  if (total === 5 && checked === 5) {
+    const answers = cards.map((card) => cardAnswerValue(card));
+    const already = Boolean(todayDaily(q1Store, today)?.completed) || q1Store.checkIns.includes(today);
+    persistQ1Answers(answers);
+    if (!already) {
+      const result = completeCheckIn(q1Store, today, {
+        keys: state.problems.map((problem) => problem.q1Key),
+        answers,
+        checked: [true, true, true, true, true],
+        mode: state.q1Mode,
+        subject: state.q1Subject,
+        variant: state.q1Variant,
+        correctCount: correct,
+      });
+      q1Store = result.store;
+      q1Notices = result.notices;
+      persistQ1Store();
+    } else {
+      q1Store = saveDailyProgress(q1Store, today, { correctCount: todayDaily(q1Store, today)?.correctCount || correct, completed: true });
+      persistQ1Store();
+    }
+    score.textContent = `答對 ${correct} / 5 · 今日打卡完成`;
+  }
+  const status = landingStatus(q1Store, today);
+  streak.textContent = `連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
+  const notice = document.getElementById("q1-notice");
+  if (notice) {
+    notice.hidden = !q1Notices.length;
+    notice.textContent = q1Notices.join(" ");
+  }
+  const meta = q1El?.querySelector(".q1-meta");
+  if (meta) {
+    meta.textContent = `今日快刷 ${status.done ? "已完成 5/5" : `${checked}/${total || 5}`} · 連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
+  }
+}
+
+function renderQ1Drill() {
+  const today = todayIso();
+  const banks = currentQ1Banks();
+  const picked = pickDaily5({
+    date: today,
+    mode: state.q1Mode,
+    variant: state.q1Variant,
+    subject: state.q1Subject,
+    banks,
+  });
+  state.problems = picked.map(q1ToProblem);
+  state.error = "";
+  const daily = todayDaily(q1Store, today);
+  const sameSet = daily && Array.isArray(daily.keys) && daily.keys.join("|") === picked.map((item) => item.key).join("|");
+  q1Store = saveDailyProgress(q1Store, today, {
+    keys: picked.map((item) => item.key),
+    answers: sameSet ? daily.answers : ["", "", "", "", ""],
+    checked: sameSet ? daily.checked : [false, false, false, false, false],
+    mode: state.q1Mode,
+    subject: state.q1Subject,
+    variant: state.q1Variant,
+    completed: Boolean(daily?.completed),
+    correctCount: daily?.correctCount || 0,
+  });
+  persistQ1Store();
+
+  problemsEl.hidden = false;
+  const paperPanel = document.getElementById("paper-panel");
+  if (paperPanel) {
+    paperPanel.hidden = true;
+    paperPanel.replaceChildren();
+  }
+  if (filterEl) filterEl.hidden = true;
+  renderQ1Mast();
+  renderQ1Toolbar();
+  markNav();
+  renderProblems();
+  restoreQ1Drafts(sameSet ? daily : null);
+  paintQ1Progress();
+  document.title = "今日 5 題快刷";
+  document.body.dataset.track = state.track;
+  document.body.dataset.q1 = "drill";
+}
+
+function restoreQ1Drafts(daily) {
+  if (!daily) return;
+  const cards = [...problemsEl.querySelectorAll(".card")];
+  cards.forEach((card, index) => {
+    const letter = daily.answers?.[index] || "";
+    if (letter) {
+      const button = card.querySelector(`[data-choice='${letter}']`);
+      if (button) chooseOption(button);
+    }
+    if (daily.checked?.[index] && letter) applyCheck(card, state.problems[index], letter, false);
+  });
+}
+
+function renderQ1Mast() {
+  mastEl.replaceChildren();
+  const kicker = document.createElement("p");
+  kicker.className = "kicker";
+  kicker.textContent = "每日微任務";
+  const heading = document.createElement("h1");
+  heading.textContent = "今日 5 題快刷";
+  const rule = document.createElement("hr");
+  rule.className = "rule";
+  const blurb = document.createElement("p");
+  blurb.className = "blurb";
+  blurb.textContent = "五題做完並核對，就算完成今天的打卡。答錯也沒關係。";
+  const scoreline = document.createElement("div");
+  scoreline.className = "scoreline no-print";
+  const score = document.createElement("p");
+  score.className = "score";
+  score.id = "score";
+  const streak = document.createElement("p");
+  streak.className = "streak";
+  streak.id = "streak";
+  scoreline.append(score, streak);
+  mastEl.append(kicker, heading, rule, blurb, scoreline);
+}
+
+function renderQ1Toolbar() {
+  if (!q1El) return;
+  q1El.hidden = false;
+  q1El.replaceChildren();
+  const status = landingStatus(q1Store, todayIso());
+  const meta = document.createElement("p");
+  meta.className = "q1-meta";
+  meta.textContent = `今日快刷 ${status.done ? "已完成 5/5" : `${checkedCount(todayDaily(q1Store, todayIso()))}/5`} · 連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
+  const modes = document.createElement("div");
+  modes.className = "q1-actions";
+  modes.append(
+    q1Button("全五科綜合", "q1-mode", "ghost", { mode: "mixed", pressed: state.q1Mode === "mixed", active: state.q1Mode === "mixed" }),
+    q1Button("單科快刷", "q1-mode", "ghost", { mode: "single", pressed: state.q1Mode === "single", active: state.q1Mode === "single" }),
+  );
+  const subjects = document.createElement("div");
+  subjects.className = "q1-actions";
+  if (state.q1Mode === "single") {
+    for (const subject of Q1_MIXED_SUBJECTS) {
+      subjects.append(q1Button(Q1_SUBJECT_LABELS[subject], "q1-subject", "ghost", {
+        subject,
+        pressed: state.q1Subject === subject,
+        active: state.q1Subject === subject,
+      }));
+    }
+  }
+  const actions = document.createElement("div");
+  actions.className = "q1-actions";
+  actions.append(
+    q1Button("再刷一組 5 題", "q1-reshuffle", "ghost"),
+    q1Button("全部核對", "check-all", "primary"),
+    q1Button("返回原練習", "q1-back", "ghost"),
+  );
+  const notice = document.createElement("p");
+  notice.id = "q1-notice";
+  notice.className = "q1-notice";
+  notice.setAttribute("role", "status");
+  notice.textContent = q1Notices.join(" ");
+  if (!q1Notices.length) notice.hidden = true;
+  q1El.append(meta, modes, subjects, actions, notice);
 }
 
 function assert(condition, message) {

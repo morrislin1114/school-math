@@ -50,6 +50,18 @@ import {
   sampleNatureCapSet,
 } from "../js/cap-nature-bank.js";
 import { PAPER_ITEMS, TOPIC_UNITS, examFocus, itemsByUnit } from "../js/paper-topics.js";
+import {
+  Q1_STORAGE_KEY,
+  addIsoDays,
+  applyVisit,
+  completeCheckIn,
+  emptyQ1Store,
+  loadQ1Store,
+  pickDaily5,
+  sanitizeQ1Store,
+  saveQ1Store,
+  storeHasPii,
+} from "../js/q1-progress.js";
 import { NATURE_ITEMS, NATURE_UNITS, natureExamFocus } from "../js/nature-topics.js";
 import { CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus } from "../js/chinese-topics.js";
 import { ENGLISH_ITEMS, ENGLISH_UNITS, englishExamFocus } from "../js/english-topics.js";
@@ -937,8 +949,8 @@ test("english cap bank covers 106-115 reading items", () => {
   assert.equal(englishCapPool("epoem").length > 0, true);
   assert.equal(englishCapPool("edialog").length > 0, true);
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227b"), true);
-  assert.equal(html.includes("js/app.js?v=20261227b"), true);
+  assert.equal(html.includes("css/app.css?v=20261227c"), true);
+  assert.equal(html.includes("js/app.js?v=20261227c"), true);
   assert.equal(englishCapRailUnits()[0].blurb.includes("106–115 年英文科閱讀歷屆選擇題"), true);
 });
 
@@ -1172,8 +1184,8 @@ test("primary navigation is four tabs with dropdown filters and no rail", () => 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(html.includes('id="rail"'), false);
   assert.equal(html.includes('id="filter-bar"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227b"), true);
-  assert.equal(html.includes("js/app.js?v=20261227b"), true);
+  assert.equal(html.includes("css/app.css?v=20261227c"), true);
+  assert.equal(html.includes("js/app.js?v=20261227c"), true);
   const nav = html.slice(html.indexOf('<nav class="site-nav'), html.indexOf("</nav>"));
   assert.equal((nav.match(/<a /g) || []).length, 4);
   assert.equal(nav.includes(">基本功<"), true);
@@ -1212,8 +1224,8 @@ test("papers boot keeps a valid practice date so drill and cap tabs can open", (
 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227b"), true);
-  assert.equal(html.includes("js/app.js?v=20261227b"), true);
+  assert.equal(html.includes("css/app.css?v=20261227c"), true);
+  assert.equal(html.includes("js/app.js?v=20261227c"), true);
 
   const stateInit = app.slice(app.indexOf("const state = {"), app.indexOf("let natureApi"));
   assert.equal(stateInit.includes('date: ""'), false);
@@ -1373,8 +1385,8 @@ test("chinese papers and focus expose practice links for units with included yea
   assert.equal(href.includes("./?track=cap&subject=chinese&unit=${unit}"), true);
   assert.equal(app.includes('addOption(subject, "chinese", "國文"'), true);
   assert.equal(html.includes('capSubject === "chinese"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227b"), true);
-  assert.equal(html.includes("js/app.js?v=20261227b"), true);
+  assert.equal(html.includes("css/app.css?v=20261227c"), true);
+  assert.equal(html.includes("js/app.js?v=20261227c"), true);
   const includedYears = [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];
   const active = new Set(includedYears.flatMap((year) => (CHINESE_ITEMS[year] || []).map(([, unit]) => unit)));
   assert.equal(active.size, 15);
@@ -1470,8 +1482,195 @@ test("copyright notice, takedown channel, and dual pdf footers are present", () 
   const q38 = items110.slice(items110.indexOf("year: 110, number: 38"), items110.indexOf("year: 110, number: 39"));
   assert.equal(q38.includes("每天因營養不良而死亡的人數"), true);
   assert.equal(q38.includes("（A）5000戶／35%／25人"), false);
-  assert.equal(html.includes("css/app.css?v=20261227b"), true);
-  assert.equal(html.includes("js/app.js?v=20261227b"), true);
+  assert.equal(html.includes("css/app.css?v=20261227c"), true);
+  assert.equal(html.includes("js/app.js?v=20261227c"), true);
+});
+
+function q1Banks() {
+  return {
+    math: CAP_BANK,
+    nature: CAP_NATURE_BANK,
+    social: CAP_SOCIAL_BANK,
+    english: CAP_ENGLISH_BANK,
+    chinese: CAP_CHINESE_BANK,
+  };
+}
+
+function memoryStorage(initial = {}) {
+  const data = { ...initial };
+  return {
+    getItem(key) {
+      return Object.prototype.hasOwnProperty.call(data, key) ? data[key] : null;
+    },
+    setItem(key, value) {
+      data[key] = String(value);
+    },
+    snapshot() {
+      return { ...data };
+    },
+  };
+}
+
+test("q1 daily 5 selection is deterministic and covers mixed or single subjects", () => {
+  const banks = q1Banks();
+  assert.equal(CAP_BANK.length + CAP_NATURE_BANK.length + CAP_SOCIAL_BANK.length + CAP_ENGLISH_BANK.length + CAP_CHINESE_BANK.length, 2230);
+  const mixedA = pickDaily5({ date: "2026-12-27", mode: "mixed", variant: 0, banks });
+  const mixedB = pickDaily5({ date: "2026-12-27", mode: "mixed", variant: 0, banks });
+  const mixedC = pickDaily5({ date: "2026-12-27", mode: "mixed", variant: 1, banks });
+  assert.equal(mixedA.length, 5);
+  assert.deepEqual(mixedA.map((item) => item.key), mixedB.map((item) => item.key));
+  assert.deepEqual(mixedA.map((item) => item.subject), ["chinese", "english", "math", "nature", "social"]);
+  assert.equal(new Set(mixedA.map((item) => item.subject)).size, 5);
+  assert.notDeepEqual(mixedA.map((item) => item.key), mixedC.map((item) => item.key));
+  for (const item of mixedA) {
+    assert.match(item.key, /^(chinese|english|math|nature|social):\d{3}-\d{1,2}$/);
+    assert.equal(item.item.year >= 106 && item.item.year <= 115, true);
+  }
+  for (const subject of ["chinese", "english", "math", "nature", "social"]) {
+    const single = pickDaily5({ date: "2026-12-27", mode: "single", variant: 0, subject, banks });
+    assert.equal(single.length, 5);
+    assert.equal(single.every((item) => item.subject === subject), true);
+    assert.equal(new Set(single.map((item) => item.key)).size, 5);
+    const again = pickDaily5({ date: "2026-12-27", mode: "single", variant: 0, subject, banks });
+    assert.deepEqual(single.map((item) => item.key), again.map((item) => item.key));
+  }
+});
+
+test("q1 first-day check-in starts a streak and same-day repeats stay idempotent", () => {
+  const first = completeCheckIn(emptyQ1Store(), "2026-12-27", { correctCount: 4 });
+  assert.equal(first.alreadyDone, false);
+  assert.equal(first.store.streak, 1);
+  assert.equal(first.store.bestStreak, 1);
+  assert.equal(first.store.shields, 0);
+  assert.equal(first.store.lastCheckIn, "2026-12-27");
+  assert.equal(first.store.daily["2026-12-27"].completed, true);
+  const again = completeCheckIn(first.store, "2026-12-27", { correctCount: 5 });
+  assert.equal(again.alreadyDone, true);
+  assert.equal(again.store.streak, 1);
+  assert.equal(again.store.shields, 0);
+  assert.equal(again.awarded, 0);
+});
+
+test("q1 seven-day streak grants a shield and caps at 3", () => {
+  let store = emptyQ1Store();
+  for (let day = 0; day < 7; day += 1) {
+    store = completeCheckIn(store, addIsoDays("2026-12-01", day)).store;
+  }
+  assert.equal(store.streak, 7);
+  assert.equal(store.shields, 1);
+  for (let day = 7; day < 14; day += 1) {
+    store = completeCheckIn(store, addIsoDays("2026-12-01", day)).store;
+  }
+  assert.equal(store.streak, 14);
+  assert.equal(store.shields, 2);
+  for (let day = 14; day < 21; day += 1) {
+    store = completeCheckIn(store, addIsoDays("2026-12-01", day)).store;
+  }
+  assert.equal(store.streak, 21);
+  assert.equal(store.shields, 3);
+  for (let day = 21; day < 28; day += 1) {
+    store = completeCheckIn(store, addIsoDays("2026-12-01", day)).store;
+  }
+  assert.equal(store.streak, 28);
+  assert.equal(store.shields, 3);
+  const repeat = completeCheckIn(store, "2026-12-28");
+  assert.equal(repeat.alreadyDone, true);
+  assert.equal(repeat.store.shields, 3);
+  assert.equal(repeat.awarded, 0);
+});
+
+test("q1 one-day gap consumes a shield and preserves the streak", () => {
+  let store = emptyQ1Store();
+  for (let day = 0; day < 7; day += 1) {
+    store = completeCheckIn(store, addIsoDays("2026-12-01", day)).store;
+  }
+  assert.equal(store.shields, 1);
+  const visit = applyVisit(store, "2026-12-09");
+  assert.equal(visit.consumed, 1);
+  assert.equal(visit.store.shields, 0);
+  assert.equal(visit.store.streak, 7);
+  assert.deepEqual(visit.store.frozenDates, ["2026-12-08"]);
+  assert.equal(visit.notices.includes("已自動使用 1 張段考連勝盾保住連勝！"), true);
+  const again = applyVisit(visit.store, "2026-12-09");
+  assert.equal(again.consumed, 0);
+  assert.equal(again.store.shields, 0);
+  const checked = completeCheckIn(again.store, "2026-12-09");
+  assert.equal(checked.store.streak, 8);
+  assert.equal(checked.store.shields, 0);
+  assert.equal(checked.consumed, 0);
+});
+
+test("q1 excess missed days reset the streak and restart at 1", () => {
+  let store = emptyQ1Store();
+  for (let day = 0; day < 7; day += 1) {
+    store = completeCheckIn(store, addIsoDays("2026-12-01", day)).store;
+  }
+  const visit = applyVisit(store, "2026-12-10");
+  assert.equal(visit.reset, true);
+  assert.equal(visit.consumed, 0);
+  assert.equal(visit.store.streak, 0);
+  assert.equal(visit.store.shields, 1);
+  const checked = completeCheckIn(visit.store, "2026-12-10");
+  assert.equal(checked.store.streak, 1);
+  assert.equal(checked.store.bestStreak, 7);
+});
+
+test("q1 storage schema stays versioned, isolated, and free of PII", () => {
+  const storage = memoryStorage({
+    "school-math-v1": "{\"keep\":true}",
+    [Q1_STORAGE_KEY]: JSON.stringify({
+      version: 1,
+      streak: 2,
+      bestStreak: 2,
+      shields: 1,
+      frozenDates: ["2026-12-08"],
+      lastCheckIn: "2026-12-09",
+      checkIns: ["2026-12-07", "2026-12-09"],
+      daily: {
+        "2026-12-09": {
+          keys: ["math:115-12", "chinese:110-6"],
+          answers: ["A", "B", "", "", ""],
+          checked: [true, true, false, false, false],
+          mode: "mixed",
+          subject: "math",
+          variant: 0,
+          completed: false,
+          correctCount: 1,
+        },
+      },
+      nickname: "不該留下",
+      email: "student@example.com",
+    }),
+  });
+  const loaded = loadQ1Store(storage);
+  assert.equal(Q1_STORAGE_KEY, "school-math-q1-v1");
+  assert.equal(storeHasPii(loaded), false);
+  assert.equal("nickname" in loaded, false);
+  assert.equal("email" in loaded, false);
+  saveQ1Store(storage, loaded);
+  const saved = JSON.parse(storage.getItem(Q1_STORAGE_KEY));
+  assert.equal(storeHasPii(saved), false);
+  assert.equal(storage.getItem("school-math-v1"), "{\"keep\":true}");
+  const selftestStorage = memoryStorage({ [Q1_STORAGE_KEY]: "{\"streak\":9,\"nickname\":\"secret\"}" });
+  const isolated = loadQ1Store(selftestStorage, { selftest: true });
+  assert.equal(isolated.streak, 0);
+  assert.equal(saveQ1Store(selftestStorage, { ...emptyQ1Store(), streak: 4 }, { selftest: true }), false);
+  assert.equal(selftestStorage.getItem(Q1_STORAGE_KEY), "{\"streak\":9,\"nickname\":\"secret\"}");
+  const dirty = sanitizeQ1Store({ streak: 1, school: "某國中", daily: { "2026-12-27": { keys: ["math:115-1"], name: "王小明" } } });
+  assert.equal(storeHasPii(dirty), false);
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const q1 = readFileSync(new URL("../js/q1-progress.js", import.meta.url), "utf8");
+  assert.equal(app.includes("school-math-q1-v1") || q1.includes("school-math-q1-v1"), true);
+  assert.equal(app.includes("selftest: SELFTEST"), true);
+  assert.equal(app.includes("subjectUsesKatex"), true);
+  assert.equal(html.includes("id=\"q1-daily\""), true);
+  assert.equal(html.includes("css/app.css?v=20261227c"), true);
+  assert.equal(html.includes("js/app.js?v=20261227c"), true);
+  assert.equal(app.includes("innerHTML"), true);
+  const q1Ui = app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert("));
+  assert.equal(q1Ui.includes("innerHTML"), false);
+  assert.equal(q1Ui.includes("textContent"), true);
 });
 
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {
