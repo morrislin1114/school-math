@@ -4173,8 +4173,24 @@ test("intl civics script has five original scenes covering organizations, global
   assertCivicsScriptShape("intl", "國際社會與和平", [
     "政府間組織", "非政府組織", "聯合國", "世界衛生組織", "世界貿易組織",
     "紅十字會", "全球化", "外交協商", "國際仲裁", "維持和平",
-    "全球視野", "非正式法律意見",
+    "全球視野", "非正式法律意見", "獨立國際組織", "聯合國專門機構",
   ]);
+  const scene = HistoryScripts.getScript("intl").scenes[1];
+  const packedScene = JSON.stringify(scene.visual);
+  assert.equal(packedScene.includes("M440 90 L 526 122"), false);
+  assert.equal(packedScene.includes("獨立國際組織"), true);
+  assert.equal(scene.narration.includes("獨立國際組織"), true);
+});
+
+test("every civics flow-dot class has a matching offset-path rule", () => {
+  const scripts = readFileSync(new URL("../js/civics-scripts.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../css/app.css", import.meta.url), "utf8");
+  const classes = [...scripts.matchAll(/ha-cv-flow-[A-Za-z0-9-]+/g)].map((match) => match[0]);
+  assert.equal(classes.length > 0, true);
+  [...new Set(classes)].forEach((className) => {
+    const rule = new RegExp(`\\.${className}\\s*\\{[^}]*offset-path\\s*:`);
+    assert.equal(rule.test(css), true, `${className} missing offset-path`);
+  });
 });
 
 test("all eight civics units mount and twenty animation units cover one hundred scenes", () => {
