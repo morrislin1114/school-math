@@ -708,6 +708,223 @@ export function isDailyComplete(daily) {
   return Boolean(daily && Array.isArray(daily.checked) && daily.checked.length === Q1_DAILY_COUNT && daily.checked.every(Boolean));
 }
 
+export function isDailyBatchGraded(daily) {
+  return isDailyComplete(daily);
+}
+
+export function normalizeChoiceLetter(value) {
+  return value === "A" || value === "B" || value === "C" || value === "D" ? value : "";
+}
+
+export function answeredChoiceCount(answers) {
+  return (Array.isArray(answers) ? answers : []).filter((value) => normalizeChoiceLetter(value)).length;
+}
+
+export function gradeGameChoice(answer, selected) {
+  const key = normalizeChoiceLetter(answer);
+  const choice = normalizeChoiceLetter(selected);
+  if (!choice) {
+    return { status: "unanswered", selected: "", answer: key, ok: false, recorded: false };
+  }
+  const ok = Boolean(key) && choice === key;
+  return { status: ok ? "ok" : "bad", selected: choice, answer: key, ok, recorded: true };
+}
+
+function sameDailyKeys(daily, keys) {
+  return Boolean(
+    daily
+    && Array.isArray(daily.keys)
+    && Array.isArray(keys)
+    && daily.keys.length === keys.length
+    && daily.keys.join("|") === keys.join("|"),
+  );
+}
+
+function batchItems(payload) {
+  return Array.isArray(payload?.items) ? payload.items : [];
+}
+
+function batchAnswers(payload, count) {
+  return Array.from({ length: count }, (_, index) => normalizeChoiceLetter(Array.isArray(payload?.answers) ? payload.answers[index] : ""));
+}
+
+function recordBatchItem(store, item, graded, { revengeMode = false, now } = {}) {
+  if (!graded.recorded) {
+    return { store, notices: [], mastered: false, recorded: false, unlocked: [] };
+  }
+  return recordPracticeResult(store, {
+    subject: item?.subject,
+    year: item?.year,
+    number: item?.number,
+    unit: item?.unit || "",
+    correct: graded.ok,
+    revengeMode,
+    now,
+  });
+}
+
+export function settleDailyBatch(store, today, payload = {}) {
+  const next = cloneStore(store);
+  const notices = [];
+  const items = batchItems(payload);
+  const keys = (Array.isArray(payload.keys) ? payload.keys : items.map((item) => questionKey(item?.subject, item?.year, item?.number)))
+    .filter((key) => KEY_RE.test(key))
+    .slice(0, Q1_DAILY_COUNT);
+  const answers = batchAnswers(payload, Q1_DAILY_COUNT);
+  const existing = todayDaily(next, today);
+  const sameSet = sameDailyKeys(existing, keys);
+  if (sameSet && isDailyBatchGraded(existing)) {
+    const results = items.slice(0, Q1_DAILY_COUNT).map((item, index) => gradeGameChoice(item?.answer, answers[index] || existing.answers?.[index] || ""));
+    return {
+      store: next,
+      notices,
+      alreadySettled: true,
+      rejected: false,
+      results,
+      correctCount: typeof existing.correctCount === "number" ? existing.correctCount : results.filter((row) => row.ok).length,
+      unansweredCount: results.filter((row) => row.status === "unanswered").length,
+      unlocked: [],
+    };
+  }
+  if (answeredChoiceCount(answers) === 0) {
+    return {
+      store: next,
+      notices: ["請至少作答 1 題再核對答案"],
+      alreadySettled: false,
+      rejected: true,
+      results: items.slice(0, Q1_DAILY_COUNT).map((item, index) => gradeGameChoice(item?.answer, answers[index])),
+      correctCount: 0,
+      unansweredCount: Q1_DAILY_COUNT,
+      unlocked: [],
+    };
+  }
+  let current = next;
+  const results = [];
+  let correctCount = 0;
+  let unansweredCount = 0;
+  const priorChecked = sameSet && Array.isArray(existing?.checked) ? existing.checked : [];
+  for (let index = 0; index < Q1_DAILY_COUNT; index += 1) {
+    const item = items[index] || {};
+    const graded = gradeGameChoice(item.answer, answers[index]);
+    results.push(graded);
+    if (graded.status === "unanswered") unansweredCount += 1;
+    if (graded.ok) correctCount += 1;
+    if (priorChecked[index] === true) continue;
+    const recorded = recordBatchItem(current, item, graded, { revengeMode: false, now: payload.now });
+    current = recorded.store;
+    if (recorded.notices?.length) notices.push(...recorded.notices);
+  }
+  const checked = Array.from({ length: Q1_DAILY_COUNT }, () => true);
+  const allAnswered = unansweredCount === 0;
+  const saved = saveDailyProgress(current, today, {
+    keys,
+    answers,
+    checked,
+    mode: payload.mode === "single" ? "single" : "mixed",
+    subject: Q1_MIXED_SUBJECTS.includes(payload.subject) ? payload.subject : "math",
+    variant: clampInt(payload.variant, 0, 9999),
+    completed: allAnswered,
+    correctCount,
+  });
+  if (!allAnswered) {
+    notices.push("需完成全部 5 題才算今日連勝打卡");
+    return {
+      store: saved,
+      notices,
+      alreadySettled: false,
+      rejected: false,
+      results,
+      correctCount,
+      unansweredCount,
+      unlocked: saved.unlockedTitles.filter((id) => !next.unlockedTitles.includes(id)),
+      awarded: 0,
+      alreadyDone: false,
+    };
+  }
+  const checkin = completeCheckIn(saved, today, {
+    keys,
+    answers,
+    checked,
+    mode: payload.mode === "single" ? "single" : "mixed",
+    subject: Q1_MIXED_SUBJECTS.includes(payload.subject) ? payload.subject : "math",
+    variant: clampInt(payload.variant, 0, 9999),
+    correctCount,
+  });
+  return {
+    store: checkin.store,
+    notices: [...notices, ...checkin.notices],
+    alreadySettled: false,
+    rejected: false,
+    results,
+    correctCount,
+    unansweredCount,
+    unlocked: checkin.store.unlockedTitles.filter((id) => !next.unlockedTitles.includes(id)),
+    awarded: checkin.awarded,
+    alreadyDone: checkin.alreadyDone,
+  };
+}
+
+export function settleRevengeBatch(store, payload = {}) {
+  const next = cloneStore(store);
+  const notices = [];
+  const items = batchItems(payload);
+  const answers = batchAnswers(payload, items.length);
+  if (payload.alreadySettled) {
+    const results = items.map((item, index) => gradeGameChoice(item?.answer, answers[index]));
+    return {
+      store: next,
+      notices,
+      alreadySettled: true,
+      rejected: false,
+      results,
+      correctCount: results.filter((row) => row.ok).length,
+      unansweredCount: results.filter((row) => row.status === "unanswered").length,
+      clearedCount: 0,
+      unlocked: [],
+    };
+  }
+  if (answeredChoiceCount(answers) === 0) {
+    return {
+      store: next,
+      notices: ["請至少作答 1 題再核對答案"],
+      alreadySettled: false,
+      rejected: true,
+      results: items.map((item, index) => gradeGameChoice(item?.answer, answers[index])),
+      correctCount: 0,
+      unansweredCount: items.length,
+      clearedCount: 0,
+      unlocked: [],
+    };
+  }
+  let current = next;
+  const results = [];
+  let correctCount = 0;
+  let unansweredCount = 0;
+  let clearedCount = 0;
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index] || {};
+    const graded = gradeGameChoice(item.answer, answers[index]);
+    const recorded = recordBatchItem(current, item, graded, { revengeMode: true, now: payload.now });
+    current = recorded.store;
+    if (recorded.notices?.length) notices.push(...recorded.notices);
+    if (graded.status === "unanswered") unansweredCount += 1;
+    if (graded.ok) correctCount += 1;
+    if (recorded.mastered) clearedCount += 1;
+    results.push({ ...graded, mastered: Boolean(recorded.mastered) });
+  }
+  return {
+    store: current,
+    notices,
+    alreadySettled: false,
+    rejected: false,
+    results,
+    correctCount,
+    unansweredCount,
+    clearedCount,
+    unlocked: current.unlockedTitles.filter((id) => !next.unlockedTitles.includes(id)),
+  };
+}
+
 export function saveDailyProgress(store, today, patch) {
   const next = cloneStore(store);
   if (!isIsoDate(today)) return next;
@@ -952,6 +1169,12 @@ const Q1Progress = {
   todayDaily,
   checkedCount,
   isDailyComplete,
+  isDailyBatchGraded,
+  normalizeChoiceLetter,
+  answeredChoiceCount,
+  gradeGameChoice,
+  settleDailyBatch,
+  settleRevengeBatch,
   saveDailyProgress,
   completeCheckIn,
   recordQ1CheckIn,
