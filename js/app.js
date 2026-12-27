@@ -23,16 +23,28 @@ import { CHINESE_DOMAIN, CHINESE_DOMAIN_ORDER, CHINESE_ITEMS, CHINESE_UNITS, chi
 import { ENGLISH_DOMAIN, ENGLISH_DOMAIN_ORDER, ENGLISH_ITEMS, ENGLISH_UNITS, englishExamFocus, englishItemsByUnit } from "./english-topics.js";
 import { SOCIAL_DOMAIN, SOCIAL_DOMAIN_ORDER, SOCIAL_ITEMS, SOCIAL_UNITS, socialExamFocus, socialItemsByUnit } from "./social-topics.js";
 import {
+  Q1_BACKUP_MAX_BYTES,
   Q1_MIXED_SUBJECTS,
   Q1_STORAGE_KEY,
   Q1_SUBJECT_LABELS,
+  Q1_TITLE_LABELS,
+  backupFileName,
   checkedCount,
+  clearQ1Store,
   completeCheckIn,
+  exportQ1Backup,
+  isDailyComplete,
   landingStatus,
   loadQ1Store,
+  masteryRows,
   mutateStoredQ1,
+  parseQ1BackupText,
   pickDaily5,
+  pickRevengeItems,
+  recordPracticeResult,
+  revengeCounts,
   saveDailyProgress,
+  saveQ1Store,
   subjectUsesKatex,
   syncQ1StreakState,
   todayDaily,
@@ -75,9 +87,12 @@ const state = {
     ? params.get("subject")
     : "math",
   q1Active: false,
+  q1RevengeActive: false,
   q1Mode: "mixed",
   q1Subject: "math",
   q1Variant: 0,
+  revengeAnswers: [],
+  revengeChecked: [],
 };
 let natureApi = null;
 let socialApi = null;
@@ -97,6 +112,10 @@ let q1Busy = false;
 let q1Restoring = false;
 let q1StorageNotice = "";
 let q1StoreDirty = false;
+let q1ClearArmed = false;
+let q1MasteryOpen = false;
+let q1RevengeReturnDrill = false;
+let q1BackupNotice = "";
 let plainRenderSubject = "";
 const q1Gate = createRequestGate();
 let store = loadStore();
@@ -611,7 +630,20 @@ function loadProblems() {
   }
 }
 
+function q1SessionActive() {
+  return Boolean(state.q1Active || state.q1RevengeActive);
+}
+
+function leaveQ1Session() {
+  state.q1Active = false;
+  state.q1RevengeActive = false;
+}
+
 function renderAll() {
+  if (state.q1RevengeActive) {
+    renderRevengeDrill();
+    return;
+  }
   if (state.q1Active) {
     renderQ1Drill();
     return;
@@ -883,7 +915,7 @@ function markNav() {
 
 function renderPapers() {
   invalidateQ1Load();
-  state.q1Active = false;
+  leaveQ1Session();
   normalizePaperDoc();
   ensurePaperFocus();
   syncPaperUrl();
@@ -1444,8 +1476,10 @@ function renderProblems() {
     return;
   }
   const q1Daily = state.q1Active ? todayDaily(q1Store, todayIso()) : null;
-  const drafts = state.q1Active ? (q1Daily?.answers || []) : (store.drafts[draftKey()] || []);
-  const open = state.q1Active ? [] : (store.open[draftKey()] || []);
+  const drafts = state.q1RevengeActive
+    ? (state.revengeAnswers || [])
+    : state.q1Active ? (q1Daily?.answers || []) : (store.drafts[draftKey()] || []);
+  const open = (state.q1Active || state.q1RevengeActive) ? [] : (store.open[draftKey()] || []);
   const unit = currentUnit();
   let previous = "";
   state.problems.forEach((problem, index) => {
@@ -1543,7 +1577,9 @@ function renderProblems() {
     if (problem.lead) card.insertBefore(leadLine(problem), body);
     problemsEl.append(card);
     const drafted = choice ? selected : input.value.trim();
-    if (state.q1Active) {
+    if (state.q1RevengeActive) {
+      if (drafted && state.revengeChecked?.[index]) applyCheck(card, problem, drafted, false);
+    } else if (state.q1Active) {
       if (drafted && q1Daily?.checked?.[index]) applyCheck(card, problem, drafted, false);
     } else if (drafted) {
       applyCheck(card, problem, drafted, false);
@@ -1740,9 +1776,24 @@ function onClick(event) {
   else if (action === "q1-reshuffle") reshuffleQ1();
   else if (action === "q1-mode") setQ1Mode(trigger.dataset.mode);
   else if (action === "q1-subject") setQ1Subject(trigger.dataset.subject);
+  else if (action === "q1-revenge") startRevengeBattle();
+  else if (action === "q1-revenge-back") exitRevengeBattle();
+  else if (action === "q1-mastery") toggleQ1Mastery();
+  else if (action === "q1-export") exportQ1BackupFile();
+  else if (action === "q1-import") triggerQ1Import();
+  else if (action === "q1-clear") armQ1Clear();
+  else if (action === "q1-clear-confirm") confirmQ1Clear();
+  else if (action === "q1-clear-cancel") cancelQ1Clear();
 }
 
 function onChange(event) {
+  const fileInput = event.target.closest("input[data-q1-import]");
+  if (fileInput) {
+    const file = fileInput.files && fileInput.files[0];
+    fileInput.value = "";
+    if (file) importQ1BackupFile(file);
+    return;
+  }
   const select = event.target.closest("select[data-filter]");
   if (!select) return;
   const filter = select.dataset.filter;
@@ -1799,8 +1850,8 @@ function selectTrack(track, subject = "", view = "") {
   );
   invalidateQ1Load();
   setNatureLoadNote("");
-  const leavingQ1 = state.q1Active;
-  if (leavingQ1) state.q1Active = false;
+  const leavingQ1 = q1SessionActive();
+  if (leavingQ1) leaveQ1Session();
   if (track === state.track && (track !== "papers" || samePapers) && (track !== "cap" || nextCapSubject === state.capSubject)) {
     if (leavingQ1 && !isPapers()) renderAll();
     return;
@@ -1934,7 +1985,7 @@ function selectTrack(track, subject = "", view = "") {
 async function selectCapSubject(subject) {
   if (!isCap()) return;
   invalidateQ1Load();
-  if (state.q1Active) state.q1Active = false;
+  if (q1SessionActive()) leaveQ1Session();
   const next = normalizeCapSubject(subject);
   if (next === state.capSubject) {
     capSubjectGate.next();
@@ -2068,7 +2119,7 @@ function selectPaperItem(year, label) {
 function selectUnit(unitId) {
   if (!units().some((unit) => unit.id === unitId)) return;
   invalidateQ1Load();
-  if (state.q1Active) state.q1Active = false;
+  if (q1SessionActive()) leaveQ1Session();
   ensurePracticeDate();
   state.unitId = unitId;
   state.variant = store.variant[variantKey()] || 0;
@@ -2078,7 +2129,7 @@ function selectUnit(unitId) {
 function selectCapYear(year) {
   if (!isCap()) return;
   invalidateQ1Load();
-  if (state.q1Active) state.q1Active = false;
+  if (q1SessionActive()) leaveQ1Session();
   ensurePracticeDate();
   const allowed = currentCapYears();
   state.capYear = allowed.includes(year) ? year : 0;
@@ -2092,6 +2143,8 @@ function chooseOption(trigger) {
   const letter = trigger.dataset.choice;
   card.dataset.choice = letter;
   card.dataset.status = "";
+  card.dataset.q1Logged = "";
+  card.classList.remove("is-revenge-ok");
   card.querySelector(".feedback").textContent = "";
   for (const button of card.querySelectorAll(".choice")) {
     const selected = button.dataset.choice === letter;
@@ -2105,7 +2158,7 @@ function chooseOption(trigger) {
 
 function shiftDate(amount) {
   invalidateQ1Load();
-  if (state.q1Active) state.q1Active = false;
+  if (q1SessionActive()) leaveQ1Session();
   const next = addDays(ensurePracticeDate(), amount);
   if (amount > 0 && next > todayIso()) return;
   state.date = next;
@@ -2116,7 +2169,7 @@ function shiftDate(amount) {
 
 function goToday() {
   invalidateQ1Load();
-  if (state.q1Active) state.q1Active = false;
+  if (q1SessionActive()) leaveQ1Session();
   state.date = todayIso();
   state.unitId = dayUnit().id;
   state.variant = store.variant[variantKey()] || 0;
@@ -2125,7 +2178,7 @@ function goToday() {
 
 function shiftVariant(amount) {
   invalidateQ1Load();
-  if (state.q1Active) state.q1Active = false;
+  if (q1SessionActive()) leaveQ1Session();
   if (isCap() && amount > 0 && currentCapPool(state.unitId, state.capYear).length <= 10) return;
   state.variant = Math.max(0, state.variant + amount);
   renderAll();
@@ -2162,6 +2215,10 @@ function applyCheck(card, problem, value, persist) {
   }
   card.dataset.status = result.ok ? "ok" : "bad";
   card.querySelector(".feedback").textContent = result.ok ? "答對了。" : result.feedback;
+  if (state.q1RevengeActive && result.ok && problem?.q1Key && q1Store.wrongBank?.[problem.q1Key]?.masteredAt) {
+    card.classList.add("is-revenge-ok");
+    card.querySelector(".feedback").textContent = "復仇成功！已從待復仇清單消滅";
+  }
   if (problem.answer?.kind === "choice") {
     for (const button of card.querySelectorAll(".choice")) {
       const letter = button.dataset.choice;
@@ -2170,8 +2227,19 @@ function applyCheck(card, problem, value, persist) {
     }
   }
   if (persist) {
+    const recorded = recordQ1PracticeFromCheck(card, problem, value, result);
+    if (recorded?.mastered && state.q1RevengeActive) {
+      card.classList.add("is-revenge-ok");
+      card.querySelector(".feedback").textContent = "復仇成功！已從待復仇清單消滅";
+    }
+    if (recorded?.notices?.length) {
+      const extra = recorded.notices.filter((text) => text !== "復仇成功！已從待復仇清單消滅" || !state.q1RevengeActive);
+      if (extra.length) q1Notices = [...q1Notices, ...extra];
+    }
     saveDrafts();
     paintProgress();
+    if (state.q1RevengeActive) paintRevengeDisplay();
+    else if (!state.q1Active && !isPapers()) renderQ1Card();
   }
   return result;
 }
@@ -2194,6 +2262,12 @@ function toggleReveal(card) {
 
 function saveDrafts() {
   const values = [...problemsEl.querySelectorAll(".card")].map((card) => cardAnswerValue(card));
+  if (state.q1RevengeActive) {
+    if (q1Restoring) return;
+    state.revengeAnswers = values;
+    state.revengeChecked = [...problemsEl.querySelectorAll(".card")].map((card) => card.dataset.status === "ok" || card.dataset.status === "bad");
+    return;
+  }
   if (state.q1Active) {
     if (q1Restoring) return;
     persistQ1Answers(values);
@@ -2204,12 +2278,17 @@ function saveDrafts() {
 }
 
 function saveOpen() {
-  if (state.q1Active) return;
+  if (state.q1Active || state.q1RevengeActive) return;
   store.open[draftKey()] = [...problemsEl.querySelectorAll(".card")].map((card) => card.classList.contains("is-open"));
   saveStore();
 }
 
 function paintProgress() {
+  if (state.q1RevengeActive) {
+    if (q1Restoring) return;
+    paintRevengeDisplay();
+    return;
+  }
   if (state.q1Active) {
     if (q1Restoring) return;
     paintQ1Progress();
@@ -3082,7 +3161,39 @@ function clearQ1StorageNotice() {
 }
 
 function q1NoticeText() {
-  return [...new Set([...q1Notices, q1StorageNotice].filter(Boolean))].join(" ");
+  return [...new Set([...q1Notices, q1StorageNotice, q1BackupNotice].filter(Boolean))].join(" ");
+}
+
+function practiceIdentity(problem) {
+  if (!problem || !problem.year || !problem.number) return null;
+  if (problem.q1Subject && Q1_MIXED_SUBJECTS.includes(problem.q1Subject)) {
+    return { subject: problem.q1Subject, year: problem.year, number: problem.number, unit: problem.unit || "" };
+  }
+  if (isCap() && Q1_MIXED_SUBJECTS.includes(state.capSubject)) {
+    return { subject: state.capSubject, year: problem.year, number: problem.number, unit: problem.unit || "" };
+  }
+  return null;
+}
+
+function recordQ1PracticeFromCheck(card, problem, value, result) {
+  if (SELFTEST || q1Restoring) return null;
+  if (!card || !result || (problem?.answer?.kind === "choice" && !value)) return null;
+  const identity = practiceIdentity(problem);
+  if (!identity) return null;
+  const stamp = `${value}|${result.ok ? "1" : "0"}`;
+  if (card.dataset.q1Logged === stamp) return null;
+  card.dataset.q1Logged = stamp;
+  let recorded = null;
+  mutateQ1Store((fresh) => {
+    recorded = recordPracticeResult(fresh, {
+      ...identity,
+      correct: Boolean(result.ok),
+      revengeMode: Boolean(state.q1RevengeActive),
+      now: Date.now(),
+    });
+    return recorded.store;
+  });
+  return recorded;
 }
 
 function mutateQ1Store(mutator) {
@@ -3121,10 +3232,16 @@ function syncQ1Visit() {
 
 function onQ1Storage(event) {
   if (SELFTEST) return;
-  if (!event || event.key !== Q1_STORAGE_KEY) return;
+  if (!event || (event.key !== Q1_STORAGE_KEY && event.key !== null)) return;
   if (q1StoreDirty) return;
-  q1Store = loadQ1Store(q1Storage(), { selftest: SELFTEST });
-  if (state.q1Active) {
+  q1Store = event.key === null
+    ? loadQ1Store(q1Storage(), { selftest: SELFTEST })
+    : loadQ1Store(q1Storage(), { selftest: SELFTEST });
+  q1ClearArmed = false;
+  if (state.q1RevengeActive) {
+    renderRevengeToolbar();
+    paintRevengeDisplay();
+  } else if (state.q1Active) {
     renderQ1Toolbar();
     paintQ1Display();
   } else if (!isPapers()) {
@@ -3157,6 +3274,90 @@ function q1Button(label, action, kind, extra = {}) {
   return node;
 }
 
+function q1LegalNote() {
+  const note = document.createElement("p");
+  note.className = "q1-legal";
+  note.textContent = "本機練習統計（僅供個人練習參考，非官方會考成績預測或保證）";
+  return note;
+}
+
+function appendQ1BackupControls(parent) {
+  const wrap = document.createElement("div");
+  wrap.className = "q1-backup";
+  const actions = document.createElement("div");
+  actions.className = "q1-actions";
+  actions.append(
+    q1Button("匯出 JSON 備份", "q1-export", "ghost"),
+    q1Button("匯入 JSON 備份", "q1-import", "ghost"),
+  );
+  if (q1ClearArmed) {
+    actions.append(
+      q1Button("確認清除", "q1-clear-confirm", "primary"),
+      q1Button("取消", "q1-clear-cancel", "ghost"),
+    );
+  } else {
+    actions.append(q1Button("清除本機紀錄", "q1-clear", "ghost"));
+  }
+  const picker = document.createElement("input");
+  picker.type = "file";
+  picker.accept = ".json,application/json";
+  picker.hidden = true;
+  picker.dataset.q1Import = "1";
+  picker.setAttribute("aria-label", "選擇 JSON 備份檔");
+  wrap.append(actions, picker);
+  parent.append(wrap);
+}
+
+function appendQ1Mastery(parent) {
+  const section = document.createElement("div");
+  section.className = "q1-mastery";
+  const toggle = q1Button(q1MasteryOpen ? "收合五科練習進度" : "五科練習進度（本機練習統計）", "q1-mastery", "ghost", {
+    pressed: q1MasteryOpen,
+    active: q1MasteryOpen,
+  });
+  section.append(toggle);
+  if (q1MasteryOpen) {
+    section.append(q1LegalNote());
+    const rows = masteryRows(q1Store, Date.now());
+    for (const row of rows) {
+      const item = document.createElement("div");
+      item.className = "q1-mastery-row";
+      const label = document.createElement("p");
+      label.className = "q1-mastery-label";
+      label.textContent = `${row.label} · 已作答 ${row.attempted} 題 · 答對率 ${row.accuracy}% · 待復仇 ${row.pending} 題`;
+      const bar = document.createElement("div");
+      bar.className = "q1-bar";
+      bar.setAttribute("aria-hidden", "true");
+      const fill = document.createElement("span");
+      fill.style.width = `${row.accuracy}%`;
+      bar.append(fill);
+      item.append(label, bar);
+      section.append(item);
+    }
+    const badges = document.createElement("p");
+    badges.className = "q1-badges";
+    const titles = (q1Store.unlockedTitles || []).map((id) => Q1_TITLE_LABELS[id]).filter(Boolean);
+    badges.textContent = titles.length ? `已解鎖稱號：${titles.join("、")}` : "尚未解鎖趣味稱號";
+    section.append(badges);
+  }
+  parent.append(section);
+}
+
+function appendQ1RevengeSummary(parent) {
+  const counts = revengeCounts(q1Store, Date.now());
+  const summary = document.createElement("p");
+  summary.className = "q1-meta";
+  summary.id = "q1-revenge-summary";
+  summary.textContent = `待復仇錯題數（已滿 72 小時）${counts.due} · 冷卻中錯題數（未滿 72 小時）${counts.cooling}`;
+  parent.append(summary);
+  if (counts.due >= 1) {
+    const actions = document.createElement("div");
+    actions.className = "q1-actions";
+    actions.append(q1Button(`⚔️ 開始錯題復仇戰（${counts.due} 題）`, "q1-revenge", "primary"));
+    parent.append(actions);
+  }
+}
+
 function renderQ1Card() {
   if (!q1El) return;
   if (isPapers()) {
@@ -3181,7 +3382,11 @@ function renderQ1Card() {
   const actions = document.createElement("div");
   actions.className = "q1-actions";
   actions.append(q1Button(status.done ? "再看今日快刷" : "開始 5 分鐘快刷", "q1-start", "primary"));
-  q1El.append(title, meta, notice, actions);
+  q1El.append(title, meta);
+  appendQ1RevengeSummary(q1El);
+  q1El.append(notice, actions);
+  appendQ1Mastery(q1El);
+  appendQ1BackupControls(q1El);
 }
 
 function q1SourceNote(subject) {
@@ -3248,7 +3453,8 @@ async function startQ1Drill() {
   const reqId = q1Gate.next();
   q1Busy = true;
   try {
-    if (!state.q1Active) saveDrafts();
+    if (!state.q1Active && !state.q1RevengeActive) saveDrafts();
+    state.q1RevengeActive = false;
     restoreQ1Selection();
     setNatureLoadNote("載入今日快刷題庫中…");
     await ensureQ1Banks(state.q1Mode, state.q1Subject);
@@ -3268,7 +3474,7 @@ async function startQ1Drill() {
 
 function exitQ1Drill() {
   invalidateQ1Load();
-  state.q1Active = false;
+  leaveQ1Session();
   setNatureLoadNote("");
   if (isPapers()) renderPapers();
   else renderAll();
@@ -3368,7 +3574,9 @@ function paintQ1Display() {
   const total = cards.length;
   const today = todayIso();
   const status = landingStatus(q1Store, today);
-  if (status.done) score.textContent = `答對 ${status.correctCount} / 5 · 今日打卡完成`;
+  const setComplete = total === 5 && checked === 5;
+  if (status.done && setComplete) score.textContent = `答對 ${correct} / 5 · 今日打卡完成`;
+  else if (status.done) score.textContent = `本組進度 ${checked} / ${total || 5} · 今日打卡完成`;
   else score.textContent = `今日快刷 ${checked} / ${total || 5}`;
   streak.textContent = `連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
   const notice = document.getElementById("q1-notice");
@@ -3378,7 +3586,8 @@ function paintQ1Display() {
   }
   const meta = q1El?.querySelector(".q1-meta");
   if (meta) {
-    meta.textContent = `今日快刷 ${status.done ? "已完成 5/5" : `${checked}/${total || 5}`} · 連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
+    const progress = status.done && !setComplete ? `本組進度 ${checked}/${total || 5}` : (status.done ? "已完成 5/5" : `${checked}/${total || 5}`);
+    meta.textContent = `今日快刷 ${progress} · 連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
   }
   return { checked, correct, total, today };
 }
@@ -3508,9 +3717,13 @@ function renderQ1Toolbar() {
   q1El.hidden = false;
   q1El.replaceChildren();
   const status = landingStatus(q1Store, todayIso());
+  const daily = todayDaily(q1Store, todayIso());
+  const liveChecked = checkedCount(daily);
+  const setComplete = isDailyComplete(daily);
+  const progress = status.done && !setComplete ? `本組進度 ${liveChecked}/5` : (status.done ? "已完成 5/5" : `${liveChecked}/5`);
   const meta = document.createElement("p");
   meta.className = "q1-meta";
-  meta.textContent = `今日快刷 ${status.done ? "已完成 5/5" : `${checkedCount(todayDaily(q1Store, todayIso()))}/5`} · 連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
+  meta.textContent = `今日快刷 ${progress} · 連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
   const modes = document.createElement("div");
   modes.className = "q1-actions";
   modes.append(
@@ -3542,6 +3755,284 @@ function renderQ1Toolbar() {
   notice.textContent = q1NoticeText();
   if (!notice.textContent) notice.hidden = true;
   q1El.append(meta, modes, subjects, actions, notice);
+}
+
+function findBankItem(subject, year, number) {
+  const bank = currentQ1Banks()[subject] || [];
+  return bank.find((item) => item.year === year && item.number === number) || null;
+}
+
+async function ensureRevengeBanks(items) {
+  const subjects = [...new Set(items.map((item) => item.subject))];
+  await Promise.all(subjects.map((subject) => {
+    if (subject === "nature") return ensureNatureBank();
+    if (subject === "social") return ensureSocialBank();
+    if (subject === "english") return ensureEnglishBank();
+    if (subject === "chinese") return ensureChineseBank();
+    return Promise.resolve();
+  }));
+}
+
+function revengeToProblem(picked) {
+  const item = findBankItem(picked.subject, picked.year, picked.number);
+  if (!item) return null;
+  return q1ToProblem({ ...picked, item, key: picked.key });
+}
+
+async function startRevengeBattle() {
+  if (SELFTEST) return;
+  const due = pickRevengeItems(q1Store, Date.now());
+  if (!due.length) return;
+  const reqId = q1Gate.next();
+  q1Busy = true;
+  try {
+    if (!state.q1Active && !state.q1RevengeActive) saveDrafts();
+    q1RevengeReturnDrill = Boolean(state.q1Active);
+    setNatureLoadNote("載入錯題復仇題庫中…");
+    await ensureRevengeBanks(due);
+    if (!q1Gate.isCurrent(reqId)) return;
+    const problems = due.map(revengeToProblem).filter(Boolean);
+    if (!problems.length) {
+      setNatureLoadNote("錯題復仇題庫載入失敗，請再試一次", true);
+      return;
+    }
+    state.q1Active = false;
+    state.q1RevengeActive = true;
+    state.problems = problems;
+    state.revengeAnswers = Array.from({ length: problems.length }, () => "");
+    state.revengeChecked = Array.from({ length: problems.length }, () => false);
+    state.error = "";
+    setNatureLoadNote("");
+    renderRevengeDrill();
+  } catch (error) {
+    console.error(error);
+    if (!q1Gate.isCurrent(reqId)) return;
+    state.q1RevengeActive = false;
+    setNatureLoadNote("錯題復仇題庫載入失敗，請再試一次", true);
+  } finally {
+    if (q1Gate.isCurrent(reqId)) q1Busy = false;
+  }
+}
+
+function exitRevengeBattle() {
+  invalidateQ1Load();
+  const resumeDrill = q1RevengeReturnDrill;
+  state.q1RevengeActive = false;
+  q1RevengeReturnDrill = false;
+  setNatureLoadNote("");
+  if (resumeDrill) {
+    startQ1Drill();
+    return;
+  }
+  if (isPapers()) renderPapers();
+  else renderAll();
+}
+
+function renderRevengeMast() {
+  mastEl.replaceChildren();
+  const kicker = document.createElement("p");
+  kicker.className = "kicker";
+  kicker.textContent = "錯題復仇";
+  const heading = document.createElement("h1");
+  heading.textContent = "72 小時錯題復仇戰";
+  const rule = document.createElement("hr");
+  rule.className = "rule";
+  const blurb = document.createElement("p");
+  blurb.className = "blurb";
+  blurb.textContent = "把已滿 72 小時的錯題再做一次。答對就從待復仇清單消滅。";
+  const scoreline = document.createElement("div");
+  scoreline.className = "scoreline no-print";
+  const score = document.createElement("p");
+  score.className = "score";
+  score.id = "score";
+  const streak = document.createElement("p");
+  streak.className = "streak";
+  streak.id = "streak";
+  scoreline.append(score, streak);
+  mastEl.append(kicker, heading, rule, blurb, scoreline);
+}
+
+function renderRevengeToolbar() {
+  if (!q1El) return;
+  q1El.hidden = false;
+  q1El.replaceChildren();
+  const counts = revengeCounts(q1Store, Date.now());
+  const meta = document.createElement("p");
+  meta.className = "q1-meta";
+  meta.textContent = `待復仇錯題數（已滿 72 小時）${counts.due} · 冷卻中錯題數（未滿 72 小時）${counts.cooling}`;
+  const actions = document.createElement("div");
+  actions.className = "q1-actions";
+  actions.append(
+    q1Button("全部核對", "check-all", "primary"),
+    q1Button("返回原練習", "q1-revenge-back", "ghost"),
+  );
+  const notice = document.createElement("p");
+  notice.id = "q1-notice";
+  notice.className = "q1-notice";
+  notice.setAttribute("role", "status");
+  notice.textContent = q1NoticeText();
+  if (!notice.textContent) notice.hidden = true;
+  q1El.append(meta, actions, notice);
+}
+
+function paintRevengeDisplay() {
+  const score = document.getElementById("score");
+  const streak = document.getElementById("streak");
+  if (!score || !streak) return;
+  const cards = [...problemsEl.querySelectorAll(".card")];
+  const checked = cards.filter((card) => card.dataset.status === "ok" || card.dataset.status === "bad").length;
+  const cleared = cards.filter((card) => card.classList.contains("is-revenge-ok")).length;
+  const total = cards.length;
+  score.textContent = `本組進度 ${checked} / ${total || 0} · 復仇成功 ${cleared} 題`;
+  streak.textContent = `待復仇 ${revengeCounts(q1Store, Date.now()).due} 題`;
+  const notice = document.getElementById("q1-notice");
+  if (notice) {
+    notice.textContent = q1NoticeText();
+    notice.hidden = !notice.textContent;
+  }
+}
+
+function renderRevengeDrill() {
+  problemsEl.hidden = false;
+  const paperPanel = document.getElementById("paper-panel");
+  if (paperPanel) {
+    paperPanel.hidden = true;
+    paperPanel.replaceChildren();
+  }
+  if (filterEl) filterEl.hidden = true;
+  renderRevengeMast();
+  renderRevengeToolbar();
+  markNav();
+  renderProblems();
+  restoreRevengeDrafts();
+  paintRevengeDisplay();
+  document.title = "72 小時錯題復仇戰";
+  document.body.dataset.track = state.track;
+  document.body.dataset.q1 = "revenge";
+}
+
+function restoreRevengeDrafts() {
+  q1Restoring = true;
+  try {
+    const cards = [...problemsEl.querySelectorAll(".card")];
+    cards.forEach((card, index) => {
+      const letter = state.revengeAnswers?.[index] || "";
+      if (letter) {
+        const button = card.querySelector(`[data-choice='${letter}']`);
+        if (button) chooseOption(button);
+      }
+      if (state.revengeChecked?.[index] === true && letter) applyCheck(card, state.problems[index], letter, false);
+    });
+  } finally {
+    q1Restoring = false;
+  }
+}
+
+function toggleQ1Mastery() {
+  q1MasteryOpen = !q1MasteryOpen;
+  if (state.q1RevengeActive) renderRevengeToolbar();
+  else if (state.q1Active) renderQ1Toolbar();
+  else renderQ1Card();
+}
+
+function triggerQ1Import() {
+  if (SELFTEST) return;
+  const picker = q1El?.querySelector("input[data-q1-import]");
+  if (picker) picker.click();
+}
+
+function exportQ1BackupFile() {
+  if (SELFTEST) return;
+  const payload = exportQ1Backup(q1Store);
+  const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = backupFileName(todayIso());
+  link.click();
+  URL.revokeObjectURL(url);
+  q1BackupNotice = "已匯出 JSON 備份";
+  if (!state.q1Active && !state.q1RevengeActive) renderQ1Card();
+}
+
+async function importQ1BackupFile(file) {
+  if (SELFTEST) return;
+  q1BackupNotice = "";
+  if (!file) return;
+  if (file.size > Q1_BACKUP_MAX_BYTES) {
+    q1BackupNotice = "備份檔太大，請使用 256 KB 以內的 JSON。";
+    renderQ1Card();
+    return;
+  }
+  let text = "";
+  try {
+    text = await file.text();
+  } catch {
+    q1BackupNotice = "無法讀取備份檔。";
+    renderQ1Card();
+    return;
+  }
+  const result = parseQ1BackupText(text, file.size);
+  if (!result.ok) {
+    q1BackupNotice = result.error || "備份檔驗證失敗，原資料未變更。";
+    if (state.q1RevengeActive) renderRevengeToolbar();
+    else if (state.q1Active) renderQ1Toolbar();
+    else renderQ1Card();
+    return;
+  }
+  mutateQ1Store(() => result.store);
+  q1BackupNotice = "已匯入 JSON 備份";
+  q1Notices = [];
+  q1ClearArmed = false;
+  if (state.q1RevengeActive || state.q1Active) {
+    leaveQ1Session();
+    renderAll();
+    return;
+  }
+  renderQ1Card();
+}
+
+function armQ1Clear() {
+  q1ClearArmed = true;
+  q1BackupNotice = "再按一次「確認清除」才會清除本機紀錄。";
+  if (state.q1RevengeActive) renderRevengeToolbar();
+  else if (state.q1Active) renderQ1Toolbar();
+  else renderQ1Card();
+}
+
+function cancelQ1Clear() {
+  q1ClearArmed = false;
+  q1BackupNotice = "";
+  if (state.q1RevengeActive) renderRevengeToolbar();
+  else if (state.q1Active) renderQ1Toolbar();
+  else renderQ1Card();
+}
+
+function confirmQ1Clear() {
+  if (SELFTEST) return;
+  if (!q1ClearArmed) {
+    armQ1Clear();
+    return;
+  }
+  const storage = q1Storage();
+  q1Store = clearQ1Store(storage, { selftest: false });
+  let wiped = true;
+  if (storage) {
+    try {
+      wiped = storage.getItem(Q1_STORAGE_KEY) == null;
+    } catch {
+      wiped = false;
+    }
+    if (!wiped) wiped = saveQ1Store(storage, q1Store, { selftest: false });
+  }
+  q1StoreDirty = !wiped && Boolean(storage);
+  q1ClearArmed = false;
+  q1Notices = [];
+  q1BackupNotice = "已清除本機紀錄";
+  q1StorageNotice = "";
+  leaveQ1Session();
+  if (isPapers()) renderPapers();
+  else renderAll();
 }
 
 function assert(condition, message) {

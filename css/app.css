@@ -924,6 +924,57 @@ a.topic-name { border-bottom: 1px solid var(--rule); }
   line-height: 1.5;
 }
 
+.q1-legal,
+.q1-badges,
+.q1-mastery-label {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.q1-legal {
+  font-weight: 600;
+}
+
+.q1-mastery,
+.q1-backup {
+  margin-top: 10px;
+  max-width: 100%;
+}
+
+.q1-mastery-row {
+  margin-top: 8px;
+}
+
+.q1-bar {
+  margin-top: 4px;
+  height: 8px;
+  border-radius: 999px;
+  background: #eadfce;
+  overflow: hidden;
+}
+
+.q1-bar > span {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  background: var(--ok);
+}
+
+.card.is-revenge-ok {
+  background: var(--ok-bg);
+  box-shadow: inset 3px 0 0 var(--ok);
+}
+
+.q1-backup input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
 .diff-chinese,
 .diff-english,
 .diff-math,
