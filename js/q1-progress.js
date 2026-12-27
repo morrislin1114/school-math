@@ -779,9 +779,22 @@ export function settleDailyBatch(store, today, payload = {}) {
       store: next,
       notices,
       alreadySettled: true,
+      rejected: false,
       results,
       correctCount: typeof existing.correctCount === "number" ? existing.correctCount : results.filter((row) => row.ok).length,
       unansweredCount: results.filter((row) => row.status === "unanswered").length,
+      unlocked: [],
+    };
+  }
+  if (answeredChoiceCount(answers) === 0) {
+    return {
+      store: next,
+      notices: ["請至少作答 1 題再核對答案"],
+      alreadySettled: false,
+      rejected: true,
+      results: items.slice(0, Q1_DAILY_COUNT).map((item, index) => gradeGameChoice(item?.answer, answers[index])),
+      correctCount: 0,
+      unansweredCount: Q1_DAILY_COUNT,
       unlocked: [],
     };
   }
@@ -802,6 +815,7 @@ export function settleDailyBatch(store, today, payload = {}) {
     if (recorded.notices?.length) notices.push(...recorded.notices);
   }
   const checked = Array.from({ length: Q1_DAILY_COUNT }, () => true);
+  const allAnswered = unansweredCount === 0;
   const saved = saveDailyProgress(current, today, {
     keys,
     answers,
@@ -809,9 +823,24 @@ export function settleDailyBatch(store, today, payload = {}) {
     mode: payload.mode === "single" ? "single" : "mixed",
     subject: Q1_MIXED_SUBJECTS.includes(payload.subject) ? payload.subject : "math",
     variant: clampInt(payload.variant, 0, 9999),
-    completed: true,
+    completed: allAnswered,
     correctCount,
   });
+  if (!allAnswered) {
+    notices.push("需完成全部 5 題才算今日連勝打卡");
+    return {
+      store: saved,
+      notices,
+      alreadySettled: false,
+      rejected: false,
+      results,
+      correctCount,
+      unansweredCount,
+      unlocked: saved.unlockedTitles.filter((id) => !next.unlockedTitles.includes(id)),
+      awarded: 0,
+      alreadyDone: false,
+    };
+  }
   const checkin = completeCheckIn(saved, today, {
     keys,
     answers,
@@ -825,6 +854,7 @@ export function settleDailyBatch(store, today, payload = {}) {
     store: checkin.store,
     notices: [...notices, ...checkin.notices],
     alreadySettled: false,
+    rejected: false,
     results,
     correctCount,
     unansweredCount,
@@ -845,9 +875,23 @@ export function settleRevengeBatch(store, payload = {}) {
       store: next,
       notices,
       alreadySettled: true,
+      rejected: false,
       results,
       correctCount: results.filter((row) => row.ok).length,
       unansweredCount: results.filter((row) => row.status === "unanswered").length,
+      clearedCount: 0,
+      unlocked: [],
+    };
+  }
+  if (answeredChoiceCount(answers) === 0) {
+    return {
+      store: next,
+      notices: ["請至少作答 1 題再核對答案"],
+      alreadySettled: false,
+      rejected: true,
+      results: items.map((item, index) => gradeGameChoice(item?.answer, answers[index])),
+      correctCount: 0,
+      unansweredCount: items.length,
       clearedCount: 0,
       unlocked: [],
     };
@@ -872,6 +916,7 @@ export function settleRevengeBatch(store, payload = {}) {
     store: current,
     notices,
     alreadySettled: false,
+    rejected: false,
     results,
     correctCount,
     unansweredCount,

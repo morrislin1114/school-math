@@ -3377,6 +3377,7 @@ function onQ1Storage(event) {
     renderRevengeToolbar();
     paintRevengeDisplay();
   } else if (state.q1Active) {
+    syncDailyBatchFromStorage();
     renderQ1Toolbar();
     paintQ1Display();
   } else if (isGame()) {
@@ -4075,7 +4076,7 @@ function buildQ1Explanations() {
     const compare = document.createElement("p");
     compare.className = "q1-explain-compare";
     const yours = graded.selected || "未作答";
-    compare.textContent = `你的答案 ${yours} · 正確答案 ${graded.answer || problem.answer?.letter || ""} · ${gameStatusLabel(graded.status, mastered)}`;
+    compare.textContent = `你的答案 ${yours} · 正確答案 ${graded.answer || problem.answer?.letter || ""}`;
     const status = document.createElement("span");
     status.className = `q1-explain-status is-${graded.status === "unanswered" ? "skip" : graded.status}`;
     status.textContent = gameStatusLabel(graded.status, mastered);
@@ -4092,6 +4093,52 @@ function buildQ1Explanations() {
     section.append(item);
   });
   return section;
+}
+
+function currentDailySetMatches(daily) {
+  if (!daily || !Array.isArray(daily.keys) || !state.problems.length) return false;
+  const keys = state.problems.map((problem) => problem.q1Key);
+  if (daily.keys.join("|") !== keys.join("|")) return false;
+  if ((daily.mode === "single" ? "single" : "mixed") !== state.q1Mode) return false;
+  if (state.q1Mode === "single" && daily.subject !== state.q1Subject) return false;
+  return Number(daily.variant) === Number(state.q1Variant);
+}
+
+function applyStoredDailyAnswers(daily) {
+  const cards = [...problemsEl.querySelectorAll(".card")];
+  cards.forEach((card, index) => {
+    const letter = daily?.answers?.[index] || "";
+    card.dataset.choice = "";
+    card.dataset.status = "";
+    card.classList.remove("is-revenge-ok");
+    const feedback = card.querySelector(".feedback");
+    if (feedback) feedback.textContent = "";
+    for (const button of card.querySelectorAll(".choice")) {
+      button.classList.remove("is-selected", "is-wrong", "is-key");
+      button.setAttribute("aria-pressed", "false");
+      button.disabled = false;
+    }
+    if (!letter) return;
+    const selected = card.querySelector(`[data-choice='${letter}']`);
+    if (selected) chooseOption(selected);
+  });
+}
+
+function syncDailyBatchFromStorage() {
+  if (!state.q1Active) return false;
+  const daily = todayDaily(q1Store, todayIso());
+  if (!currentDailySetMatches(daily) || !isDailyBatchGraded(daily)) return false;
+  q1Restoring = true;
+  try {
+    applyStoredDailyAnswers(daily);
+    state.q1Graded = true;
+    applyGameSetGrades();
+    lockGameSet();
+  } finally {
+    q1Restoring = false;
+  }
+  renderQ1AfterProblems();
+  return true;
 }
 
 function batchCheckGameSet() {
@@ -4112,11 +4159,18 @@ function batchCheckGameSet() {
       });
       return settled.store;
     });
-    if (!settled || settled.alreadySettled) {
-      state.q1Graded = true;
-    } else {
-      state.q1Graded = true;
+    if (settled?.rejected) {
+      q1Notices = settled.notices || ["請至少作答 1 題再核對答案"];
+      renderQ1Toolbar();
+      paintQ1Display();
+      return;
+    }
+    state.q1Graded = true;
+    if (settled && !settled.alreadySettled) {
       q1Notices = settled.notices || [];
+      if (settled.unansweredCount > 0 && !q1Notices.includes("需完成全部 5 題才算今日連勝打卡")) {
+        q1Notices = [...q1Notices, "需完成全部 5 題才算今日連勝打卡"];
+      }
     }
   } else if (state.q1RevengeActive) {
     mutateQ1Store((fresh) => {
@@ -4128,6 +4182,12 @@ function batchCheckGameSet() {
       });
       return settled.store;
     });
+    if (settled?.rejected) {
+      q1Notices = settled.notices || ["請至少作答 1 題再核對答案"];
+      renderRevengeToolbar();
+      paintRevengeDisplay();
+      return;
+    }
     state.q1RevengeGraded = true;
     state.revengeChecked = answers.map(() => true);
     state.revengeMastered = (settled?.results || []).map((row) => Boolean(row.mastered));
@@ -4152,10 +4212,8 @@ function persistQ1Answers(values) {
   mutateQ1Store((fresh) => {
     const daily = todayDaily(fresh, today) || {};
     const sameKeys = Array.isArray(daily.keys) && daily.keys.join("|") === state.problems.map((problem) => problem.q1Key).join("|");
-    const graded = state.q1Graded || (sameKeys && isDailyBatchGraded(daily));
-    const checked = graded
-      ? [true, true, true, true, true]
-      : (sameKeys && Array.isArray(daily.checked) ? daily.checked : [false, false, false, false, false]);
+    if (sameKeys && (isDailyBatchGraded(daily) || daily.completed && isDailyBatchGraded(daily))) return fresh;
+    const checked = sameKeys && Array.isArray(daily.checked) ? daily.checked : [false, false, false, false, false];
     return saveDailyProgress(fresh, today, {
       keys: state.problems.map((problem) => problem.q1Key),
       answers: values,

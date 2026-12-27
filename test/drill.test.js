@@ -2327,6 +2327,128 @@ test("game tab helpers normalize routes, titles, and cooling remaining time", ()
   assert.equal(app.includes("else if (isGame() && !state.q1Active) renderGamePage();"), true);
 });
 
+test("game batch grading rejects empty daily 5, locks partial sets without check-in, and completes only 5/5", () => {
+  const items = [
+    { subject: "chinese", year: 115, number: 1, unit: "modern", answer: "A", key: "chinese:115-1" },
+    { subject: "english", year: 115, number: 2, unit: "eread", answer: "B", key: "english:115-2" },
+    { subject: "math", year: 115, number: 3, unit: "circle", answer: "C", key: "math:115-3" },
+    { subject: "nature", year: 115, number: 4, unit: "force", answer: "D", key: "nature:115-4" },
+    { subject: "social", year: 115, number: 5, unit: "law", answer: "A", key: "social:115-5" },
+  ];
+  const keys = items.map((item) => item.key);
+  const emptyDraft = saveDailyProgress(emptyQ1Store(), "2026-12-27", {
+    keys,
+    answers: ["", "", "", "", ""],
+    checked: [false, false, false, false, false],
+    completed: false,
+    correctCount: 0,
+  });
+  const empty = settleDailyBatch(emptyDraft, "2026-12-27", {
+    keys,
+    answers: ["", "", "", "", ""],
+    items,
+    mode: "mixed",
+    subject: "math",
+    variant: 0,
+    now: 1_700_000_000_000,
+  });
+  assert.equal(empty.rejected, true);
+  assert.equal(empty.alreadySettled, false);
+  assert.equal(empty.notices.includes("請至少作答 1 題再核對答案"), true);
+  assert.equal(empty.store.streak, 0);
+  assert.equal(empty.store.daily["2026-12-27"].completed, false);
+  assert.deepEqual(empty.store.daily["2026-12-27"].checked, [false, false, false, false, false]);
+  assert.equal(empty.store.subjectStats.chinese.attempted, 0);
+  assert.equal(empty.store.subjectStats.math.attempted, 0);
+  assert.deepEqual(empty.store.wrongBank, {});
+
+  const partialDraft = saveDailyProgress(emptyQ1Store(), "2026-12-27", {
+    keys,
+    answers: ["A", "C", "", "", ""],
+    checked: [false, false, false, false, false],
+    completed: false,
+    correctCount: 0,
+  });
+  const partial = settleDailyBatch(partialDraft, "2026-12-27", {
+    keys,
+    answers: ["A", "C", "", "", ""],
+    items,
+    mode: "mixed",
+    subject: "math",
+    variant: 0,
+    now: 1_700_000_000_000,
+  });
+  assert.equal(partial.rejected, false);
+  assert.equal(partial.alreadySettled, false);
+  assert.equal(partial.correctCount, 1);
+  assert.equal(partial.unansweredCount, 3);
+  assert.equal(partial.results[2].status, "unanswered");
+  assert.equal(partial.store.daily["2026-12-27"].completed, false);
+  assert.deepEqual(partial.store.daily["2026-12-27"].checked, [true, true, true, true, true]);
+  assert.equal(partial.store.streak, 0);
+  assert.equal(partial.store.lastCheckIn, "");
+  assert.equal(partial.notices.includes("需完成全部 5 題才算今日連勝打卡"), true);
+  assert.equal(partial.store.subjectStats.chinese.attempted, 1);
+  assert.equal(partial.store.subjectStats.chinese.correct, 1);
+  assert.equal(partial.store.subjectStats.english.attempted, 1);
+  assert.equal(partial.store.subjectStats.english.correct, 0);
+  assert.equal(partial.store.subjectStats.math.attempted, 0);
+  assert.equal(partial.store.subjectStats.nature.attempted, 0);
+  assert.equal(partial.store.subjectStats.social.attempted, 0);
+  assert.equal(partial.store.wrongBank["english:115-2"].wrongCount, 1);
+  assert.equal(partial.store.wrongBank["math:115-3"], undefined);
+  const partialAgain = settleDailyBatch(partial.store, "2026-12-27", {
+    keys,
+    answers: ["A", "C", "", "", ""],
+    items,
+    mode: "mixed",
+    subject: "math",
+    variant: 0,
+    now: 1_700_000_100_000,
+  });
+  assert.equal(partialAgain.alreadySettled, true);
+  assert.equal(partialAgain.store.streak, 0);
+  assert.equal(partialAgain.store.subjectStats.chinese.attempted, 1);
+  assert.equal(partialAgain.store.wrongBank["english:115-2"].wrongCount, 1);
+
+  const fullDraft = saveDailyProgress(emptyQ1Store(), "2026-12-27", {
+    keys,
+    answers: ["A", "B", "C", "D", "A"],
+    checked: [false, false, false, false, false],
+    completed: false,
+    correctCount: 0,
+  });
+  const full = settleDailyBatch(fullDraft, "2026-12-27", {
+    keys,
+    answers: ["A", "B", "C", "D", "A"],
+    items,
+    mode: "mixed",
+    subject: "math",
+    variant: 0,
+    now: 1_700_000_000_000,
+  });
+  assert.equal(full.rejected, false);
+  assert.equal(full.alreadySettled, false);
+  assert.equal(full.correctCount, 5);
+  assert.equal(full.unansweredCount, 0);
+  assert.equal(full.store.daily["2026-12-27"].completed, true);
+  assert.deepEqual(full.store.daily["2026-12-27"].checked, [true, true, true, true, true]);
+  assert.equal(full.store.streak, 1);
+  assert.equal(full.store.lastCheckIn, "2026-12-27");
+  const fullAgain = settleDailyBatch(full.store, "2026-12-27", {
+    keys,
+    answers: ["A", "B", "C", "D", "A"],
+    items,
+    mode: "mixed",
+    subject: "math",
+    variant: 0,
+    now: 1_700_000_100_000,
+  });
+  assert.equal(fullAgain.alreadySettled, true);
+  assert.equal(fullAgain.store.streak, 1);
+  assert.equal(fullAgain.store.subjectStats.math.attempted, 1);
+});
+
 test("game batch grading settles unanswered items once for daily 5 and revenge", () => {
   const items = [
     { subject: "chinese", year: 115, number: 1, unit: "modern", answer: "A", key: "chinese:115-1" },
@@ -2357,9 +2479,9 @@ test("game batch grading settles unanswered items once for daily 5 and revenge",
   assert.equal(first.correctCount, 2);
   assert.equal(first.unansweredCount, 1);
   assert.equal(first.results[2].status, "unanswered");
-  assert.equal(first.store.daily["2026-12-27"].completed, true);
+  assert.equal(first.store.daily["2026-12-27"].completed, false);
   assert.deepEqual(first.store.daily["2026-12-27"].checked, [true, true, true, true, true]);
-  assert.equal(first.store.streak, 1);
+  assert.equal(first.store.streak, 0);
   assert.equal(first.store.subjectStats.chinese.attempted, 1);
   assert.equal(first.store.subjectStats.chinese.correct, 1);
   assert.equal(first.store.subjectStats.english.attempted, 1);
@@ -2380,7 +2502,7 @@ test("game batch grading settles unanswered items once for daily 5 and revenge",
     now: 1_700_000_100_000,
   });
   assert.equal(second.alreadySettled, true);
-  assert.equal(second.store.streak, 1);
+  assert.equal(second.store.streak, 0);
   assert.equal(second.store.subjectStats.chinese.attempted, 1);
   assert.equal(second.store.subjectStats.english.attempted, 1);
   assert.equal(second.store.wrongBank["english:115-2"].wrongCount, 1);
@@ -2398,6 +2520,15 @@ test("game batch grading settles unanswered items once for daily 5 and revenge",
     { subject: "math", year: 115, number: 8, unit: "circle", answer: "B" },
     { subject: "chinese", year: 114, number: 6, unit: "modern", answer: "D" },
   ];
+  const revengeEmpty = settleRevengeBatch(revengeStore, {
+    items: revengeItems,
+    answers: ["", ""],
+    now: t0 + 72 * 60 * 60 * 1000,
+  });
+  assert.equal(revengeEmpty.rejected, true);
+  assert.equal(revengeEmpty.store.revengeCleared, 0);
+  assert.equal(revengeEmpty.store.subjectStats.math.attempted, 1);
+  assert.equal(revengeEmpty.notices.includes("請至少作答 1 題再核對答案"), true);
   const revengeFirst = settleRevengeBatch(revengeStore, {
     items: revengeItems,
     answers: ["B", ""],
@@ -2434,6 +2565,12 @@ test("game batch grading settles unanswered items once for daily 5 and revenge",
   assert.equal(app.includes("function batchCheckGameSet"), true);
   assert.equal(app.includes("settleDailyBatch"), true);
   assert.equal(app.includes("settleRevengeBatch"), true);
+  assert.equal(app.includes("請至少作答 1 題再核對答案"), true);
+  assert.equal(app.includes("需完成全部 5 題才算今日連勝打卡"), true);
+  assert.equal(app.includes("function syncDailyBatchFromStorage"), true);
+  assert.equal(app.includes("if (sameKeys && (isDailyBatchGraded(daily) || daily.completed && isDailyBatchGraded(daily))) return fresh;"), true);
+  assert.equal(app.includes("daily.completed"), true);
+  assert.equal(app.includes("compare.textContent = `你的答案 ${yours} · 正確答案 ${graded.answer || problem.answer?.letter || \"\"}`;"), true);
   assert.equal(app.includes('q1Button("全部核對", "check-all", "primary")'), false);
   assert.equal(html.includes("js/app.js?v=20261227g"), true);
   assert.equal(css.includes(".q1-explanations"), true);
