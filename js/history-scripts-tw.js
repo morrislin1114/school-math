@@ -80,7 +80,7 @@ function mapBase({ seaClass, landClass, cities = true } = {}) {
     { tag: "path", className: "ha-ridge", attrs: { d: RIDGE_PATH } },
     label(356, 168, "中央山脈", "ha-svg-label ha-ridge-label ha-land-name"),
     { tag: "ellipse", className: "ha-penghu", attrs: { cx: "248", cy: "198", rx: "10", ry: "6" } },
-    label(188, 178, "澎湖", "ha-svg-label ha-city-label ha-land-name"),
+    label(200, 188, "澎湖", "ha-svg-label ha-city-label ha-land-name"),
   ];
   if (cities) {
     nodes.push(
@@ -360,7 +360,7 @@ const JPTW_SCRIPT = {
           camphor(500, 96),
           { tag: "path", className: "ha-route ha-draw", attrs: { d: EXPORT_PATH, "marker-end": "url(#ha-arrow)" } },
           shipIcon("ha-ship ha-travel-export"),
-          label(456, 108, "糖・米・樟腦 → 日本", "ha-svg-label ha-muted"),
+          label(430, 86, "糖・米・樟腦 → 日本", "ha-svg-label ha-muted"),
           {
             tag: "g",
             className: "ha-mono ha-pop",
@@ -1031,8 +1031,8 @@ const POSTWAR_SCRIPT = {
       era: "1945–1949",
       title: "接收、二二八與戒嚴遷臺",
       durationSec: 12,
-      summary: "一九四五年戰後接收，社會氣氛很快緊繃。一九四七年爆發二二八事件。一九四九年中華民國政府遷臺，並頒布戒嚴令，此後進入長期戒嚴體制。",
-      narration: "一九四五年戰後接收，社會很快緊繃。一九四七年爆發二二八事件。一九四九年政府遷臺，並頒布戒嚴令。",
+      summary: "一九四五年戰後接收，社會氣氛很快緊繃。一九四七年爆發二二八事件。一九四九年五月頒布戒嚴令，年底政府遷臺，此後進入長期戒嚴體制。",
+      narration: "一九四五年戰後接收，社會很快緊繃。一九四七年爆發二二八事件。一九四九年五月頒布戒嚴令，年底政府遷臺。",
       keywords: ["戰後接收", "二二八事件", "政府遷臺", "戒嚴令", "1949"],
       hud: { year: "1945", event: "接收與戒嚴" },
       legend: [
@@ -1048,7 +1048,7 @@ const POSTWAR_SCRIPT = {
           shipAt(214, 146),
           site(318, 78, "二二八", -58, 4),
           noteCard(24, 86, 150, 70, ["1945 接收", "1947 二二八"]),
-          noteCard(430, 176, 176, 70, ["1949 遷臺", "頒布戒嚴令"]),
+          noteCard(430, 176, 176, 70, ["1949/5 戒嚴令", "年底政府遷臺"]),
           label(430, 108, "政府遷臺", "ha-svg-label ha-muted"),
         ],
       },

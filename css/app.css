@@ -1567,6 +1567,14 @@ body.q1-share-open {
 .ha-arrow-head { fill: #f0b45a; }
 .ha-rail { fill: none; stroke: #f4efe4; stroke-width: 3; stroke-dasharray: 2 5; }
 .ha-canal { fill: none; stroke: #6ec4ea; stroke-width: 3; stroke-dasharray: 10 6; }
+.ha-cn-land { fill: #d7c08a; stroke: #f0d7a2; stroke-width: 1.8; }
+.ha-korea, .ha-taiwan-isle { fill: #cbb892; stroke: #ead7b0; stroke-width: 1.2; }
+.ha-river { fill: none; stroke-width: 2.4; }
+.ha-river-huang { stroke: #e2c36a; }
+.ha-river-yangtze { stroke: #6ec4ea; }
+.ha-silk { fill: none; stroke: #f0b45a; stroke-width: 2; stroke-dasharray: 5 5; }
+.ha-wall { fill: none; stroke: #6d5430; stroke-width: 2.2; stroke-dasharray: 3 3; }
+.ha-hexi { fill: rgba(240, 180, 90, 0.22); }
 .ha-plain { fill: rgba(62, 168, 98, 0.18); }
 .ha-lake { fill: #4aa3c7; stroke: #d7f1fb; }
 .ha-beacon { fill: #f0b45a; }
