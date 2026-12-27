@@ -1,15 +1,17 @@
 // Original junior-high history animation scripts, keyed by social-studies unit id.
 // Taiwan units live in history-scripts-tw.js; China units live in history-scripts-cn.js;
-// world-history units live in history-scripts-world.js.
+// world-history units live in history-scripts-world.js; civics units live in civics-scripts.js.
 
-import { TW_HISTORY_SCRIPTS } from "./history-scripts-tw.js?v=20261227p";
-import { CN_HISTORY_SCRIPTS } from "./history-scripts-cn.js?v=20261227p";
-import { WORLD_HISTORY_SCRIPTS } from "./history-scripts-world.js?v=20261227p";
+import { TW_HISTORY_SCRIPTS } from "./history-scripts-tw.js?v=20261227q";
+import { CN_HISTORY_SCRIPTS } from "./history-scripts-cn.js?v=20261227q";
+import { WORLD_HISTORY_SCRIPTS } from "./history-scripts-world.js?v=20261227q";
+import { CIVICS_SCRIPTS } from "./civics-scripts.js?v=20261227q";
 
 const HISTORY_SCRIPTS = {
   ...TW_HISTORY_SCRIPTS,
   ...CN_HISTORY_SCRIPTS,
   ...WORLD_HISTORY_SCRIPTS,
+  ...CIVICS_SCRIPTS,
 };
 
 function sceneNarrationText(scene) {

@@ -1664,6 +1664,96 @@ body.q1-share-open {
 .ha-hud-event-text { fill: #ffd2c6; }
 .ha-compass-label { text-anchor: middle; fill: #f0b45a; }
 
+.history-anim[data-domain="civics"] {
+  border-color: #4a6d86;
+  background: linear-gradient(#15202c, #1d3144);
+}
+.history-anim[data-domain="civics"] .ha-era { color: #7ed0c6; }
+.history-anim[data-domain="civics"] .ha-html-year {
+  color: #9ee0d8;
+  background: #0d1c28;
+  border-color: #3d9b8f;
+}
+.history-anim[data-domain="civics"] .ha-html-event {
+  color: #d7ecff;
+  background: #17324a;
+  border-color: #6aa7d8;
+}
+.history-anim[data-domain="civics"] .ha-stage {
+  border-color: #4d6d84;
+  background: #101b28;
+}
+.history-anim[data-domain="civics"] .ha-chip {
+  background: #173044;
+  color: #c9e7f5;
+}
+
+.ha-cv-canvas { fill: #132333; }
+.ha-cv-grid { stroke: rgba(156, 188, 214, 0.16); stroke-width: 0.8; }
+.ha-cv-frame { fill: none; stroke: rgba(126, 176, 206, 0.38); stroke-width: 1.4; }
+.ha-cv-node rect:first-child { fill: #24384c; stroke: #9fc0d6; stroke-width: 1.5; }
+.ha-cv-accent { fill: #7ed0c6; stroke: none; }
+.ha-cv-principle rect:first-child { fill: #21425a; stroke: #8ec0dc; }
+.ha-cv-principle .ha-cv-accent { fill: #8ec0dc; }
+.ha-cv-people rect:first-child { fill: #1d4a48; stroke: #7ad4c6; }
+.ha-cv-people .ha-cv-accent { fill: #7ad4c6; }
+.ha-cv-gov rect:first-child { fill: #4a3820; stroke: #ebc57a; }
+.ha-cv-gov .ha-cv-accent { fill: #ebc57a; }
+.ha-cv-auth rect:first-child { fill: #1d4660; stroke: #7ed0f0; }
+.ha-cv-auth .ha-cv-accent { fill: #7ed0f0; }
+.ha-cv-watch rect:first-child { fill: #5a342c; stroke: #f0a080; }
+.ha-cv-watch .ha-cv-accent { fill: #f0a080; }
+.ha-cv-president rect:first-child { fill: #4a4020; stroke: #f0d48a; }
+.ha-cv-president .ha-cv-accent { fill: #f0d48a; }
+.ha-cv-exec rect:first-child { fill: #4a3820; stroke: #ebc57a; }
+.ha-cv-exec .ha-cv-accent { fill: #ebc57a; }
+.ha-cv-legis rect:first-child { fill: #1d4060; stroke: #7eb8e6; }
+.ha-cv-legis .ha-cv-accent { fill: #7eb8e6; }
+.ha-cv-jud rect:first-child { fill: #3a3058; stroke: #c4aaf0; }
+.ha-cv-jud .ha-cv-accent { fill: #c4aaf0; }
+.ha-cv-exam rect:first-child { fill: #244830; stroke: #8fd08c; }
+.ha-cv-exam .ha-cv-accent { fill: #8fd08c; }
+.ha-cv-control rect:first-child { fill: #4a2c3c; stroke: #f0a0bc; }
+.ha-cv-control .ha-cv-accent { fill: #f0a0bc; }
+.ha-cv-foot rect:first-child { fill: #1a3346; stroke: #9fc0d6; }
+.ha-cv-foot .ha-cv-accent { fill: #8fb4cc; }
+.ha-cv-node .ha-card-label { fill: #f4f7fb; }
+.ha-cv-arrow {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-dasharray: 7 5;
+}
+.ha-cv-arrow.ha-cv-arrow-teal { stroke: #6ec4b8; }
+.ha-cv-arrow.ha-cv-arrow-amber { stroke: #e0b56a; }
+.ha-cv-arrow.ha-cv-arrow-blue { stroke: #6aa7d8; }
+marker .ha-cv-arrow-teal, path.ha-cv-arrow-teal:not(.ha-cv-arrow) { fill: #6ec4b8; stroke: none; }
+marker .ha-cv-arrow-amber, path.ha-cv-arrow-amber:not(.ha-cv-arrow) { fill: #e0b56a; stroke: none; }
+marker .ha-cv-arrow-blue, path.ha-cv-arrow-blue:not(.ha-cv-arrow) { fill: #6aa7d8; stroke: none; }
+.ha-cv-flow { stroke: #102033; stroke-width: 1; }
+.ha-cv-dot-teal { fill: #9ee0d8; }
+.ha-cv-dot-amber { fill: #f0d7a2; }
+.ha-cv-dot-blue { fill: #b7dcff; }
+.ha-cv-flow-s1-auth,
+.ha-cv-flow-s1-watch,
+.ha-cv-flow-s2-appoint,
+.ha-cv-flow-s3-check,
+.ha-cv-flow-s3-review,
+.ha-cv-flow-s4-local,
+.ha-cv-flow-s5-party,
+.ha-cv-flow-s5-group,
+.ha-cv-flow-s5-civic {
+  offset-rotate: 0deg;
+  animation: ha-travel 4.8s linear infinite;
+}
+.ha-cv-flow-s1-auth { offset-path: path("M184 150 C 208 122, 220 110, 236 110"); }
+.ha-cv-flow-s1-watch { offset-path: path("M456 198 C 444 230, 424 238, 404 238"); }
+.ha-cv-flow-s2-appoint { offset-path: path("M320 88 L 320 194"); }
+.ha-cv-flow-s3-check { offset-path: path("M182 62 L 206 62"); }
+.ha-cv-flow-s3-review { offset-path: path("M458 276 L 434 276"); }
+.ha-cv-flow-s4-local { offset-path: path("M250 160 L 160 196"); }
+.ha-cv-flow-s5-party { offset-path: path("M110 122 L 250 214"); }
+.ha-cv-flow-s5-group { offset-path: path("M320 122 L 320 214"); }
+.ha-cv-flow-s5-civic { offset-path: path("M530 122 L 390 214"); }
 .ha-summary {
   margin: 10px 0 8px;
   line-height: 1.65;
@@ -1851,6 +1941,7 @@ body.q1-share-open {
 .history-anim.is-reduced-motion .ha-tick-min,
 .history-anim.is-reduced-motion .ha-flag-out,
 .history-anim.is-reduced-motion .ha-flag-in,
+.history-anim.is-reduced-motion .ha-cv-flow,
 .history-anim.is-reduced-motion .ha-progress-bar {
   animation: none;
   transition: none;
@@ -1861,7 +1952,7 @@ body.q1-share-open {
   .ha-travel-rail, .ha-travel-sea, .ha-travel-export, .ha-travel-land-n, .ha-travel-land-s,
   .ha-travel-south, .ha-travel-air, .ha-pulse, .ha-beacon, .ha-flame, .ha-bolt, .ha-draw,
   .ha-flow, .ha-spin, .ha-pop, .ha-year-tick, .ha-grid-expand, .ha-plain-grow, .ha-radar-ring,
-  .ha-tick-hour, .ha-tick-min, .ha-flag-out, .ha-flag-in {
+  .ha-tick-hour, .ha-tick-min, .ha-flag-out, .ha-flag-in, .ha-cv-flow {
     animation: none;
   }
   .ha-progress-bar { transition: none; }

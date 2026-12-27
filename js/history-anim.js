@@ -1,6 +1,6 @@
 // Reusable SVG history player. Scene content lives in history-scripts.js.
 
-import HistoryScripts from "./history-scripts.js?v=20261227p";
+import HistoryScripts from "./history-scripts.js?v=20261227q";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const ALLOWED_TAGS = new Set([
@@ -573,7 +573,7 @@ function renderSceneSvg(scene) {
     focusable: "false",
   }, "ha-svg");
   const title = svgEl("title");
-  title.textContent = scene && scene.title ? scene.title : "歷史動畫";
+  title.textContent = scene && scene.title ? scene.title : "單元動畫";
   svg.append(title);
   const nodes = Array.isArray(visual.nodes) ? visual.nodes : [];
   nodes.forEach((spec) => {
@@ -633,16 +633,20 @@ function mount(host, options = {}) {
   host.hidden = false;
   host.classList.add("history-anim", "no-print");
   host.dataset.unit = script.unit || "";
+  host.dataset.domain = script.domain ? String(script.domain) : "history";
   if (reduced) host.classList.add("is-reduced-motion");
   else host.classList.remove("is-reduced-motion");
   clearNode(host);
 
+  const panelTitle = script.panelTitle && String(script.panelTitle).trim()
+    ? String(script.panelTitle).trim()
+    : "1 分鐘看懂這段歷史";
   const header = document.createElement("div");
   header.className = "ha-header";
   const heading = document.createElement("h2");
   heading.className = "ha-heading";
   heading.id = "history-anim-heading";
-  heading.textContent = "🎬 1 分鐘看懂這段歷史";
+  heading.textContent = `🎬 ${panelTitle}`;
   const toggle = button("收合", "toggle", "btn ghost ha-toggle");
   toggle.setAttribute("aria-expanded", "true");
   toggle.setAttribute("aria-controls", "history-anim-body");
@@ -869,6 +873,7 @@ function mount(host, options = {}) {
       clearNode(host);
       host.hidden = true;
       host.dataset.unit = "";
+      host.dataset.domain = "";
       host.dataset.playing = "0";
       host.dataset.ended = "0";
       host.dataset.narration = "0";
