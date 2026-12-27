@@ -115,6 +115,8 @@ html:not([data-track="cap"]):not([data-track="papers"]) #nav-drill,
   border-bottom: 1px solid #ddcfb8;
 }
 
+.filter-bar[hidden] { display: none; }
+
 .filter-field {
   display: flex;
   align-items: center;

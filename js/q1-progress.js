@@ -51,7 +51,7 @@ export function emptyQ1Store() {
 }
 
 export function isIsoDate(value) {
-  if (!DATE_RE.test(value || "")) return false;
+  if (typeof value !== "string" || !DATE_RE.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(year, month - 1, day);
   return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
@@ -234,6 +234,9 @@ export function applyVisit(store, today) {
   const next = cloneStore(store);
   const notices = [];
   if (!isIsoDate(today)) return { store: next, notices, consumed: 0, reset: false };
+  if (next.lastCheckIn && today < next.lastCheckIn) {
+    return { store: next, notices, consumed: 0, reset: false };
+  }
   if (next.checkIns.includes(today) || next.frozenDates.includes(today)) {
     return { store: next, notices, consumed: 0, reset: false };
   }
@@ -281,10 +284,17 @@ export function completeCheckIn(store, today, payload = {}) {
   if (!isIsoDate(today)) {
     return { store: next, notices, awarded, consumed: visited.consumed, alreadyDone: false, reset: visited.reset };
   }
+  if (next.lastCheckIn && today < next.lastCheckIn) {
+    return { store: next, notices, awarded: 0, consumed: 0, alreadyDone: true, reset: false, ignored: true };
+  }
+  const previous = next.daily[today] || {};
   const daily = sanitizeDaily({
-    ...(next.daily[today] || {}),
+    ...previous,
     ...payload,
     completed: true,
+    correctCount: typeof payload.correctCount === "number"
+      ? payload.correctCount
+      : (typeof previous.correctCount === "number" ? previous.correctCount : 0),
   });
   next.daily[today] = daily;
   if (next.checkIns.includes(today) || next.lastCheckIn === today) {
@@ -312,13 +322,68 @@ export function landingStatus(store, today) {
     done,
     streak: store.streak || 0,
     shields: store.shields || 0,
-    correctCount: daily?.correctCount || 0,
+    correctCount: typeof daily?.correctCount === "number" ? daily.correctCount : 0,
     label: done ? "已完成 5/5" : `${checked}/5`,
   };
 }
 
 function storageAvailable(storage) {
   return Boolean(storage && typeof storage.getItem === "function" && typeof storage.setItem === "function");
+}
+
+export function q1StoresEqual(left, right) {
+  return JSON.stringify(sanitizeQ1Store(left)) === JSON.stringify(sanitizeQ1Store(right));
+}
+
+function mergeDaily(fresh, local) {
+  if (!fresh) return local;
+  if (!local) return fresh;
+  const sameKeys = Array.isArray(fresh.keys) && Array.isArray(local.keys) && fresh.keys.join("|") === local.keys.join("|");
+  const completed = Boolean(fresh.completed || local.completed);
+  const correctCount = fresh.completed
+    ? (typeof fresh.correctCount === "number" ? fresh.correctCount : 0)
+    : local.completed
+      ? (typeof local.correctCount === "number" ? local.correctCount : 0)
+      : (typeof local.correctCount === "number" ? local.correctCount : (typeof fresh.correctCount === "number" ? fresh.correctCount : 0));
+  return sanitizeDaily({
+    keys: local.keys?.length ? local.keys : fresh.keys,
+    answers: sameKeys
+      ? local.answers.map((value, index) => value || fresh.answers[index] || "")
+      : (local.keys?.length ? local.answers : fresh.answers),
+    checked: sameKeys
+      ? local.checked.map((value, index) => Boolean(value || fresh.checked[index]))
+      : (local.keys?.length ? local.checked : fresh.checked),
+    mode: local.mode || fresh.mode,
+    subject: local.subject || fresh.subject,
+    variant: Number.isInteger(local.variant) ? local.variant : fresh.variant,
+    completed,
+    correctCount,
+  });
+}
+
+export function mergeQ1Stores(freshRaw, localRaw) {
+  const fresh = sanitizeQ1Store(freshRaw);
+  const local = sanitizeQ1Store(localRaw);
+  const lastCheckIn = [fresh.lastCheckIn, local.lastCheckIn].filter(Boolean).sort().pop() || "";
+  const primary = (local.lastCheckIn || "") > (fresh.lastCheckIn || "") ? local : fresh;
+  const daily = { ...fresh.daily };
+  for (const [date, entry] of Object.entries(local.daily)) {
+    daily[date] = mergeDaily(fresh.daily[date], entry);
+  }
+  return sanitizeQ1Store({
+    version: Q1_VERSION,
+    streak: primary.streak,
+    bestStreak: Math.max(fresh.bestStreak, local.bestStreak),
+    shields: primary.shields,
+    frozenDates: uniqueDates([...fresh.frozenDates, ...local.frozenDates]),
+    lastCheckIn,
+    checkIns: uniqueDates([...fresh.checkIns, ...local.checkIns]),
+    daily,
+  });
+}
+
+export function recordQ1CheckIn(store, today, payload = {}) {
+  return completeCheckIn(store, today, payload);
 }
 
 export function loadQ1Store(storage, { selftest = false } = {}) {
@@ -335,15 +400,34 @@ export function loadQ1Store(storage, { selftest = false } = {}) {
 export function saveQ1Store(storage, store, { selftest = false } = {}) {
   if (selftest) return false;
   if (!storageAvailable(storage)) return false;
-  const clean = sanitizeQ1Store(store);
-  storage.setItem(Q1_STORAGE_KEY, JSON.stringify(clean));
-  return true;
+  try {
+    const clean = sanitizeQ1Store(store);
+    storage.setItem(Q1_STORAGE_KEY, JSON.stringify(clean));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function readRawQ1(storage, { selftest = false } = {}) {
   if (selftest) return null;
   if (!storageAvailable(storage)) return null;
-  return storage.getItem(Q1_STORAGE_KEY);
+  try {
+    return storage.getItem(Q1_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function removeQ1Store(storage, { selftest = false } = {}) {
+  if (selftest) return false;
+  if (!storage || typeof storage.removeItem !== "function") return false;
+  try {
+    storage.removeItem(Q1_STORAGE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const Q1Progress = {
@@ -372,10 +456,14 @@ const Q1Progress = {
   isDailyComplete,
   saveDailyProgress,
   completeCheckIn,
+  recordQ1CheckIn,
   landingStatus,
+  q1StoresEqual,
+  mergeQ1Stores,
   loadQ1Store,
   saveQ1Store,
   readRawQ1,
+  removeQ1Store,
 };
 
 if (typeof window !== "undefined") {

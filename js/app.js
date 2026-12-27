@@ -24,13 +24,16 @@ import { ENGLISH_DOMAIN, ENGLISH_DOMAIN_ORDER, ENGLISH_ITEMS, ENGLISH_UNITS, eng
 import { SOCIAL_DOMAIN, SOCIAL_DOMAIN_ORDER, SOCIAL_ITEMS, SOCIAL_UNITS, socialExamFocus, socialItemsByUnit } from "./social-topics.js";
 import {
   Q1_MIXED_SUBJECTS,
+  Q1_STORAGE_KEY,
   Q1_SUBJECT_LABELS,
   applyVisit,
   checkedCount,
   completeCheckIn,
   landingStatus,
   loadQ1Store,
+  mergeQ1Stores,
   pickDaily5,
+  q1StoresEqual,
   saveDailyProgress,
   saveQ1Store,
   subjectUsesKatex,
@@ -92,10 +95,13 @@ const socialBankLoader = createSocialBankLoader(() => import("./cap-social-bank.
 const englishBankLoader = createEnglishBankLoader(() => import("./cap-english-bank.js"));
 const chineseBankLoader = createChineseBankLoader(() => import("./cap-chinese-bank.js"));
 let store = loadStore();
-let q1Store = loadQ1Store(typeof localStorage === "undefined" ? null : localStorage, { selftest: SELFTEST });
+let q1Store = loadQ1Store(SELFTEST ? null : browserStorage(), { selftest: SELFTEST });
 let q1Notices = [];
 let q1Busy = false;
+let q1Restoring = false;
+let q1StorageNotice = "";
 let plainRenderSubject = "";
+const q1Gate = createRequestGate();
 
 const filterEl = document.getElementById("filter-bar");
 const mastEl = document.getElementById("mast");
@@ -109,6 +115,7 @@ syncNavHeight();
 window.addEventListener("resize", syncNavHeight);
 problemsEl.addEventListener("input", onInput);
 problemsEl.addEventListener("keydown", onKeydown);
+window.addEventListener("storage", onQ1Storage);
 
 const preview = params.get("preview");
 if (preview === "blank" || preview === "key") {
@@ -868,6 +875,7 @@ function markNav() {
 }
 
 function renderPapers() {
+  invalidateQ1Load();
   state.q1Active = false;
   normalizePaperDoc();
   ensurePaperFocus();
@@ -1528,7 +1536,11 @@ function renderProblems() {
     if (problem.lead) card.insertBefore(leadLine(problem), body);
     problemsEl.append(card);
     const drafted = choice ? selected : input.value.trim();
-    if (drafted) applyCheck(card, problem, drafted, false);
+    if (state.q1Active) {
+      if (drafted && q1Daily?.checked?.[index]) applyCheck(card, problem, drafted, false);
+    } else if (drafted) {
+      applyCheck(card, problem, drafted, false);
+    }
   });
   paintProgress();
 }
@@ -1778,6 +1790,7 @@ function selectTrack(track, subject = "", view = "") {
   const samePapers = track === "papers" && nextSubject === state.paperSubject && (
     nextView === "year" ? state.paperView === "year" : nextView === "focus" ? state.paperView === "focus" : state.paperView === "unit"
   );
+  invalidateQ1Load();
   const leavingQ1 = state.q1Active;
   if (leavingQ1) state.q1Active = false;
   if (track === state.track && (track !== "papers" || samePapers) && (track !== "cap" || nextCapSubject === state.capSubject)) {
@@ -1912,6 +1925,8 @@ function selectTrack(track, subject = "", view = "") {
 
 async function selectCapSubject(subject) {
   if (!isCap()) return;
+  invalidateQ1Load();
+  if (state.q1Active) state.q1Active = false;
   const next = normalizeCapSubject(subject);
   if (next === state.capSubject) {
     capSubjectGate.next();
@@ -2044,6 +2059,8 @@ function selectPaperItem(year, label) {
 
 function selectUnit(unitId) {
   if (!units().some((unit) => unit.id === unitId)) return;
+  invalidateQ1Load();
+  if (state.q1Active) state.q1Active = false;
   ensurePracticeDate();
   state.unitId = unitId;
   state.variant = store.variant[variantKey()] || 0;
@@ -2052,6 +2069,8 @@ function selectUnit(unitId) {
 
 function selectCapYear(year) {
   if (!isCap()) return;
+  invalidateQ1Load();
+  if (state.q1Active) state.q1Active = false;
   ensurePracticeDate();
   const allowed = currentCapYears();
   state.capYear = allowed.includes(year) ? year : 0;
@@ -2077,6 +2096,8 @@ function chooseOption(trigger) {
 }
 
 function shiftDate(amount) {
+  invalidateQ1Load();
+  if (state.q1Active) state.q1Active = false;
   const next = addDays(ensurePracticeDate(), amount);
   if (amount > 0 && next > todayIso()) return;
   state.date = next;
@@ -2086,6 +2107,8 @@ function shiftDate(amount) {
 }
 
 function goToday() {
+  invalidateQ1Load();
+  if (state.q1Active) state.q1Active = false;
   state.date = todayIso();
   state.unitId = dayUnit().id;
   state.variant = store.variant[variantKey()] || 0;
@@ -2093,6 +2116,8 @@ function goToday() {
 }
 
 function shiftVariant(amount) {
+  invalidateQ1Load();
+  if (state.q1Active) state.q1Active = false;
   if (isCap() && amount > 0 && currentCapPool(state.unitId, state.capYear).length <= 10) return;
   state.variant = Math.max(0, state.variant + amount);
   renderAll();
@@ -2162,6 +2187,7 @@ function toggleReveal(card) {
 function saveDrafts() {
   const values = [...problemsEl.querySelectorAll(".card")].map((card) => cardAnswerValue(card));
   if (state.q1Active) {
+    if (q1Restoring) return;
     persistQ1Answers(values);
     return;
   }
@@ -2177,6 +2203,7 @@ function saveOpen() {
 
 function paintProgress() {
   if (state.q1Active) {
+    if (q1Restoring) return;
     paintQ1Progress();
     return;
   }
@@ -3025,8 +3052,57 @@ async function runSelftest() {
   }
 }
 
-function persistQ1Store() {
-  saveQ1Store(typeof localStorage === "undefined" ? null : localStorage, q1Store, { selftest: SELFTEST });
+function browserStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    q1StorageNotice = "這台裝置目前無法使用本機儲存，今日快刷進度只會留在這次開啟。";
+    return null;
+  }
+}
+
+function q1Storage() {
+  return browserStorage();
+}
+
+function noteQ1StorageFailure() {
+  q1StorageNotice = "這台裝置目前無法寫入本機儲存，今日快刷進度只會留在這次開啟。";
+  if (!q1Notices.includes(q1StorageNotice)) q1Notices = [...q1Notices, q1StorageNotice];
+}
+
+function persistQ1Store({ force = false } = {}) {
+  if (SELFTEST) return false;
+  const storage = q1Storage();
+  const fresh = loadQ1Store(storage, { selftest: SELFTEST });
+  const merged = mergeQ1Stores(fresh, q1Store);
+  if (!force && q1StoresEqual(fresh, merged) && readRawPresent(storage)) {
+    q1Store = merged;
+    return true;
+  }
+  const saved = saveQ1Store(storage, merged, { selftest: SELFTEST });
+  if (!saved) noteQ1StorageFailure();
+  q1Store = merged;
+  return saved;
+}
+
+function readRawPresent(storage) {
+  try {
+    return Boolean(storage && storage.getItem(Q1_STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
+function commitQ1Store(mutator) {
+  if (SELFTEST) {
+    q1Store = mutator(q1Store);
+    return q1Store;
+  }
+  const fresh = loadQ1Store(q1Storage(), { selftest: SELFTEST });
+  const base = mergeQ1Stores(fresh, q1Store);
+  q1Store = mutator(base);
+  persistQ1Store({ force: true });
+  return q1Store;
 }
 
 function syncQ1Visit() {
@@ -3035,10 +3111,29 @@ function syncQ1Visit() {
     q1Notices = [];
     return;
   }
+  const before = loadQ1Store(q1Storage(), { selftest: SELFTEST });
+  q1Store = mergeQ1Stores(before, q1Store);
   const result = applyVisit(q1Store, todayIso());
   q1Store = result.store;
   if (result.notices.length) q1Notices = result.notices;
-  persistQ1Store();
+  if (!q1StoresEqual(before, q1Store)) persistQ1Store({ force: true });
+}
+
+function onQ1Storage(event) {
+  if (SELFTEST) return;
+  if (!event || event.key !== Q1_STORAGE_KEY) return;
+  q1Store = loadQ1Store(q1Storage(), { selftest: SELFTEST });
+  if (state.q1Active) {
+    renderQ1Toolbar();
+    paintQ1Progress();
+  } else if (!isPapers()) {
+    renderQ1Card();
+  }
+}
+
+function invalidateQ1Load() {
+  q1Gate.next();
+  q1Busy = false;
 }
 
 function hideQ1Card() {
@@ -3079,8 +3174,8 @@ function renderQ1Card() {
   const notice = document.createElement("p");
   notice.className = "q1-notice";
   notice.setAttribute("role", "status");
-  notice.textContent = q1Notices.join(" ");
-  if (!q1Notices.length) notice.hidden = true;
+  notice.textContent = [...q1Notices, q1StorageNotice].filter(Boolean).join(" ");
+  if (!notice.textContent) notice.hidden = true;
   const actions = document.createElement("div");
   actions.className = "q1-actions";
   actions.append(q1Button(status.done ? "再看今日快刷" : "開始 5 分鐘快刷", "q1-start", "primary"));
@@ -3148,26 +3243,29 @@ function restoreQ1Selection() {
 }
 
 async function startQ1Drill() {
-  if (q1Busy) return;
+  const reqId = q1Gate.next();
   q1Busy = true;
   try {
     if (!state.q1Active) saveDrafts();
     restoreQ1Selection();
     setNatureLoadNote("載入今日快刷題庫中…");
     await ensureQ1Banks(state.q1Mode, state.q1Subject);
+    if (!q1Gate.isCurrent(reqId)) return;
     state.q1Active = true;
     setNatureLoadNote("");
     renderQ1Drill();
   } catch (error) {
     console.error(error);
+    if (!q1Gate.isCurrent(reqId)) return;
     state.q1Active = false;
     setNatureLoadNote("今日快刷題庫載入失敗，請再試一次", true);
   } finally {
-    q1Busy = false;
+    if (q1Gate.isCurrent(reqId)) q1Busy = false;
   }
 }
 
 function exitQ1Drill() {
+  invalidateQ1Load();
   state.q1Active = false;
   setNatureLoadNote("");
   if (isPapers()) renderPapers();
@@ -3175,62 +3273,87 @@ function exitQ1Drill() {
 }
 
 async function reshuffleQ1() {
-  if (!state.q1Active || q1Busy) return;
+  if (!state.q1Active) return;
+  const previous = { mode: state.q1Mode, subject: state.q1Subject, variant: state.q1Variant };
   state.q1Variant += 1;
-  await reloadQ1Problems();
+  const ok = await reloadQ1Problems();
+  if (!ok) {
+    state.q1Mode = previous.mode;
+    state.q1Subject = previous.subject;
+    state.q1Variant = previous.variant;
+  }
 }
 
 async function setQ1Mode(mode) {
   if (mode !== "mixed" && mode !== "single") return;
+  const previous = { mode: state.q1Mode, subject: state.q1Subject, variant: state.q1Variant };
   state.q1Mode = mode;
   state.q1Variant = 0;
   if (!state.q1Active) {
     renderQ1Card();
     return;
   }
-  await reloadQ1Problems();
+  const ok = await reloadQ1Problems();
+  if (!ok) {
+    state.q1Mode = previous.mode;
+    state.q1Subject = previous.subject;
+    state.q1Variant = previous.variant;
+    if (state.q1Active) renderQ1Toolbar();
+  }
 }
 
 async function setQ1Subject(subject) {
   if (!Q1_MIXED_SUBJECTS.includes(subject)) return;
+  const previous = { mode: state.q1Mode, subject: state.q1Subject, variant: state.q1Variant };
   state.q1Subject = subject;
   state.q1Mode = "single";
   state.q1Variant = 0;
   if (!state.q1Active) return;
-  await reloadQ1Problems();
+  const ok = await reloadQ1Problems();
+  if (!ok) {
+    state.q1Mode = previous.mode;
+    state.q1Subject = previous.subject;
+    state.q1Variant = previous.variant;
+    if (state.q1Active) renderQ1Toolbar();
+  }
 }
 
 async function reloadQ1Problems() {
-  if (q1Busy) return;
+  const reqId = q1Gate.next();
   q1Busy = true;
   try {
     setNatureLoadNote("載入今日快刷題庫中…");
     await ensureQ1Banks(state.q1Mode, state.q1Subject);
+    if (!q1Gate.isCurrent(reqId) || !state.q1Active) return false;
     setNatureLoadNote("");
     renderQ1Drill();
+    return true;
   } catch (error) {
     console.error(error);
+    if (!q1Gate.isCurrent(reqId)) return false;
     setNatureLoadNote("今日快刷題庫載入失敗，請再試一次", true);
+    return false;
   } finally {
-    q1Busy = false;
+    if (q1Gate.isCurrent(reqId)) q1Busy = false;
   }
 }
 
 function persistQ1Answers(values) {
   const today = todayIso();
-  const daily = todayDaily(q1Store, today) || {};
   const checked = [...problemsEl.querySelectorAll(".card")].map((card) => card.dataset.status === "ok" || card.dataset.status === "bad");
-  q1Store = saveDailyProgress(q1Store, today, {
-    keys: state.problems.map((problem) => problem.q1Key),
-    answers: values,
-    checked,
-    mode: state.q1Mode,
-    subject: state.q1Subject,
-    variant: state.q1Variant,
-    completed: Boolean(daily.completed),
-    correctCount: daily.correctCount || 0,
+  commitQ1Store((base) => {
+    const daily = todayDaily(base, today) || {};
+    return saveDailyProgress(base, today, {
+      keys: state.problems.map((problem) => problem.q1Key),
+      answers: values,
+      checked,
+      mode: state.q1Mode,
+      subject: state.q1Subject,
+      variant: state.q1Variant,
+      completed: Boolean(daily.completed),
+      correctCount: typeof daily.correctCount === "number" ? daily.correctCount : 0,
+    });
   });
-  persistQ1Store();
 }
 
 function paintQ1Progress() {
@@ -3248,21 +3371,24 @@ function paintQ1Progress() {
     const already = Boolean(todayDaily(q1Store, today)?.completed) || q1Store.checkIns.includes(today);
     persistQ1Answers(answers);
     if (!already) {
-      const result = completeCheckIn(q1Store, today, {
-        keys: state.problems.map((problem) => problem.q1Key),
-        answers,
-        checked: [true, true, true, true, true],
-        mode: state.q1Mode,
-        subject: state.q1Subject,
-        variant: state.q1Variant,
-        correctCount: correct,
+      commitQ1Store((base) => {
+        const result = completeCheckIn(base, today, {
+          keys: state.problems.map((problem) => problem.q1Key),
+          answers,
+          checked: [true, true, true, true, true],
+          mode: state.q1Mode,
+          subject: state.q1Subject,
+          variant: state.q1Variant,
+          correctCount: correct,
+        });
+        q1Notices = result.notices;
+        return result.store;
       });
-      q1Store = result.store;
-      q1Notices = result.notices;
-      persistQ1Store();
     } else {
-      q1Store = saveDailyProgress(q1Store, today, { correctCount: todayDaily(q1Store, today)?.correctCount || correct, completed: true });
-      persistQ1Store();
+      commitQ1Store((base) => saveDailyProgress(base, today, {
+        correctCount: correct,
+        completed: true,
+      }));
     }
     score.textContent = `答對 ${correct} / 5 · 今日打卡完成`;
   }
@@ -3270,8 +3396,8 @@ function paintQ1Progress() {
   streak.textContent = `連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
   const notice = document.getElementById("q1-notice");
   if (notice) {
-    notice.hidden = !q1Notices.length;
-    notice.textContent = q1Notices.join(" ");
+    notice.textContent = [...q1Notices, q1StorageNotice].filter(Boolean).join(" ");
+    notice.hidden = !notice.textContent;
   }
   const meta = q1El?.querySelector(".q1-meta");
   if (meta) {
@@ -3291,19 +3417,20 @@ function renderQ1Drill() {
   });
   state.problems = picked.map(q1ToProblem);
   state.error = "";
-  const daily = todayDaily(q1Store, today);
-  const sameSet = daily && Array.isArray(daily.keys) && daily.keys.join("|") === picked.map((item) => item.key).join("|");
-  q1Store = saveDailyProgress(q1Store, today, {
-    keys: picked.map((item) => item.key),
-    answers: sameSet ? daily.answers : ["", "", "", "", ""],
-    checked: sameSet ? daily.checked : [false, false, false, false, false],
-    mode: state.q1Mode,
-    subject: state.q1Subject,
-    variant: state.q1Variant,
-    completed: Boolean(daily?.completed),
-    correctCount: daily?.correctCount || 0,
+  commitQ1Store((base) => {
+    const latest = todayDaily(base, today);
+    const latestSame = latest && Array.isArray(latest.keys) && latest.keys.join("|") === picked.map((item) => item.key).join("|");
+    return saveDailyProgress(base, today, {
+      keys: picked.map((item) => item.key),
+      answers: latestSame ? latest.answers : ["", "", "", "", ""],
+      checked: latestSame ? latest.checked : [false, false, false, false, false],
+      mode: state.q1Mode,
+      subject: state.q1Subject,
+      variant: state.q1Variant,
+      completed: Boolean(latest?.completed),
+      correctCount: typeof latest?.correctCount === "number" ? latest.correctCount : 0,
+    });
   });
-  persistQ1Store();
 
   problemsEl.hidden = false;
   const paperPanel = document.getElementById("paper-panel");
@@ -3316,7 +3443,9 @@ function renderQ1Drill() {
   renderQ1Toolbar();
   markNav();
   renderProblems();
-  restoreQ1Drafts(sameSet ? daily : null);
+  const restored = todayDaily(q1Store, today);
+  const restoredSame = restored && Array.isArray(restored.keys) && restored.keys.join("|") === picked.map((item) => item.key).join("|");
+  restoreQ1Drafts(restoredSame ? restored : null);
   paintQ1Progress();
   document.title = "今日 5 題快刷";
   document.body.dataset.track = state.track;
@@ -3325,15 +3454,20 @@ function renderQ1Drill() {
 
 function restoreQ1Drafts(daily) {
   if (!daily) return;
-  const cards = [...problemsEl.querySelectorAll(".card")];
-  cards.forEach((card, index) => {
-    const letter = daily.answers?.[index] || "";
-    if (letter) {
-      const button = card.querySelector(`[data-choice='${letter}']`);
-      if (button) chooseOption(button);
-    }
-    if (daily.checked?.[index] && letter) applyCheck(card, state.problems[index], letter, false);
-  });
+  q1Restoring = true;
+  try {
+    const cards = [...problemsEl.querySelectorAll(".card")];
+    cards.forEach((card, index) => {
+      const letter = daily.answers?.[index] || "";
+      if (letter) {
+        const button = card.querySelector(`[data-choice='${letter}']`);
+        if (button) chooseOption(button);
+      }
+      if (daily.checked?.[index] === true && letter) applyCheck(card, state.problems[index], letter, false);
+    });
+  } finally {
+    q1Restoring = false;
+  }
 }
 
 function renderQ1Mast() {
@@ -3396,8 +3530,8 @@ function renderQ1Toolbar() {
   notice.id = "q1-notice";
   notice.className = "q1-notice";
   notice.setAttribute("role", "status");
-  notice.textContent = q1Notices.join(" ");
-  if (!q1Notices.length) notice.hidden = true;
+  notice.textContent = [...q1Notices, q1StorageNotice].filter(Boolean).join(" ");
+  if (!notice.textContent) notice.hidden = true;
   q1El.append(meta, modes, subjects, actions, notice);
 }
 

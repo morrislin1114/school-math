@@ -56,9 +56,13 @@ import {
   applyVisit,
   completeCheckIn,
   emptyQ1Store,
+  isIsoDate,
   loadQ1Store,
+  mergeQ1Stores,
   pickDaily5,
+  recordQ1CheckIn,
   sanitizeQ1Store,
+  saveDailyProgress,
   saveQ1Store,
   storeHasPii,
 } from "../js/q1-progress.js";
@@ -1671,6 +1675,81 @@ test("q1 storage schema stays versioned, isolated, and free of PII", () => {
   const q1Ui = app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert("));
   assert.equal(q1Ui.includes("innerHTML"), false);
   assert.equal(q1Ui.includes("textContent"), true);
+});
+
+test("q1 unchecked drafts do not complete check-in and a zero score stays zero", () => {
+  const drafted = saveDailyProgress(emptyQ1Store(), "2026-12-27", {
+    keys: ["chinese:107-1", "english:106-14", "math:110-24", "nature:108-19", "social:107-56"],
+    answers: ["A", "A", "A", "A", "A"],
+    checked: [false, false, false, false, false],
+    completed: false,
+    correctCount: 0,
+  });
+  assert.equal(drafted.streak, 0);
+  assert.equal(drafted.daily["2026-12-27"].completed, false);
+  assert.deepEqual(drafted.daily["2026-12-27"].checked, [false, false, false, false, false]);
+  const first = completeCheckIn(emptyQ1Store(), "2026-12-27", { correctCount: 4 });
+  const second = completeCheckIn(first.store, "2026-12-27", { correctCount: 0 });
+  assert.equal(second.alreadyDone, true);
+  assert.equal(second.store.daily["2026-12-27"].correctCount, 0);
+  assert.equal(second.store.streak, 1);
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.equal(app.includes("if (drafted && q1Daily?.checked?.[index]) applyCheck"), true);
+  assert.equal(app.includes("daily.checked?.[index] === true"), true);
+  assert.equal(app.includes("if (q1Restoring) return;"), true);
+});
+
+test("q1 storage failures degrade safely and multi-tab merge keeps check-ins", () => {
+  const throwing = {
+    getItem() { throw new Error("denied"); },
+    setItem() {
+      const error = new Error("quota");
+      error.name = "QuotaExceededError";
+      throw error;
+    },
+    removeItem() { throw new Error("denied"); },
+  };
+  assert.equal(loadQ1Store(throwing).streak, 0);
+  assert.equal(saveQ1Store(throwing, { ...emptyQ1Store(), streak: 3 }), false);
+  const tabA = completeCheckIn(emptyQ1Store(), "2026-12-27", { correctCount: 3 }).store;
+  const tabBStale = saveDailyProgress(emptyQ1Store(), "2026-12-27", {
+    answers: ["B", "B", "B", "B", "B"],
+    checked: [false, false, false, false, false],
+    completed: false,
+    correctCount: 0,
+  });
+  const merged = mergeQ1Stores(tabA, tabBStale);
+  assert.equal(merged.streak, 1);
+  assert.equal(merged.lastCheckIn, "2026-12-27");
+  assert.deepEqual(merged.checkIns, ["2026-12-27"]);
+  assert.equal(merged.daily["2026-12-27"].completed, true);
+  assert.equal(storeHasPii(merged), false);
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../css/app.css", import.meta.url), "utf8");
+  assert.equal(app.includes("function browserStorage()"), true);
+  assert.equal(app.includes("mergeQ1Stores"), true);
+  assert.equal(app.includes("addEventListener(\"storage\", onQ1Storage)"), true);
+  assert.equal(app.includes("q1Gate.isCurrent(reqId)"), true);
+  assert.equal(app.includes("invalidateQ1Load()"), true);
+  assert.equal(css.includes(".filter-bar[hidden] { display: none; }"), true);
+});
+
+test("q1 iso dates reject non-strings and clock rollback cannot regrant shields", () => {
+  assert.equal(isIsoDate(20261227), false);
+  assert.equal(isIsoDate(null), false);
+  assert.equal(isIsoDate("2026-12-27"), true);
+  let store = emptyQ1Store();
+  for (let day = 0; day < 7; day += 1) {
+    store = recordQ1CheckIn(store, addIsoDays("2026-12-01", day)).store;
+  }
+  assert.equal(store.streak, 7);
+  assert.equal(store.shields, 1);
+  const rolled = recordQ1CheckIn(store, "2026-12-06", { correctCount: 5 });
+  assert.equal(rolled.ignored, true);
+  assert.equal(rolled.store.streak, 7);
+  assert.equal(rolled.store.shields, 1);
+  assert.equal(rolled.store.lastCheckIn, "2026-12-07");
+  assert.equal(rolled.awarded, 0);
 });
 
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {
