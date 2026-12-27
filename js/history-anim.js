@@ -1,6 +1,6 @@
 // Reusable SVG history player. Scene content lives in history-scripts.js.
 
-import HistoryScripts from "./history-scripts.js?v=20261227l";
+import HistoryScripts from "./history-scripts.js?v=20261227m";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const ALLOWED_TAGS = new Set([
@@ -14,6 +14,7 @@ const ALLOWED_ATTRS = new Set([
   "orient", "aria-hidden", "aria-label",
 ]);
 const TICK_MS = 100;
+const NARRATION_LANG = "zh-TW";
 
 let activeMount = null;
 
@@ -26,6 +27,19 @@ function scriptsApi() {
 function getScript(unitId) {
   const api = scriptsApi();
   return api && typeof api.getScript === "function" ? api.getScript(unitId) : null;
+}
+
+function sceneNarrationText(scene) {
+  const api = scriptsApi();
+  if (api && typeof api.sceneNarrationText === "function") return api.sceneNarrationText(scene);
+  const spoken = scene && typeof scene.narration === "string" ? scene.narration.trim() : "";
+  if (spoken) return spoken;
+  const title = scene && scene.title ? String(scene.title).trim() : "";
+  const caption = scene && scene.caption != null && String(scene.caption).trim()
+    ? String(scene.caption).trim()
+    : (scene && scene.summary ? String(scene.summary).trim() : "");
+  if (title && caption) return `${title}。${caption}`;
+  return title || caption;
 }
 
 function shouldMount(context) {
@@ -45,11 +59,98 @@ function prefersReducedMotion(win) {
   }
 }
 
+function resolveSpeechSynthesis(options = {}) {
+  if (Object.hasOwn(options, "speechSynthesis")) return options.speechSynthesis || null;
+  if (typeof globalThis !== "undefined" && globalThis.speechSynthesis) return globalThis.speechSynthesis;
+  return null;
+}
+
+function resolveUtteranceCtor(options = {}) {
+  if (Object.hasOwn(options, "SpeechSynthesisUtterance")) return options.SpeechSynthesisUtterance || null;
+  if (typeof globalThis !== "undefined" && globalThis.SpeechSynthesisUtterance) {
+    return globalThis.SpeechSynthesisUtterance;
+  }
+  return null;
+}
+
+function isSpeechSupported(speech, Utterance) {
+  return Boolean(
+    speech
+    && typeof speech.speak === "function"
+    && typeof speech.cancel === "function"
+    && typeof Utterance === "function",
+  );
+}
+
+function voiceLang(voice) {
+  return String(voice && voice.lang ? voice.lang : "").trim();
+}
+
+function pickNarrationVoice(voices) {
+  const list = Array.isArray(voices) ? voices.filter(Boolean) : [];
+  const exact = list.find((voice) => {
+    const lang = voiceLang(voice).toLowerCase();
+    return lang === "zh-tw" || lang === "zh_tw";
+  });
+  if (exact) return exact;
+  return list.find((voice) => voiceLang(voice).toLowerCase().startsWith("zh")) || null;
+}
+
+function speechSafetyMs(durationMs) {
+  const duration = Number(durationMs);
+  const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 12000;
+  return Math.max(safeDuration + 10000, 20000);
+}
+
+function readVoices(speech) {
+  if (!speech || typeof speech.getVoices !== "function") return [];
+  try {
+    const voices = speech.getVoices();
+    return Array.isArray(voices) ? voices : [];
+  } catch {
+    return [];
+  }
+}
+
+function bindVoicesChanged(speech, handler) {
+  if (!speech || typeof handler !== "function") return () => {};
+  if (typeof speech.addEventListener === "function") {
+    speech.addEventListener("voiceschanged", handler);
+    return () => {
+      try {
+        if (typeof speech.removeEventListener === "function") {
+          speech.removeEventListener("voiceschanged", handler);
+        }
+      } catch {
+        // Ignore teardown errors from incomplete speech mocks.
+      }
+    };
+  }
+  const previous = speech.onvoiceschanged;
+  try {
+    speech.onvoiceschanged = handler;
+  } catch {
+    return () => {};
+  }
+  return () => {
+    try {
+      if (speech.onvoiceschanged === handler) speech.onvoiceschanged = previous || null;
+    } catch {
+      // Ignore teardown errors from incomplete speech mocks.
+    }
+  };
+}
+
 function createController(script, options = {}) {
   const scenes = script && Array.isArray(script.scenes) ? script.scenes : [];
   const setIntervalFn = options.setIntervalFn || (typeof setInterval === "function" ? setInterval : null);
   const clearIntervalFn = options.clearIntervalFn || (typeof clearInterval === "function" ? clearInterval : null);
+  const setTimeoutFn = options.setTimeoutFn || (typeof setTimeout === "function" ? setTimeout : null);
+  const clearTimeoutFn = options.clearTimeoutFn || (typeof clearTimeout === "function" ? clearTimeout : null);
   const tickMs = Number(options.tickMs) > 0 ? Number(options.tickMs) : TICK_MS;
+  const speech = resolveSpeechSynthesis(options);
+  const Utterance = resolveUtteranceCtor(options);
+  const speechSupported = isSpeechSupported(speech, Utterance);
   const listeners = new Set();
 
   const state = {
@@ -59,6 +160,13 @@ function createController(script, options = {}) {
     elapsedMs: 0,
     destroyed: false,
     timerId: null,
+    safetyId: null,
+    speechToken: 0,
+    sceneEpoch: 0,
+    speechSettled: true,
+    safetyExpired: false,
+    narrationEnabled: speechSupported && options.narrationEnabled !== false,
+    voices: speechSupported ? readVoices(speech) : [],
   };
 
   function sceneDurationMs(index = state.sceneIndex) {
@@ -67,12 +175,17 @@ function createController(script, options = {}) {
     return (Number.isFinite(sec) && sec > 0 ? sec : 12) * 1000;
   }
 
+  function narrationActive() {
+    return speechSupported && state.narrationEnabled && !state.destroyed;
+  }
+
   function snapshot() {
     const durationMs = sceneDurationMs();
     const totalMs = scenes.reduce((sum, _scene, index) => sum + sceneDurationMs(index), 0);
     let passed = 0;
     for (let i = 0; i < state.sceneIndex; i += 1) passed += sceneDurationMs(i);
-    const overallMs = state.ended ? totalMs : passed + Math.min(state.elapsedMs, durationMs);
+    const visualElapsed = Math.min(state.elapsedMs, durationMs);
+    const overallMs = state.ended ? totalMs : passed + visualElapsed;
     return {
       sceneIndex: state.sceneIndex,
       sceneCount: scenes.length,
@@ -85,6 +198,10 @@ function createController(script, options = {}) {
       destroyed: state.destroyed,
       canPrev: state.sceneIndex > 0,
       canNext: state.sceneIndex < scenes.length - 1,
+      narrationSupported: speechSupported,
+      narrationEnabled: Boolean(state.narrationEnabled && speechSupported),
+      speaking: narrationActive() && !state.speechSettled,
+      speechToken: state.speechToken,
     };
   }
 
@@ -94,29 +211,150 @@ function createController(script, options = {}) {
     return snap;
   }
 
+  function bumpSpeechToken() {
+    state.speechToken += 1;
+    return state.speechToken;
+  }
+
   function stopTimer() {
     if (state.timerId != null && clearIntervalFn) clearIntervalFn(state.timerId);
     state.timerId = null;
   }
+
+  function stopSafetyTimer() {
+    if (state.safetyId != null && clearTimeoutFn) clearTimeoutFn(state.safetyId);
+    state.safetyId = null;
+    state.sceneEpoch += 1;
+  }
+
+  function cancelSpeechSynth() {
+    if (!speechSupported) return;
+    try {
+      speech.cancel();
+    } catch {
+      // Missing speech engines must never break the visual player.
+    }
+  }
+
+  function cancelSpeech({ settle = true } = {}) {
+    bumpSpeechToken();
+    cancelSpeechSynth();
+    if (settle) state.speechSettled = true;
+  }
+
+  function refreshVoices() {
+    if (!speechSupported || state.destroyed) return;
+    state.voices = readVoices(speech);
+  }
+
+  const unbindVoices = speechSupported ? bindVoicesChanged(speech, refreshVoices) : () => {};
 
   function finishPlayback() {
     state.playing = false;
     state.ended = true;
     state.elapsedMs = sceneDurationMs();
     stopTimer();
+    stopSafetyTimer();
+    cancelSpeech();
+  }
+
+  function canAutoAdvance() {
+    if (!narrationActive()) return true;
+    if (state.speechSettled || state.safetyExpired) return true;
+    return false;
+  }
+
+  function startSceneSpeech() {
+    if (!narrationActive() || !scenes.length) {
+      state.speechSettled = true;
+      return;
+    }
+    const scene = scenes[state.sceneIndex] || scenes[0];
+    const text = sceneNarrationText(scene);
+    if (!text) {
+      state.speechSettled = true;
+      return;
+    }
+    const token = bumpSpeechToken();
+    cancelSpeechSynth();
+    state.speechSettled = false;
+    try {
+      const utterance = new Utterance(text);
+      utterance.lang = NARRATION_LANG;
+      const voice = pickNarrationVoice(state.voices.length ? state.voices : readVoices(speech));
+      if (voice) utterance.voice = voice;
+      const settle = () => {
+        if (state.destroyed || token !== state.speechToken) return;
+        state.speechSettled = true;
+        maybeAdvanceAfterWait();
+      };
+      utterance.onend = settle;
+      utterance.onerror = settle;
+      speech.speak(utterance);
+    } catch {
+      if (token === state.speechToken) state.speechSettled = true;
+    }
+  }
+
+  function startSafetyTimer() {
+    stopSafetyTimer();
+    state.safetyExpired = false;
+    if (!narrationActive() || !setTimeoutFn || state.destroyed) return;
+    const epoch = state.sceneEpoch;
+    const waitMs = speechSafetyMs(sceneDurationMs());
+    state.safetyId = setTimeoutFn(() => {
+      state.safetyId = null;
+      if (state.destroyed || !state.playing || epoch !== state.sceneEpoch) return;
+      if (!narrationActive()) return;
+      state.safetyExpired = true;
+      state.speechSettled = true;
+      bumpSpeechToken();
+      cancelSpeechSynth();
+      maybeAdvanceAfterWait();
+    }, waitMs);
+  }
+
+  function advanceOrFinish() {
+    stopSafetyTimer();
+    if (state.sceneIndex >= scenes.length - 1) {
+      finishPlayback();
+      emit();
+      return;
+    }
+    cancelSpeech();
+    state.sceneIndex += 1;
+    state.elapsedMs = 0;
+    if (state.playing && narrationActive()) {
+      startSceneSpeech();
+      startSafetyTimer();
+    } else {
+      state.speechSettled = true;
+    }
+    emit();
+  }
+
+  function maybeAdvanceAfterWait() {
+    if (state.destroyed || !state.playing) {
+      emit();
+      return;
+    }
+    if (state.elapsedMs >= sceneDurationMs() && canAutoAdvance()) {
+      advanceOrFinish();
+      return;
+    }
+    emit();
   }
 
   function tick() {
     if (state.destroyed || !state.playing) return;
-    state.elapsedMs += tickMs;
-    if (state.elapsedMs >= sceneDurationMs()) {
-      if (state.sceneIndex >= scenes.length - 1) {
-        finishPlayback();
-        emit();
-        return;
-      }
-      state.sceneIndex += 1;
-      state.elapsedMs = 0;
+    const durationMs = sceneDurationMs();
+    if (state.elapsedMs < durationMs) {
+      state.elapsedMs += tickMs;
+      if (state.elapsedMs > durationMs) state.elapsedMs = durationMs;
+    }
+    if (state.elapsedMs >= durationMs && canAutoAdvance()) {
+      advanceOrFinish();
+      return;
     }
     emit();
   }
@@ -133,6 +371,12 @@ function createController(script, options = {}) {
     state.playing = true;
     state.ended = false;
     startTimer();
+    if (narrationActive()) {
+      startSceneSpeech();
+      startSafetyTimer();
+    } else {
+      cancelSpeech();
+    }
     return emit();
   }
 
@@ -140,12 +384,16 @@ function createController(script, options = {}) {
     if (state.destroyed) return snapshot();
     state.playing = false;
     stopTimer();
+    stopSafetyTimer();
+    cancelSpeech();
     return emit();
   }
 
   function goTo(index, { keepPlaying = false } = {}) {
     if (state.destroyed || !scenes.length) return snapshot();
     const next = Math.max(0, Math.min(scenes.length - 1, Number(index) || 0));
+    stopSafetyTimer();
+    cancelSpeech();
     state.sceneIndex = next;
     state.elapsedMs = 0;
     state.ended = false;
@@ -154,6 +402,12 @@ function createController(script, options = {}) {
       stopTimer();
     } else if (state.playing) {
       startTimer();
+    }
+    if (state.narrationEnabled && speechSupported) {
+      startSceneSpeech();
+      if (state.playing) startSafetyTimer();
+    } else {
+      state.speechSettled = true;
     }
     return emit();
   }
@@ -174,11 +428,51 @@ function createController(script, options = {}) {
 
   function replay() {
     if (state.destroyed || !scenes.length) return snapshot();
+    stopSafetyTimer();
+    cancelSpeech();
     state.sceneIndex = 0;
     state.elapsedMs = 0;
     state.ended = false;
     state.playing = true;
     startTimer();
+    if (narrationActive()) {
+      startSceneSpeech();
+      startSafetyTimer();
+    }
+    return emit();
+  }
+
+  function setNarrationEnabled(enabled) {
+    if (state.destroyed) return snapshot();
+    if (!speechSupported) {
+      state.narrationEnabled = false;
+      cancelSpeech();
+      return emit();
+    }
+    const next = Boolean(enabled);
+    if (next === state.narrationEnabled) return snapshot();
+    state.narrationEnabled = next;
+    if (!next) {
+      stopSafetyTimer();
+      cancelSpeech();
+      maybeAdvanceAfterWait();
+      return snapshot();
+    }
+    if (state.playing) {
+      startSceneSpeech();
+      startSafetyTimer();
+    }
+    return emit();
+  }
+
+  function toggleNarration() {
+    return setNarrationEnabled(!state.narrationEnabled);
+  }
+
+  function silence() {
+    if (state.destroyed) return snapshot();
+    stopSafetyTimer();
+    cancelSpeech();
     return emit();
   }
 
@@ -186,6 +480,9 @@ function createController(script, options = {}) {
     state.destroyed = true;
     state.playing = false;
     stopTimer();
+    stopSafetyTimer();
+    cancelSpeech();
+    unbindVoices();
     listeners.clear();
     return snapshot();
   }
@@ -204,10 +501,17 @@ function createController(script, options = {}) {
     replay,
     destroy,
     subscribe,
+    setNarrationEnabled,
+    toggleNarration,
+    silence,
+    refreshVoices,
     getState: snapshot,
     tick,
     hasTimer() {
       return state.timerId != null;
+    },
+    hasSafetyTimer() {
+      return state.safetyId != null;
     },
   };
 }
@@ -278,14 +582,42 @@ function button(label, action, className) {
   return node;
 }
 
+function paintNarrationButton(node, snap) {
+  if (!node) return;
+  if (!snap.narrationSupported) {
+    node.disabled = true;
+    node.textContent = "🔇 此瀏覽器不支援語音";
+    node.setAttribute("aria-pressed", "false");
+    node.setAttribute("aria-label", "此瀏覽器不支援語音旁白");
+    return;
+  }
+  node.disabled = false;
+  if (snap.narrationEnabled) {
+    node.textContent = "🔊 旁白：開";
+    node.setAttribute("aria-pressed", "true");
+    node.setAttribute("aria-label", "關閉語音旁白");
+  } else {
+    node.textContent = "🔇 旁白：關";
+    node.setAttribute("aria-pressed", "false");
+    node.setAttribute("aria-label", "開啟語音旁白");
+  }
+}
+
 function mount(host, options = {}) {
   if (!host || typeof document === "undefined") return null;
   unmount();
   const script = options.script || getScript(options.unitId);
   if (!script || !Array.isArray(script.scenes) || script.scenes.length === 0) return null;
 
-  const reduced = options.reducedMotion != null ? Boolean(options.reducedMotion) : prefersReducedMotion();
-  const controller = createController(script, options.clock || {});
+  const view = options.window || (typeof window !== "undefined" ? window : null);
+  const reduced = options.reducedMotion != null ? Boolean(options.reducedMotion) : prefersReducedMotion(view);
+  const controllerOptions = { ...(options.clock || {}) };
+  if (Object.hasOwn(options, "speechSynthesis")) controllerOptions.speechSynthesis = options.speechSynthesis;
+  if (Object.hasOwn(options, "SpeechSynthesisUtterance")) {
+    controllerOptions.SpeechSynthesisUtterance = options.SpeechSynthesisUtterance;
+  }
+  if (Object.hasOwn(options, "narrationEnabled")) controllerOptions.narrationEnabled = options.narrationEnabled;
+  const controller = createController(script, controllerOptions);
   const questionsEl = options.questionsEl || document.getElementById("problems");
 
   host.hidden = false;
@@ -378,7 +710,9 @@ function mount(host, options = {}) {
   const playBtn = button("播放", "play", "btn primary");
   const nextBtn = button("下一幕", "next");
   const replayBtn = button("重播", "replay");
-  controls.append(prevBtn, playBtn, nextBtn, replayBtn);
+  const narrateBtn = button("🔊 旁白：開", "narrate", "btn ghost ha-narrate");
+  paintNarrationButton(narrateBtn, controller.getState());
+  controls.append(prevBtn, playBtn, nextBtn, replayBtn, narrateBtn);
 
   body.append(meta, mapHud, stage, legend, summary, chips, progress, timeline, controls);
 
@@ -432,6 +766,7 @@ function mount(host, options = {}) {
     prevBtn.disabled = !snap.canPrev;
     nextBtn.disabled = !snap.canNext;
     playBtn.textContent = snap.ended ? "重播" : snap.playing ? "暫停" : "播放";
+    paintNarrationButton(narrateBtn, snap);
     [...timeline.children].forEach((node, index) => {
       const current = index === snap.sceneIndex;
       node.classList.toggle("is-current", current);
@@ -441,6 +776,7 @@ function mount(host, options = {}) {
     host.dataset.scene = String(snap.sceneIndex + 1);
     host.dataset.playing = snap.playing ? "1" : "0";
     host.dataset.ended = snap.ended ? "1" : "0";
+    host.dataset.narration = snap.narrationEnabled ? "1" : "0";
   }
 
   function paint(snap) {
@@ -463,7 +799,7 @@ function mount(host, options = {}) {
 
   function scrollToQuestions() {
     if (!questionsEl) return;
-    const behavior = prefersReducedMotion() ? "auto" : "smooth";
+    const behavior = prefersReducedMotion(view) ? "auto" : "smooth";
     if (typeof questionsEl.scrollIntoView === "function") {
       questionsEl.scrollIntoView({ behavior, block: "start" });
     }
@@ -485,10 +821,19 @@ function mount(host, options = {}) {
     else if (action === "next") controller.next();
     else if (action === "replay") controller.replay();
     else if (action === "jump") controller.jump(Number(actionNode.dataset.scene));
+    else if (action === "narrate") controller.toggleNarration();
     else if (action === "practice") scrollToQuestions();
   }
 
+  function onPageLeave() {
+    controller.silence();
+  }
+
   host.addEventListener("click", onClick);
+  if (view && typeof view.addEventListener === "function") {
+    view.addEventListener("pagehide", onPageLeave);
+    view.addEventListener("beforeunload", onPageLeave);
+  }
   const unsubscribe = controller.subscribe(paint);
   setExpanded(true);
   paint(controller.getState());
@@ -505,6 +850,10 @@ function mount(host, options = {}) {
     },
     destroy() {
       host.removeEventListener("click", onClick);
+      if (view && typeof view.removeEventListener === "function") {
+        view.removeEventListener("pagehide", onPageLeave);
+        view.removeEventListener("beforeunload", onPageLeave);
+      }
       unsubscribe();
       controller.destroy();
       clearNode(host);
@@ -512,6 +861,7 @@ function mount(host, options = {}) {
       host.dataset.unit = "";
       host.dataset.playing = "0";
       host.dataset.ended = "0";
+      host.dataset.narration = "0";
     },
   };
   return activeMount;
@@ -538,6 +888,10 @@ const HistoryAnim = {
   mount,
   unmount,
   getActiveMount,
+  pickNarrationVoice,
+  sceneNarrationText,
+  speechSafetyMs,
+  isSpeechSupported,
 };
 
 if (typeof window !== "undefined") {
@@ -556,4 +910,7 @@ export {
   prefersReducedMotion,
   mount,
   unmount,
+  pickNarrationVoice,
+  sceneNarrationText,
+  speechSafetyMs,
 };

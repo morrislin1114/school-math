@@ -1059,8 +1059,8 @@ test("english cap bank covers 106-115 reading items", () => {
   assert.equal(englishCapPool("epoem").length > 0, true);
   assert.equal(englishCapPool("edialog").length > 0, true);
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227l"), true);
-  assert.equal(html.includes("js/app.js?v=20261227l"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
   assert.equal(englishCapRailUnits()[0].blurb.includes("106–115 年英文科閱讀歷屆選擇題"), true);
 });
 
@@ -1294,9 +1294,9 @@ test("site brand is 會考練功房 across title, masthead, and mode titles", ()
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   const share = readFileSync(new URL("../js/q1-share-card.js", import.meta.url), "utf8");
   assert.equal(html.includes("<title>會考練功房</title>"), true);
-  assert.equal(html.includes("css/app.css?v=20261227l"), true);
-  assert.equal(html.includes("js/app.js?v=20261227l"), true);
-  assert.equal(html.includes("js/q1-share-card.js?v=20261227l"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
+  assert.equal(html.includes("js/q1-share-card.js?v=20261227m"), true);
   assert.equal(readme.startsWith("# 會考練功房"), true);
   assert.equal(app.includes('const SITE_BRAND = "會考練功房"'), true);
   assert.equal(app.includes("國中數學基本功與五科歷屆會考題庫"), true);
@@ -1315,8 +1315,8 @@ test("primary navigation is five tabs with dropdown filters and no rail", () => 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(html.includes('id="rail"'), false);
   assert.equal(html.includes('id="filter-bar"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227l"), true);
-  assert.equal(html.includes("js/app.js?v=20261227l"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
   const nav = html.slice(html.indexOf('<nav class="site-nav'), html.indexOf("</nav>"));
   assert.equal((nav.match(/<a /g) || []).length, 5);
   assert.equal(nav.includes(">基本功<"), true);
@@ -1359,8 +1359,8 @@ test("papers boot keeps a valid practice date so drill and cap tabs can open", (
 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227l"), true);
-  assert.equal(html.includes("js/app.js?v=20261227l"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
 
   const stateInit = app.slice(app.indexOf("const state = {"), app.indexOf("let natureApi"));
   assert.equal(stateInit.includes('date: ""'), false);
@@ -1520,8 +1520,8 @@ test("chinese papers and focus expose practice links for units with included yea
   assert.equal(href.includes("./?track=cap&subject=chinese&unit=${unit}"), true);
   assert.equal(app.includes('addOption(subject, "chinese", "國文"'), true);
   assert.equal(html.includes('capSubject === "chinese"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227l"), true);
-  assert.equal(html.includes("js/app.js?v=20261227l"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
   const includedYears = [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];
   const active = new Set(includedYears.flatMap((year) => (CHINESE_ITEMS[year] || []).map(([, unit]) => unit)));
   assert.equal(active.size, 15);
@@ -1617,8 +1617,8 @@ test("copyright notice, takedown channel, and dual pdf footers are present", () 
   const q38 = items110.slice(items110.indexOf("year: 110, number: 38"), items110.indexOf("year: 110, number: 39"));
   assert.equal(q38.includes("每天因營養不良而死亡的人數"), true);
   assert.equal(q38.includes("（A）5000戶／35%／25人"), false);
-  assert.equal(html.includes("css/app.css?v=20261227l"), true);
-  assert.equal(html.includes("js/app.js?v=20261227l"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
 });
 
 function q1Banks() {
@@ -1803,8 +1803,8 @@ test("q1 storage schema stays versioned, isolated, and free of PII", () => {
   assert.equal(app.includes("selftest: SELFTEST"), true);
   assert.equal(app.includes("subjectUsesKatex"), true);
   assert.equal(html.includes("id=\"q1-daily\""), true);
-  assert.equal(html.includes("css/app.css?v=20261227l"), true);
-  assert.equal(html.includes("js/app.js?v=20261227l"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
   assert.equal(app.includes("innerHTML"), true);
   const q1Ui = app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert("));
   assert.equal(q1Ui.includes("innerHTML"), false);
@@ -2180,8 +2180,8 @@ test("q1-2 one-click clear resets school-math-q1-v1 completely", () => {
   assert.equal(app.includes("⚔️ 開始錯題復仇戰"), true);
   assert.equal(app.includes("innerHTML") && app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert(")).includes("innerHTML"), false);
   assert.equal(q1.includes("innerHTML"), false);
-  assert.equal(html.includes("css/app.css?v=20261227l"), true);
-  assert.equal(html.includes("js/app.js?v=20261227l"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
   const q1Ui = app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert("));
   assert.equal(q1Ui.includes("textContent"), true);
   assert.equal(app.includes("if (SELFTEST || q1Restoring) return null;"), true);
@@ -2354,9 +2354,9 @@ test("q1-3 share card strips pii malicious titles question text and clamps unsaf
   assert.equal(share.includes("cdn."), false);
   assert.equal(share.includes("http://"), false);
   assert.equal(share.includes("https://"), false);
-  assert.equal(html.includes("js/q1-share-card.js?v=20261227l"), true);
-  assert.equal(html.includes("css/app.css?v=20261227l"), true);
-  assert.equal(html.includes("js/app.js?v=20261227l"), true);
+  assert.equal(html.includes("js/q1-share-card.js?v=20261227m"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
   assert.equal(html.includes("📸 分享戰績圖卡") || app.includes("📸 分享戰績圖卡"), true);
   assert.equal(html.includes("下載 PNG 圖卡"), true);
   assert.equal(html.includes("id=\"site-footer\""), true);
@@ -2402,7 +2402,7 @@ test("game tab helpers normalize routes, titles, and cooling remaining time", ()
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const css = readFileSync(new URL("../css/app.css", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227l"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
   assert.equal(app.includes("function renderGamePage"), true);
   assert.equal(app.includes("function isGame"), true);
   assert.equal(app.includes('track: params.get("track") === "cap" ? "cap" : params.get("track") === "game" ? "game"'), true);
@@ -2669,7 +2669,7 @@ test("game batch grading settles unanswered items once for daily 5 and revenge",
   assert.equal(app.includes("daily.completed"), true);
   assert.equal(app.includes("compare.textContent = `你的答案 ${yours} · 正確答案 ${graded.answer || problem.answer?.letter || \"\"}`;"), true);
   assert.equal(app.includes('q1Button("全部核對", "check-all", "primary")'), false);
-  assert.equal(html.includes("js/app.js?v=20261227l"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
   assert.equal(css.includes(".q1-explanations"), true);
   assert.equal(css.includes(".q1-batch-bar"), true);
   const gameUi = app.slice(app.indexOf("function renderGamePage"), app.indexOf("function assert("));
@@ -2752,6 +2752,8 @@ test("jptw history script has five original scenes totaling about 60 seconds", (
     assert.equal(scene.durationSec, 12);
     assert.equal(typeof scene.summary, "string");
     assert.equal(scene.summary.length >= 40, true);
+    assert.equal(typeof scene.narration, "string");
+    assert.equal(scene.narration.trim().length >= 24, true);
     assert.equal(Array.isArray(scene.keywords) && scene.keywords.length >= 4, true);
     assert.equal(scene.visual.viewBox, "0 0 640 340");
     assert.equal(Array.isArray(scene.visual.nodes) && scene.visual.nodes.length >= 12, true);
@@ -2785,9 +2787,9 @@ test("history modules stay original, local, and free of innerHTML", () => {
   assert.equal(anim.includes("createElementNS"), true);
   assert.equal(html.includes("js/history-scripts.js"), false);
   assert.equal(html.includes("js/history-anim.js"), false);
-  assert.equal(app.includes('from "./history-scripts.js?v=20261227l"'), true);
-  assert.equal(app.includes('from "./history-anim.js?v=20261227l"'), true);
-  assert.equal(anim.includes('from "./history-scripts.js?v=20261227l"'), true);
+  assert.equal(app.includes('from "./history-scripts.js?v=20261227m"'), true);
+  assert.equal(app.includes('from "./history-anim.js?v=20261227m"'), true);
+  assert.equal(anim.includes('from "./history-scripts.js?v=20261227m"'), true);
   assert.equal(scripts.includes("Object.hasOwn(HISTORY_SCRIPTS, unitId)"), true);
   assert.equal(anim.includes("lastRenderedSceneIndex"), true);
   assert.equal(anim.includes("safeAttrName"), true);
@@ -2974,7 +2976,13 @@ function installHistoryDom() {
       if (node === this) return true;
       return this.children.some((child) => child.contains(node));
     }
-    closest() {
+    closest(selector) {
+      let node = this;
+      while (node) {
+        if (selector === "[data-ha-action]" && node.dataset && node.dataset.haAction) return node;
+        if (selector.startsWith(".") && String(node.className || "").split(/\s+/).includes(selector.slice(1))) return node;
+        node = node.parentNode;
+      }
       return null;
     }
     querySelector(selector) {
@@ -3047,4 +3055,391 @@ test("history mount rejects empty scenes and svg attrs stay allowlisted", () => 
   assert.equal(rect.getAttribute("onclick"), null);
   assert.equal(rect.getAttribute("href"), null);
   assert.equal(rect.getAttribute("x"), "0");
+});
+
+function historyFakeTimeout() {
+  let nextId = 1;
+  const timers = new Map();
+  return {
+    setTimeoutFn(fn, ms) {
+      const id = nextId;
+      nextId += 1;
+      timers.set(id, { fn, ms: Number(ms) || 0 });
+      return id;
+    },
+    clearTimeoutFn(id) {
+      timers.delete(id);
+    },
+    flushMs(limitMs) {
+      for (const [id, timer] of [...timers.entries()]) {
+        if (timer.ms <= limitMs) {
+          timers.delete(id);
+          timer.fn();
+        }
+      }
+    },
+    pending() {
+      return [...timers.values()].map((timer) => timer.ms);
+    },
+    size() {
+      return timers.size;
+    },
+  };
+}
+
+function createSpeechMock({ voices = [], autoEnd = false } = {}) {
+  const spoken = [];
+  const listeners = { voiceschanged: [] };
+  let cancelCount = 0;
+  const synth = {
+    spoken,
+    cancelCount() {
+      return cancelCount;
+    },
+    speak(utterance) {
+      spoken.push(utterance);
+      if (autoEnd && utterance && typeof utterance.onend === "function") utterance.onend();
+    },
+    cancel() {
+      cancelCount += 1;
+    },
+    getVoices() {
+      return voices;
+    },
+    addEventListener(type, fn) {
+      listeners[type] = listeners[type] || [];
+      listeners[type].push(fn);
+    },
+    removeEventListener(type, fn) {
+      listeners[type] = (listeners[type] || []).filter((item) => item !== fn);
+    },
+    listenerCount(type) {
+      return (listeners[type] || []).length;
+    },
+    setVoices(next) {
+      voices = next;
+    },
+    emitVoicesChanged() {
+      (listeners.voiceschanged || []).forEach((fn) => fn());
+    },
+  };
+  class FakeUtterance {
+    constructor(text) {
+      this.text = text;
+      this.lang = "";
+      this.voice = null;
+      this.onend = null;
+      this.onerror = null;
+    }
+  }
+  return { synth, Utterance: FakeUtterance };
+}
+
+function installHistoryWindow() {
+  const listeners = {};
+  const win = {
+    addEventListener(type, fn) {
+      listeners[type] = listeners[type] || [];
+      listeners[type].push(fn);
+    },
+    removeEventListener(type, fn) {
+      listeners[type] = (listeners[type] || []).filter((item) => item !== fn);
+    },
+    listenerCount(type) {
+      return (listeners[type] || []).length;
+    },
+    dispatch(type) {
+      (listeners[type] || []).forEach((fn) => fn({ type }));
+    },
+    matchMedia() {
+      return { matches: false };
+    },
+  };
+  globalThis.window = win;
+  return win;
+}
+
+function clickHistoryAction(host, action, scene) {
+  const match = host.querySelectorAll("[data-ha-action]").find((node) => {
+    if (node.dataset.haAction !== action) return false;
+    if (scene == null) return true;
+    return String(node.dataset.scene) === String(scene);
+  }) || [...(function walk(node, out = []) {
+    if (node.dataset && node.dataset.haAction === action) {
+      if (scene == null || String(node.dataset.scene) === String(scene)) out.push(node);
+    }
+    (node.children || []).forEach((child) => walk(child, out));
+    return out;
+  }(host))][0];
+  assert.equal(Boolean(match), true, `missing action ${action}`);
+  const event = { target: match };
+  (host.listeners.click || []).forEach((fn) => fn(event));
+  return match;
+}
+
+test("history narration voice priority prefers zh-TW then zh and sets utterance lang", () => {
+  const voices = [
+    { lang: "en-US", name: "English" },
+    { lang: "zh-CN", name: "Mandarin CN" },
+    { lang: "ZH_TW", name: "Taiwan exact" },
+    { lang: "zh-HK", name: "Cantonese" },
+  ];
+  assert.equal(HistoryAnim.pickNarrationVoice(voices).name, "Taiwan exact");
+  assert.equal(HistoryAnim.pickNarrationVoice([{ lang: "zh-CN", name: "CN" }, { lang: "en-US", name: "EN" }]).name, "CN");
+  assert.equal(HistoryAnim.pickNarrationVoice([{ lang: "en-US", name: "EN" }]), null);
+  assert.equal(HistoryAnim.speechSafetyMs(12000), 22000);
+  assert.equal(HistoryAnim.speechSafetyMs(8000), 20000);
+
+  const script = HistoryScripts.getScript("jptw");
+  const clock = historyFakeClock();
+  const timeouts = historyFakeTimeout();
+  const speech = createSpeechMock({ voices });
+  const player = HistoryAnim.createController(script, {
+    setIntervalFn: clock.setIntervalFn,
+    clearIntervalFn: clock.clearIntervalFn,
+    setTimeoutFn: timeouts.setTimeoutFn,
+    clearTimeoutFn: timeouts.clearTimeoutFn,
+    tickMs: 100,
+    speechSynthesis: speech.synth,
+    SpeechSynthesisUtterance: speech.Utterance,
+  });
+  assert.equal(player.getState().playing, false);
+  assert.equal(speech.synth.spoken.length, 0);
+  player.play();
+  assert.equal(speech.synth.spoken.length, 1);
+  assert.equal(speech.synth.spoken[0].lang, "zh-TW");
+  assert.equal(speech.synth.spoken[0].voice.name, "Taiwan exact");
+  assert.equal(speech.synth.spoken[0].text, script.scenes[0].narration);
+  player.destroy();
+});
+
+test("history narration falls back when a scene omits narration and degrades without speech", () => {
+  const script = HistoryScripts.getScript("jptw");
+  for (const scene of script.scenes) {
+    assert.equal(typeof scene.narration, "string");
+    assert.equal(scene.narration.trim().length > 0, true);
+  }
+  assert.equal(
+    HistoryScripts.sceneNarrationText({ title: "割臺與初期統治", summary: "清廷簽下馬關條約。" }),
+    "割臺與初期統治。清廷簽下馬關條約。",
+  );
+  assert.equal(
+    HistoryAnim.sceneNarrationText({ title: "殖民經濟", caption: "糖米輸出。" }),
+    "殖民經濟。糖米輸出。",
+  );
+
+  const silent = HistoryAnim.createController(script, {
+    speechSynthesis: null,
+    SpeechSynthesisUtterance: null,
+  });
+  assert.equal(silent.getState().narrationSupported, false);
+  assert.equal(silent.getState().narrationEnabled, false);
+  silent.play();
+  assert.equal(silent.getState().playing, true);
+  silent.next();
+  assert.equal(silent.getState().sceneIndex, 1);
+  silent.destroy();
+});
+
+test("history play speaks, manual scene changes cancel then speak, mute cancels immediately", () => {
+  const script = HistoryScripts.getScript("jptw");
+  const clock = historyFakeClock();
+  const timeouts = historyFakeTimeout();
+  const speech = createSpeechMock({
+    voices: [{ lang: "zh-TW", name: "Meijia" }],
+  });
+  const player = HistoryAnim.createController(script, {
+    setIntervalFn: clock.setIntervalFn,
+    clearIntervalFn: clock.clearIntervalFn,
+    setTimeoutFn: timeouts.setTimeoutFn,
+    clearTimeoutFn: timeouts.clearTimeoutFn,
+    tickMs: 100,
+    speechSynthesis: speech.synth,
+    SpeechSynthesisUtterance: speech.Utterance,
+  });
+
+  player.play();
+  assert.equal(speech.synth.spoken.at(-1).text, script.scenes[0].narration);
+  const afterPlayCancels = speech.synth.cancelCount();
+
+  player.next();
+  assert.equal(player.getState().sceneIndex, 1);
+  assert.equal(speech.synth.cancelCount() > afterPlayCancels, true);
+  assert.equal(speech.synth.spoken.at(-1).text, script.scenes[1].narration);
+
+  player.prev();
+  assert.equal(speech.synth.spoken.at(-1).text, script.scenes[0].narration);
+
+  player.jump(3);
+  assert.equal(player.getState().sceneIndex, 3);
+  assert.equal(speech.synth.spoken.at(-1).text, script.scenes[3].narration);
+
+  const beforeMute = speech.synth.cancelCount();
+  player.setNarrationEnabled(false);
+  assert.equal(speech.synth.cancelCount() > beforeMute, true);
+  assert.equal(player.getState().narrationEnabled, false);
+  const spokenAfterMute = speech.synth.spoken.length;
+  player.next();
+  assert.equal(speech.synth.spoken.length, spokenAfterMute);
+
+  player.setNarrationEnabled(true);
+  assert.equal(player.getState().playing, true);
+  assert.equal(speech.synth.spoken.at(-1).text, script.scenes[4].narration);
+  player.destroy();
+});
+
+test("history auto-advance waits for duration and speech end, then safety timeout", () => {
+  const script = HistoryScripts.getScript("jptw");
+  const clock = historyFakeClock();
+  const timeouts = historyFakeTimeout();
+  const speech = createSpeechMock({
+    voices: [{ lang: "zh-TW", name: "Meijia" }],
+  });
+  const player = HistoryAnim.createController(script, {
+    setIntervalFn: clock.setIntervalFn,
+    clearIntervalFn: clock.clearIntervalFn,
+    setTimeoutFn: timeouts.setTimeoutFn,
+    clearTimeoutFn: timeouts.clearTimeoutFn,
+    tickMs: 100,
+    speechSynthesis: speech.synth,
+    SpeechSynthesisUtterance: speech.Utterance,
+  });
+
+  player.play();
+  const first = speech.synth.spoken[0];
+  clock.flush(120);
+  assert.equal(player.getState().sceneIndex, 0);
+  assert.equal(player.getState().elapsedMs, 12000);
+  first.onend();
+  assert.equal(player.getState().sceneIndex, 1);
+
+  const second = speech.synth.spoken.at(-1);
+  second.onend();
+  clock.flush(120);
+  assert.equal(player.getState().sceneIndex, 2);
+
+  clock.flush(120);
+  assert.equal(player.getState().sceneIndex, 2);
+  timeouts.flushMs(22000);
+  assert.equal(player.getState().sceneIndex, 3);
+  player.destroy();
+  assert.equal(clock.size(), 0);
+  assert.equal(timeouts.size(), 0);
+});
+
+test("history pause destroy pagehide beforeunload cancel speech and ignore stale callbacks", () => {
+  installHistoryDom();
+  const win = installHistoryWindow();
+  const script = HistoryScripts.getScript("jptw");
+  const clock = historyFakeClock();
+  const timeouts = historyFakeTimeout();
+  const speech = createSpeechMock({
+    voices: [{ lang: "zh-TW", name: "Meijia" }],
+  });
+  const host = document.createElement("section");
+  const mounted = HistoryAnim.mount(host, {
+    script,
+    window: win,
+    speechSynthesis: speech.synth,
+    SpeechSynthesisUtterance: speech.Utterance,
+    clock: {
+      setIntervalFn: clock.setIntervalFn,
+      clearIntervalFn: clock.clearIntervalFn,
+      setTimeoutFn: timeouts.setTimeoutFn,
+      clearTimeoutFn: timeouts.clearTimeoutFn,
+      tickMs: 100,
+    },
+  });
+  assert.equal(speech.synth.spoken.length, 0);
+  const narrateBtn = clickHistoryAction(host, "play");
+  assert.equal(speech.synth.spoken.length, 1);
+  const stale = speech.synth.spoken[0];
+  const beforePause = speech.synth.cancelCount();
+  clickHistoryAction(host, "play");
+  assert.equal(mounted.controller.getState().playing, false);
+  assert.equal(speech.synth.cancelCount() > beforePause, true);
+  stale.onend();
+  clock.flush(20);
+  assert.equal(mounted.controller.getState().sceneIndex, 0);
+
+  mounted.controller.play();
+  clock.flush(120);
+  const live = speech.synth.spoken.at(-1);
+  const beforeHide = speech.synth.cancelCount();
+  win.dispatch("pagehide");
+  assert.equal(speech.synth.cancelCount() > beforeHide, true);
+  live.onend();
+  assert.equal(mounted.controller.getState().sceneIndex, 0);
+
+  const beforeUnload = speech.synth.cancelCount();
+  win.dispatch("beforeunload");
+  assert.equal(speech.synth.cancelCount() > beforeUnload, true);
+
+  const beforeDestroy = speech.synth.cancelCount();
+  HistoryAnim.unmount();
+  assert.equal(speech.synth.cancelCount() > beforeDestroy, true);
+  assert.equal(win.listenerCount("pagehide"), 0);
+  assert.equal(win.listenerCount("beforeunload"), 0);
+  assert.equal(speech.synth.listenerCount("voiceschanged"), 0);
+  live.onerror();
+  assert.equal(mounted.controller.getState().sceneIndex, 0);
+  assert.equal(Boolean(narrateBtn), true);
+});
+
+test("history narration toggle button mounts with aria state and unsupported fallback", () => {
+  installHistoryDom();
+  const script = HistoryScripts.getScript("jptw");
+  const speech = createSpeechMock({ voices: [{ lang: "zh-TW", name: "Meijia" }] });
+  const host = document.createElement("section");
+  HistoryAnim.mount(host, {
+    script,
+    speechSynthesis: speech.synth,
+    SpeechSynthesisUtterance: speech.Utterance,
+    reducedMotion: true,
+  });
+  const onBtn = host.querySelector(".ha-narrate");
+  assert.equal(onBtn.textContent, "🔊 旁白：開");
+  assert.equal(onBtn.getAttribute("aria-pressed"), "true");
+  assert.equal(onBtn.disabled, false);
+  clickHistoryAction(host, "narrate");
+  assert.equal(onBtn.textContent, "🔇 旁白：關");
+  assert.equal(onBtn.getAttribute("aria-pressed"), "false");
+  HistoryAnim.unmount();
+
+  const silentHost = document.createElement("section");
+  HistoryAnim.mount(silentHost, {
+    script,
+    speechSynthesis: null,
+    SpeechSynthesisUtterance: null,
+    reducedMotion: true,
+  });
+  const silentBtn = silentHost.querySelector(".ha-narrate");
+  assert.equal(silentBtn.disabled, true);
+  assert.equal(silentBtn.getAttribute("aria-pressed"), "false");
+  assert.equal(silentBtn.textContent.includes("不支援語音"), true);
+  HistoryAnim.unmount();
+});
+
+test("history mute while waiting for speech lets duration advance resume", () => {
+  const script = HistoryScripts.getScript("jptw");
+  const clock = historyFakeClock();
+  const timeouts = historyFakeTimeout();
+  const speech = createSpeechMock({ voices: [{ lang: "zh-TW", name: "Meijia" }] });
+  const player = HistoryAnim.createController(script, {
+    setIntervalFn: clock.setIntervalFn,
+    clearIntervalFn: clock.clearIntervalFn,
+    setTimeoutFn: timeouts.setTimeoutFn,
+    clearTimeoutFn: timeouts.clearTimeoutFn,
+    tickMs: 100,
+    speechSynthesis: speech.synth,
+    SpeechSynthesisUtterance: speech.Utterance,
+  });
+  player.play();
+  clock.flush(120);
+  assert.equal(player.getState().sceneIndex, 0);
+  player.setNarrationEnabled(false);
+  assert.equal(player.getState().sceneIndex, 1);
+  clock.flush(120);
+  assert.equal(player.getState().sceneIndex, 2);
+  player.destroy();
 });

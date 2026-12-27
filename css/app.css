@@ -1699,6 +1699,20 @@ body.q1-share-open {
   margin-top: 8px;
 }
 
+.ha-narrate {
+  min-width: 8.5rem;
+}
+
+.ha-narrate[aria-pressed="true"] {
+  border-color: #f0b45a;
+  color: #f0d7a2;
+}
+
+.ha-narrate:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
 .ha-practice {
   display: inline-block;
   margin-top: 12px;
@@ -1847,6 +1861,7 @@ body.q1-share-open {
   .history-anim { padding: 12px; }
   .ha-heading { font-size: 1.02rem; }
   .ha-controls .btn, .ha-practice { width: 100%; }
+  .ha-narrate { min-width: 0; }
   .ha-svg-label { font-size: 15px; }
   .ha-city-label, .ha-legend-item, .ha-land-name { font-size: 18px; }
 }
