@@ -239,7 +239,7 @@ function renderSvgNode(spec) {
 function renderSceneSvg(scene) {
   const visual = scene && scene.visual ? scene.visual : {};
   const svg = svgEl("svg", {
-    viewBox: visual.viewBox || "0 0 640 300",
+    viewBox: visual.viewBox || "0 0 640 340",
     role: "img",
     focusable: "false",
   }, "ha-svg");

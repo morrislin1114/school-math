@@ -1,23 +1,14 @@
 // Original junior-high history animation scripts, keyed by social-studies unit id.
 // Pilot: jptw only. Add later units here without changing the player.
 
-const TAIWAN_PATH = "M438 36c18 14 28 38 30 68 3 34-4 70-16 104-10 30-24 58-44 78-14 14-34 16-48 4-16-14-26-40-30-70-4-34 2-72 16-102 12-26 34-50 58-70 12-10 24-16 34-12z";
-
-function taiwanIsland(extraClass, transform = "translate(78,-18) scale(0.78)") {
-  return {
-    tag: "path",
-    className: extraClass ? `ha-land ${extraClass}` : "ha-land",
-    attrs: { d: TAIWAN_PATH, transform },
-  };
-}
-
-function legendBar() {
-  return {
-    tag: "rect",
-    className: "ha-legend",
-    attrs: { x: "0", y: "246", width: "640", height: "54" },
-  };
-}
+const VIEWBOX = "0 0 640 340";
+const TAIWAN_PATH = "M368 34c16 8 26 24 28 46 3 28-2 58-12 88-8 26-20 52-36 72-12 16-30 22-44 12-16-12-26-36-28-64-2-32 4-66 16-96 10-26 28-50 50-62 10-6 18-4 26 4z";
+const RIDGE_PATH = "M352 58c6 18 8 42 4 68-4 28-12 54-24 76";
+const RAIL_PATH = "M372 52 C 360 70, 346 92, 332 118 S 312 168, 304 196 S 300 226, 312 248";
+const EXPORT_PATH = "M318 168 C 390 150, 470 118, 548 78";
+const PETITION_PATH = "M250 168 C 340 120, 430 86, 548 62";
+const SOUTH_SEA_PATH = "M330 250 C 360 286, 410 312, 470 322";
+const SOUTH_AIR_PATH = "M348 236 C 400 268, 468 292, 548 300";
 
 function label(x, y, text, className) {
   return {
@@ -28,25 +19,218 @@ function label(x, y, text, className) {
   };
 }
 
-function pin(x, y, text) {
+function city(x, y, text, dx = 8, dy = 3) {
   return {
     tag: "g",
-    className: "ha-pin",
+    className: "ha-city",
     children: [
-      { tag: "circle", className: "ha-pulse", attrs: { cx: String(x), cy: String(y), r: "7" } },
-      { tag: "circle", attrs: { cx: String(x), cy: String(y), r: "3.5", fill: "#fffaf3" } },
-      label(x + 12, y + 4, text, "ha-svg-label ha-pin-label"),
+      { tag: "circle", className: "ha-beacon", attrs: { cx: String(x), cy: String(y), r: "4.5" } },
+      { tag: "circle", className: "ha-beacon-core", attrs: { cx: String(x), cy: String(y), r: "2" } },
+      label(x + dx, y + dy, text, "ha-svg-label ha-city-label"),
     ],
   };
 }
 
-function badge(x, y, w, text) {
+function compass(x, y) {
   return {
     tag: "g",
-    className: "ha-badge",
+    className: "ha-compass",
+    attrs: { transform: `translate(${x} ${y})` },
     children: [
-      { tag: "rect", attrs: { x: String(x), y: String(y), width: String(w), height: "26", rx: "13" } },
-      label(x + w / 2, y + 18, text, "ha-svg-label ha-badge-text"),
+      { tag: "circle", attrs: { cx: "0", cy: "0", r: "18" } },
+      { tag: "polygon", className: "ha-compass-n", attrs: { points: "0,-15 4,0 0,4 -4,0" } },
+      { tag: "polygon", className: "ha-compass-s", attrs: { points: "0,15 4,0 0,-4 -4,0" } },
+      label(0, -20, "N", "ha-svg-label ha-compass-label"),
+    ],
+  };
+}
+
+function hud(year, event) {
+  return {
+    tag: "g",
+    className: "ha-hud",
+    children: [
+      { tag: "rect", className: "ha-hud-year", attrs: { x: "12", y: "10", width: "92", height: "26", rx: "6" } },
+      label(58, 28, year, "ha-svg-label ha-hud-year-text ha-year-tick"),
+      { tag: "rect", className: "ha-hud-event", attrs: { x: "112", y: "10", width: "168", height: "26", rx: "6" } },
+      label(196, 28, event, "ha-svg-label ha-hud-event-text"),
+    ],
+  };
+}
+
+function miniLegend(items) {
+  const children = [
+    { tag: "rect", className: "ha-legend-box", attrs: { x: "12", y: "292", width: "248", height: "38", rx: "6" } },
+    label(22, 306, "圖例", "ha-svg-label ha-legend-title"),
+  ];
+  items.forEach((item, index) => {
+    const x = 22 + (index % 3) * 78;
+    const y = 318 + Math.floor(index / 3) * 0;
+    children.push(
+      { tag: "circle", className: item.swatch || "ha-legend-dot", attrs: { cx: String(x), cy: String(y - 3), r: "4" } },
+      label(x + 8, y, item.text, "ha-svg-label ha-legend-item"),
+    );
+  });
+  return { tag: "g", className: "ha-mini-legend", children };
+}
+
+function mapBase({ year, event, seaClass, landClass, legend }) {
+  const grid = [];
+  for (let x = 40; x <= 600; x += 40) {
+    grid.push({ tag: "line", className: "ha-grat", attrs: { x1: String(x), y1: "0", x2: String(x), y2: "340" } });
+  }
+  for (let y = 40; y <= 320; y += 40) {
+    grid.push({ tag: "line", className: "ha-grat", attrs: { x1: "0", y1: String(y), x2: "640", y2: String(y) } });
+  }
+  return [
+    {
+      tag: "defs",
+      children: [
+        {
+          tag: "marker",
+          attrs: { id: "ha-arrow", markerWidth: "8", markerHeight: "8", refX: "6", refY: "4", orient: "auto" },
+          children: [{ tag: "path", className: "ha-arrow-head", attrs: { d: "M0 0 L8 4 L0 8 Z" } }],
+        },
+      ],
+    },
+    { tag: "rect", className: `ha-ocean ${seaClass || ""}`.trim(), attrs: { x: "0", y: "0", width: "640", height: "340" } },
+    { tag: "g", className: "ha-graticule", children: grid },
+    { tag: "ellipse", className: "ha-bathy", attrs: { cx: "340", cy: "168", rx: "168", ry: "132" } },
+    { tag: "ellipse", className: "ha-bathy ha-bathy-2", attrs: { cx: "340", cy: "168", rx: "128", ry: "102" } },
+    { tag: "ellipse", className: "ha-bathy ha-bathy-3", attrs: { cx: "340", cy: "168", rx: "92", ry: "74" } },
+    { tag: "path", className: "ha-coast", attrs: { d: "M8 78c36 8 62 4 98 22 28 14 46 16 68 6" } },
+    { tag: "path", className: "ha-japan", attrs: { d: "M548 28c26 8 50 26 60 50-18 6-40 2-58-10-14-12-20-26-2-40z" } },
+    label(18, 68, "中國沿岸", "ha-svg-label ha-muted"),
+    label(86, 168, "臺灣海峽", "ha-svg-label ha-muted"),
+    label(556, 48, "日本方向", "ha-svg-label ha-muted"),
+    label(500, 328, "東南亞方向", "ha-svg-label ha-muted"),
+    { tag: "path", className: `ha-land ${landClass || ""}`.trim(), attrs: { d: TAIWAN_PATH } },
+    { tag: "path", className: "ha-ridge-fill", attrs: { d: "M348 62c8 22 8 50 2 78-6 28-16 52-28 70-8-18-12-46-10-76 2-28 12-54 36-72z" } },
+    { tag: "path", className: "ha-ridge", attrs: { d: RIDGE_PATH } },
+    label(338, 148, "中央山脈", "ha-svg-label ha-ridge-label"),
+    { tag: "ellipse", className: "ha-penghu", attrs: { cx: "248", cy: "198", rx: "10", ry: "6" } },
+    label(214, 202, "澎湖", "ha-svg-label ha-city-label"),
+    city(376, 50, "基隆", 8, -2),
+    city(358, 70, "臺北", 8, 4),
+    city(332, 96, "新竹", -28, 4),
+    city(318, 140, "臺中", -28, 4),
+    city(306, 176, "嘉義", -28, 4),
+    city(300, 204, "臺南", -28, 4),
+    city(314, 236, "高雄", 8, 10),
+    city(368, 132, "花蓮", 8, 4),
+    compass(598, 58),
+    hud(year, event),
+    miniLegend(legend),
+  ];
+}
+
+function sugarcane(x, y) {
+  return {
+    tag: "g",
+    className: "ha-icon-card ha-pop",
+    attrs: { transform: `translate(${x} ${y})` },
+    children: [
+      { tag: "rect", attrs: { x: "0", y: "0", width: "54", height: "46", rx: "6" } },
+      { tag: "path", className: "ha-cane", attrs: { d: "M18 36 V14 M26 36 V10 M34 36 V16" } },
+      { tag: "path", className: "ha-leaf", attrs: { d: "M18 16c-8-2-10-8-4-12 M26 12c8-4 12 0 8 8 M34 18c8-2 10-8 4-12" } },
+      label(27, 58, "甘蔗", "ha-svg-label ha-card-label"),
+    ],
+  };
+}
+
+function riceSheaf(x, y) {
+  return {
+    tag: "g",
+    className: "ha-icon-card ha-pop",
+    attrs: { transform: `translate(${x} ${y})` },
+    children: [
+      { tag: "rect", attrs: { x: "0", y: "0", width: "54", height: "46", rx: "6" } },
+      { tag: "path", className: "ha-rice", attrs: { d: "M27 38 V16 M20 22c4-8 10-8 14 0 M18 28c6-6 12-6 18 0" } },
+      label(27, 58, "稻米", "ha-svg-label ha-card-label"),
+    ],
+  };
+}
+
+function camphor(x, y) {
+  return {
+    tag: "g",
+    className: "ha-icon-card ha-pop",
+    attrs: { transform: `translate(${x} ${y})` },
+    children: [
+      { tag: "rect", attrs: { x: "0", y: "0", width: "54", height: "46", rx: "6" } },
+      { tag: "circle", className: "ha-camphor", attrs: { cx: "27", cy: "20", r: "10" } },
+      { tag: "rect", className: "ha-trunk", attrs: { x: "25", y: "28", width: "4", height: "10" } },
+      label(27, 58, "樟腦", "ha-svg-label ha-card-label"),
+    ],
+  };
+}
+
+function trainIcon() {
+  return {
+    tag: "g",
+    className: "ha-train ha-travel-rail",
+    children: [
+      { tag: "rect", attrs: { x: "-10", y: "-6", width: "20", height: "10", rx: "2" } },
+      { tag: "rect", attrs: { x: "-4", y: "-12", width: "6", height: "6" } },
+      { tag: "circle", attrs: { cx: "-5", cy: "6", r: "2.4" } },
+      { tag: "circle", attrs: { cx: "5", cy: "6", r: "2.4" } },
+    ],
+  };
+}
+
+function shipIcon(className) {
+  return {
+    tag: "g",
+    className: className || "ha-ship ha-travel-sea",
+    children: [
+      { tag: "polygon", attrs: { points: "-12,2 12,2 8,8 -8,8" } },
+      { tag: "rect", attrs: { x: "-2", y: "-8", width: "3", height: "10" } },
+      { tag: "polygon", attrs: { points: "1,-8 10,-2 1,-2" } },
+    ],
+  };
+}
+
+function planeIcon() {
+  return {
+    tag: "g",
+    className: "ha-plane ha-travel-air",
+    children: [
+      { tag: "polygon", attrs: { points: "0,-8 3,6 -3,6" } },
+      { tag: "polygon", attrs: { points: "-10,0 10,0 0,3" } },
+    ],
+  };
+}
+
+function gear(x, y) {
+  return {
+    tag: "g",
+    attrs: { transform: `translate(${x} ${y})` },
+    children: [
+      {
+        tag: "g",
+        className: "ha-gear ha-spin",
+        children: [
+          { tag: "circle", attrs: { cx: "0", cy: "0", r: "12" } },
+          { tag: "circle", className: "ha-gear-hole", attrs: { cx: "0", cy: "0", r: "4" } },
+          { tag: "rect", attrs: { x: "-3", y: "-16", width: "6", height: "8" } },
+          { tag: "rect", attrs: { x: "-3", y: "8", width: "6", height: "8" } },
+          { tag: "rect", attrs: { x: "-16", y: "-3", width: "8", height: "6" } },
+          { tag: "rect", attrs: { x: "8", y: "-3", width: "8", height: "6" } },
+        ],
+      },
+    ],
+  };
+}
+
+function iconCard(x, y, title, children, delayClass) {
+  return {
+    tag: "g",
+    className: `ha-icon-card ha-pop ${delayClass || ""}`.trim(),
+    attrs: { transform: `translate(${x} ${y})` },
+    children: [
+      { tag: "rect", attrs: { x: "0", y: "0", width: "78", height: "70", rx: "8" } },
+      ...children,
+      label(39, 64, title, "ha-svg-label ha-card-label"),
     ],
   };
 }
@@ -64,36 +248,57 @@ const JPTW_SCRIPT = {
       summary: "1895 年清廷簽下馬關條約，把臺灣交給日本。開頭幾年統治方針還不穩，後來總督權力變得很大，六三法讓他幾乎能自己訂規則。地方上則靠警察搭配保甲，用鄰居互相監督來維持秩序。",
       keywords: ["馬關條約", "無方針主義", "六三法", "警察", "保甲"],
       visual: {
-        viewBox: "0 0 640 300",
+        viewBox: VIEWBOX,
         nodes: [
-          { tag: "rect", className: "ha-sea", attrs: { x: "0", y: "0", width: "640", height: "300" } },
-          { tag: "path", className: "ha-coast", attrs: { d: "M20 70c40 10 70 8 110 28 30 16 48 18 70 8" } },
-          label(36, 58, "中國沿岸", "ha-svg-label ha-muted"),
-          { tag: "path", className: "ha-japan", attrs: { d: "M520 28c28 8 52 28 62 52-18 6-40 4-58-8-16-12-22-28-4-44z" } },
-          label(548, 48, "日本", "ha-svg-label"),
-          taiwanIsland(),
-          label(392, 150, "臺灣", "ha-svg-label ha-land-label"),
+          ...mapBase({
+            year: "1895",
+            event: "割臺與初期統治",
+            seaClass: "ha-sea-ops",
+            legend: [
+              { text: "登陸箭頭", swatch: "ha-legend-arrow" },
+              { text: "抗日烽火", swatch: "ha-legend-fire" },
+              { text: "控制格網", swatch: "ha-legend-grid" },
+            ],
+          }),
+          { tag: "path", className: "ha-route ha-draw", attrs: { d: "M548 70 C 470 78, 420 70, 378 54", "marker-end": "url(#ha-arrow)" } },
+          { tag: "path", className: "ha-route ha-draw", attrs: { d: "M248 210 C 270 214, 286 214, 300 206", "marker-end": "url(#ha-arrow)" } },
+          shipIcon("ha-ship ha-travel-land-n"),
+          shipIcon("ha-ship ha-travel-land-s"),
+          label(470, 64, "澳底方向", "ha-svg-label ha-muted"),
           {
             tag: "g",
-            className: "ha-ship ha-drift",
+            className: "ha-resist",
             children: [
-              { tag: "polygon", attrs: { points: "300,70 338,70 330,84 308,84" } },
-              { tag: "rect", attrs: { x: "314", y: "54", width: "8", height: "16" } },
-              { tag: "polygon", attrs: { points: "322,54 338,66 322,66" } },
+              { tag: "circle", className: "ha-flame ha-pulse", attrs: { cx: "332", cy: "118", r: "7" } },
+              { tag: "circle", className: "ha-flame ha-pulse", attrs: { cx: "318", cy: "168", r: "7" } },
+              { tag: "circle", className: "ha-flame ha-pulse", attrs: { cx: "348", cy: "198", r: "7" } },
+              { tag: "path", className: "ha-flame-tip", attrs: { d: "M332 112 l3 8 h-6 z" } },
+              { tag: "path", className: "ha-flame-tip", attrs: { d: "M318 162 l3 8 h-6 z" } },
+              { tag: "path", className: "ha-flame-tip", attrs: { d: "M348 192 l3 8 h-6 z" } },
             ],
           },
-          { tag: "path", className: "ha-route ha-draw", attrs: { d: "M530 62 C 480 70, 430 78, 392 86" } },
-          pin(448, 78, "基隆"),
-          pin(424, 176, "臺南"),
-          { tag: "rect", className: "ha-building", attrs: { x: "404", y: "100", width: "28", height: "22", rx: "2" } },
-          { tag: "polygon", className: "ha-roof", attrs: { points: "400,100 418,86 436,100" } },
-          legendBar(),
-          badge(18, 258, 108, "馬關條約"),
-          badge(134, 258, 108, "無方針主義"),
-          badge(250, 258, 84, "六三法"),
-          badge(342, 258, 72, "警察"),
-          badge(422, 258, 72, "保甲"),
-          badge(502, 258, 120, "1895 割臺"),
+          {
+            tag: "g",
+            className: "ha-hq",
+            children: [
+              { tag: "polygon", attrs: { points: "358,62 368,52 378,62" } },
+              { tag: "rect", attrs: { x: "360", y: "62", width: "16", height: "12" } },
+              label(368, 86, "總督府", "ha-svg-label ha-city-label"),
+            ],
+          },
+          {
+            tag: "g",
+            className: "ha-control-grid ha-grid-expand",
+            children: [
+              { tag: "rect", attrs: { x: "292", y: "48", width: "96", height: "196", rx: "8" } },
+              { tag: "line", attrs: { x1: "316", y1: "56", x2: "316", y2: "236" } },
+              { tag: "line", attrs: { x1: "340", y1: "52", x2: "340", y2: "240" } },
+              { tag: "line", attrs: { x1: "364", y1: "56", x2: "364", y2: "232" } },
+              { tag: "line", attrs: { x1: "300", y1: "96", x2: "380", y2: "96" } },
+              { tag: "line", attrs: { x1: "296", y1: "144", x2: "382", y2: "144" } },
+              { tag: "line", attrs: { x1: "300", y1: "192", x2: "376", y2: "192" } },
+            ],
+          },
         ],
       },
     },
@@ -105,56 +310,36 @@ const JPTW_SCRIPT = {
       summary: "總督府先做土地與人口調查，把誰擁有哪一塊地、要繳多少稅摸清楚。鴉片、樟腦、鹽和菸酒改成專賣，收入進公庫。縱貫鐵路把南北接起來後，糖和米更容易運出去，臺灣被安排成供應原料的農業角色。",
       keywords: ["土地調查", "專賣制度", "縱貫鐵路", "糖業", "農業臺灣"],
       visual: {
-        viewBox: "0 0 640 300",
+        viewBox: VIEWBOX,
         nodes: [
-          { tag: "rect", className: "ha-sea ha-sea-warm", attrs: { x: "0", y: "0", width: "640", height: "300" } },
-          taiwanIsland("ha-land-survey"),
+          ...mapBase({
+            year: "1908",
+            event: "工業日本、農業臺灣",
+            seaClass: "ha-sea-econ",
+            landClass: "ha-land-survey",
+            legend: [
+              { text: "縱貫鐵路", swatch: "ha-legend-rail" },
+              { text: "出口航線", swatch: "ha-legend-arrow" },
+              { text: "物產據點", swatch: "ha-legend-crop" },
+            ],
+          }),
+          { tag: "path", className: "ha-rail ha-draw", attrs: { d: RAIL_PATH } },
+          trainIcon(),
+          sugarcane(430, 214),
+          riceSheaf(430, 148),
+          camphor(430, 82),
+          { tag: "path", className: "ha-route ha-draw", attrs: { d: EXPORT_PATH, "marker-end": "url(#ha-arrow)" } },
+          shipIcon("ha-ship ha-travel-export"),
+          label(500, 118, "糖・米・樟腦 → 日本", "ha-svg-label ha-muted"),
           {
             tag: "g",
-            className: "ha-grid",
-            attrs: { transform: "translate(78,-18) scale(0.78)" },
+            className: "ha-mono ha-pop",
             children: [
-              { tag: "line", attrs: { x1: "392", y1: "70", x2: "392", y2: "250" } },
-              { tag: "line", attrs: { x1: "418", y1: "58", x2: "418", y2: "262" } },
-              { tag: "line", attrs: { x1: "444", y1: "62", x2: "444", y2: "250" } },
-              { tag: "line", attrs: { x1: "370", y1: "110", x2: "468", y2: "110" } },
-              { tag: "line", attrs: { x1: "362", y1: "150", x2: "470", y2: "150" } },
-              { tag: "line", attrs: { x1: "368", y1: "190", x2: "462", y2: "190" } },
-              { tag: "line", attrs: { x1: "378", y1: "230", x2: "448", y2: "230" } },
+              { tag: "rect", attrs: { x: "28", y: "214", width: "168", height: "64", rx: "8" } },
+              label(112, 236, "專賣：鴉片／樟腦／鹽／菸酒", "ha-svg-label ha-card-label"),
+              label(112, 258, "土地與人口調查", "ha-svg-label ha-card-label"),
             ],
           },
-          { tag: "path", className: "ha-rail ha-draw", attrs: { d: "M414 52 C 410 90, 406 130, 398 176" } },
-          pin(408, 96, "縱貫鐵路"),
-          label(400, 140, "土地調查", "ha-svg-label ha-land-label"),
-          {
-            tag: "g",
-            className: "ha-jars",
-            children: [
-              { tag: "rect", className: "ha-jar", attrs: { x: "36", y: "78", width: "54", height: "70", rx: "8" } },
-              { tag: "rect", className: "ha-jar", attrs: { x: "104", y: "78", width: "54", height: "70", rx: "8" } },
-              { tag: "rect", className: "ha-jar", attrs: { x: "172", y: "78", width: "54", height: "70", rx: "8" } },
-              { tag: "rect", className: "ha-jar", attrs: { x: "240", y: "78", width: "54", height: "70", rx: "8" } },
-              label(63, 118, "鴉片", "ha-svg-label ha-jar-text"),
-              label(131, 118, "樟腦", "ha-svg-label ha-jar-text"),
-              label(199, 118, "鹽", "ha-svg-label ha-jar-text"),
-              label(267, 118, "菸酒", "ha-svg-label ha-jar-text"),
-            ],
-          },
-          legendBar(),
-          badge(36, 258, 120, "專賣制度"),
-          badge(168, 258, 168, "工業日本、農業臺灣"),
-          badge(348, 258, 120, "縱貫鐵路"),
-          {
-            tag: "g",
-            className: "ha-cargo ha-drift",
-            children: [
-              { tag: "rect", className: "ha-crate", attrs: { x: "48", y: "214", width: "46", height: "28", rx: "4" } },
-              { tag: "rect", className: "ha-crate", attrs: { x: "104", y: "214", width: "46", height: "28", rx: "4" } },
-              label(71, 233, "糖", "ha-svg-label ha-jar-text"),
-              label(127, 233, "米", "ha-svg-label ha-jar-text"),
-            ],
-          },
-          { tag: "path", className: "ha-route ha-draw", attrs: { d: "M160 228 C 230 236, 310 220, 372 188" } },
         ],
       },
     },
@@ -166,48 +351,46 @@ const JPTW_SCRIPT = {
       summary: "1919 年後改派文官總督，並把臺灣說成日本內地的延長。八田與一主持嘉南大圳，讓嘉南平原比較不怕缺水。同一時期，臺灣文化協會用演講和讀報推廣新知，議會設置請願運動則希望臺灣人能參與立法。",
       keywords: ["文官總督", "內地延長主義", "嘉南大圳", "臺灣文化協會", "議會請願"],
       visual: {
-        viewBox: "0 0 640 300",
+        viewBox: VIEWBOX,
         nodes: [
-          { tag: "rect", className: "ha-sea ha-sea-green", attrs: { x: "0", y: "0", width: "640", height: "300" } },
-          taiwanIsland(),
-          { tag: "path", className: "ha-canal ha-draw", attrs: { d: "M400 128 C 414 146, 424 164, 418 188" } },
-          { tag: "path", className: "ha-canal ha-draw", attrs: { d: "M410 134 C 430 148, 444 168, 440 192" } },
-          pin(424, 168, "嘉南大圳"),
-          label(392, 118, "八田與一", "ha-svg-label ha-land-label"),
+          ...mapBase({
+            year: "1919",
+            event: "非武裝抗日",
+            seaClass: "ha-sea-civic",
+            landClass: "ha-land-green",
+            legend: [
+              { text: "嘉南大圳", swatch: "ha-legend-canal" },
+              { text: "請願航線", swatch: "ha-legend-arrow" },
+              { text: "文化據點", swatch: "ha-legend-crop" },
+            ],
+          }),
+          { tag: "ellipse", className: "ha-plain ha-plain-grow", attrs: { cx: "312", cy: "196", rx: "28", ry: "36" } },
+          { tag: "path", className: "ha-canal ha-flow", attrs: { d: "M300 168 C 308 186, 314 206, 310 228" } },
+          { tag: "path", className: "ha-canal ha-flow", attrs: { d: "M318 172 C 328 190, 332 210, 326 232" } },
+          label(268, 188, "嘉南平原", "ha-svg-label ha-city-label"),
+          { tag: "ellipse", className: "ha-lake", attrs: { cx: "348", cy: "128", rx: "12", ry: "7" } },
           {
             tag: "g",
-            className: "ha-figure",
+            className: "ha-bolt ha-pulse",
             children: [
-              { tag: "circle", attrs: { cx: "78", cy: "78", r: "16" } },
-              { tag: "rect", attrs: { x: "60", y: "96", width: "36", height: "48", rx: "10" } },
-              { tag: "rect", className: "ha-sash", attrs: { x: "60", y: "112", width: "36", height: "8" } },
+              { tag: "polygon", attrs: { points: "348,112 340,128 348,128 344,144 360,124 350,124" } },
             ],
           },
-          label(78, 164, "文官總督", "ha-svg-label"),
+          label(348, 112, "日月潭", "ha-svg-label ha-city-label"),
           {
             tag: "g",
-            className: "ha-banner ha-rise",
+            className: "ha-civic ha-pop",
             children: [
-              { tag: "rect", attrs: { x: "140", y: "58", width: "150", height: "44", rx: "6" } },
-              label(215, 86, "臺灣文化協會", "ha-svg-label ha-banner-text"),
+              { tag: "rect", attrs: { x: "28", y: "78", width: "150", height: "86", rx: "8" } },
+              { tag: "rect", className: "ha-hall", attrs: { x: "42", y: "96", width: "36", height: "28" } },
+              { tag: "polygon", className: "ha-mega", attrs: { points: "92,104 118,96 118,124 92,116" } },
+              { tag: "rect", className: "ha-news", attrs: { x: "128", y: "98", width: "34", height: "26", rx: "2" } },
+              label(103, 150, "臺灣文化協會", "ha-svg-label ha-card-label"),
             ],
           },
-          {
-            tag: "g",
-            className: "ha-papers",
-            children: [
-              { tag: "rect", className: "ha-paper", attrs: { x: "140", y: "128", width: "70", height: "88", rx: "4" } },
-              { tag: "rect", className: "ha-paper ha-paper-tilt", attrs: { x: "214", y: "136", width: "70", height: "88", rx: "4" } },
-              label(175, 176, "請願書", "ha-svg-label"),
-              label(249, 184, "連署", "ha-svg-label"),
-            ],
-          },
-          legendBar(),
-          badge(24, 258, 140, "內地延長主義"),
-          badge(176, 258, 108, "議會請願"),
-          badge(296, 258, 108, "文化啟蒙"),
-          badge(416, 258, 96, "文官總督"),
-          badge(524, 258, 96, "嘉南大圳"),
+          { tag: "path", className: "ha-route ha-draw", attrs: { d: PETITION_PATH, "marker-end": "url(#ha-arrow)" } },
+          label(430, 96, "議會請願 → 東京", "ha-svg-label ha-muted"),
+          label(78, 196, "文官總督", "ha-svg-label"),
         ],
       },
     },
@@ -219,50 +402,48 @@ const JPTW_SCRIPT = {
       summary: "1937 年戰爭擴大後，臺灣被當成南進基地，日月潭水力發電也支援軍需工業。學校與家庭被要求使用國語，有人被迫改成日本式姓名。後期先招募志願兵，再實施徵兵，許多年輕人因此被送上戰場。",
       keywords: ["皇民化", "南進基地", "國語家庭", "改姓名", "徵兵"],
       visual: {
-        viewBox: "0 0 640 300",
+        viewBox: VIEWBOX,
         nodes: [
-          { tag: "rect", className: "ha-sea ha-sea-dusk", attrs: { x: "0", y: "0", width: "640", height: "300" } },
-          taiwanIsland("ha-land-dusk"),
-          { tag: "ellipse", className: "ha-lake", attrs: { cx: "424", cy: "96", rx: "18", ry: "10" } },
-          pin(424, 96, "日月潭"),
-          { tag: "rect", className: "ha-dam", attrs: { x: "440", y: "90", width: "10", height: "20" } },
+          ...mapBase({
+            year: "1937",
+            event: "南進基地",
+            seaClass: "ha-sea-war",
+            landClass: "ha-land-dusk",
+            legend: [
+              { text: "南進箭頭", swatch: "ha-legend-arrow" },
+              { text: "動員雷達", swatch: "ha-legend-fire" },
+              { text: "軍需工業", swatch: "ha-legend-grid" },
+            ],
+          }),
+          { tag: "circle", className: "ha-radar ha-radar-ring", attrs: { cx: "340", cy: "168", r: "28" } },
+          { tag: "circle", className: "ha-radar ha-radar-ring ha-radar-delay", attrs: { cx: "340", cy: "168", r: "28" } },
+          { tag: "path", className: "ha-route ha-route-war ha-draw", attrs: { d: SOUTH_SEA_PATH, "marker-end": "url(#ha-arrow)" } },
+          { tag: "path", className: "ha-route ha-route-air ha-draw", attrs: { d: SOUTH_AIR_PATH, "marker-end": "url(#ha-arrow)" } },
+          shipIcon("ha-ship ha-travel-south"),
+          planeIcon(),
+          gear(78, 214),
+          gear(112, 236),
+          label(96, 262, "基礎工業化", "ha-svg-label ha-card-label"),
           {
             tag: "g",
-            className: "ha-factory",
+            className: "ha-torii ha-pop",
             children: [
-              { tag: "rect", attrs: { x: "48", y: "150", width: "70", height: "52" } },
-              { tag: "rect", attrs: { x: "62", y: "118", width: "14", height: "32" } },
-              { tag: "rect", attrs: { x: "86", y: "128", width: "14", height: "22" } },
-              { tag: "circle", className: "ha-smoke ha-rise", attrs: { cx: "69", cy: "108", r: "8" } },
-            ],
-          },
-          label(83, 220, "軍需工廠", "ha-svg-label"),
-          {
-            tag: "g",
-            className: "ha-sign",
-            children: [
-              { tag: "rect", attrs: { x: "150", y: "58", width: "120", height: "36", rx: "4" } },
-              label(210, 82, "國語家庭", "ha-svg-label ha-banner-text"),
+              { tag: "rect", attrs: { x: "48", y: "96", width: "8", height: "46" } },
+              { tag: "rect", attrs: { x: "88", y: "96", width: "8", height: "46" } },
+              { tag: "rect", attrs: { x: "40", y: "88", width: "64", height: "8", rx: "1" } },
+              { tag: "rect", attrs: { x: "46", y: "102", width: "52", height: "5" } },
+              label(72, 156, "皇民化", "ha-svg-label ha-card-label"),
             ],
           },
           {
             tag: "g",
-            className: "ha-nametag",
+            className: "ha-mobil ha-pop",
             children: [
-              { tag: "rect", attrs: { x: "150", y: "112", width: "88", height: "32", rx: "4" } },
-              { tag: "path", className: "ha-route", attrs: { d: "M246 128 H 278" } },
-              { tag: "rect", attrs: { x: "278", y: "112", width: "80", height: "32", rx: "4" } },
-              label(194, 133, "原姓名", "ha-svg-label"),
-              label(318, 133, "改姓名", "ha-svg-label"),
+              { tag: "rect", attrs: { x: "430", y: "78", width: "150", height: "70", rx: "8" } },
+              label(505, 106, "國語家庭／改姓名", "ha-svg-label ha-card-label"),
+              label(505, 128, "志願兵 → 徵兵", "ha-svg-label ha-card-label"),
             ],
           },
-          legendBar(),
-          badge(24, 258, 96, "志願兵"),
-          badge(132, 258, 84, "徵兵制"),
-          badge(228, 258, 108, "南進基地"),
-          badge(348, 258, 96, "皇民化"),
-          badge(456, 258, 84, "國語家庭"),
-          badge(548, 258, 72, "改姓名"),
         ],
       },
     },
@@ -274,66 +455,48 @@ const JPTW_SCRIPT = {
       summary: "日治五十年也改變日常：新式學校、醫院防疫、看鐘點守時，以及放足和斷髮。1945 年日本戰敗，這段統治結束。下一單元會接著看戰後臺灣如何接手與重建。",
       keywords: ["新式教育", "公共衛生", "守時", "放足斷髮", "1945 終戰"],
       visual: {
-        viewBox: "0 0 640 300",
+        viewBox: VIEWBOX,
         nodes: [
-          { tag: "rect", className: "ha-sea ha-sea-dawn", attrs: { x: "0", y: "0", width: "640", height: "300" } },
+          ...mapBase({
+            year: "1945",
+            event: "終戰與生活變遷",
+            seaClass: "ha-sea-dawn",
+            legend: [
+              { text: "生活圖卡", swatch: "ha-legend-crop" },
+              { text: "終戰旗幟", swatch: "ha-legend-arrow" },
+              { text: "下一單元", swatch: "ha-legend-canal" },
+            ],
+          }),
+          iconCard(28, 78, "守時星期制", [
+            { tag: "circle", className: "ha-clock-face", attrs: { cx: "39", cy: "30", r: "16" } },
+            { tag: "line", className: "ha-hand ha-tick-hour", attrs: { x1: "39", y1: "30", x2: "39", y2: "20" } },
+            { tag: "line", className: "ha-hand ha-tick-min", attrs: { x1: "39", y1: "30", x2: "50", y2: "30" } },
+          ], "ha-pop-1"),
+          iconCard(28, 168, "公共衛生", [
+            { tag: "rect", className: "ha-cross", attrs: { x: "34", y: "16", width: "10", height: "28" } },
+            { tag: "rect", className: "ha-cross", attrs: { x: "25", y: "25", width: "28", height: "10" } },
+          ], "ha-pop-2"),
+          iconCard(500, 78, "新式學校", [
+            { tag: "rect", className: "ha-school-body", attrs: { x: "22", y: "28", width: "34", height: "22" } },
+            { tag: "polygon", className: "ha-school-roof", attrs: { points: "18,28 39,14 60,28" } },
+          ], "ha-pop-3"),
+          iconCard(500, 168, "斷髮放足", [
+            { tag: "circle", className: "ha-scissor", attrs: { cx: "30", cy: "28", r: "6" } },
+            { tag: "circle", className: "ha-scissor", attrs: { cx: "48", cy: "28", r: "6" } },
+            { tag: "path", className: "ha-scissor-blade", attrs: { d: "M34 32 L52 18 M44 32 L26 18" } },
+            { tag: "ellipse", className: "ha-foot", attrs: { cx: "39", cy: "44", rx: "10", ry: "4" } },
+          ], "ha-pop-4"),
           {
             tag: "g",
-            className: "ha-school",
+            className: "ha-finale",
             children: [
-              { tag: "rect", attrs: { x: "36", y: "92", width: "88", height: "64" } },
-              { tag: "polygon", attrs: { points: "30,92 80,58 130,92" } },
-              { tag: "rect", attrs: { x: "68", y: "124", width: "22", height: "32" } },
-              label(80, 176, "新式學校", "ha-svg-label"),
+              { tag: "rect", className: "ha-banner-old ha-flag-out", attrs: { x: "214", y: "268", width: "96", height: "24", rx: "4" } },
+              label(262, 285, "日治時期", "ha-svg-label ha-card-label"),
+              { tag: "rect", className: "ha-banner-new ha-flag-in", attrs: { x: "322", y: "268", width: "120", height: "24", rx: "4" } },
+              label(382, 285, "1945 終戰", "ha-svg-label ha-card-label"),
+              label(500, 318, "下一單元：戰後臺灣", "ha-svg-label ha-muted"),
             ],
           },
-          {
-            tag: "g",
-            className: "ha-hospital",
-            children: [
-              { tag: "rect", attrs: { x: "156", y: "92", width: "72", height: "64", rx: "4" } },
-              { tag: "rect", className: "ha-cross", attrs: { x: "186", y: "108", width: "12", height: "32" } },
-              { tag: "rect", className: "ha-cross", attrs: { x: "176", y: "118", width: "32", height: "12" } },
-              label(192, 176, "防疫醫療", "ha-svg-label"),
-            ],
-          },
-          {
-            tag: "g",
-            className: "ha-clock",
-            children: [
-              { tag: "circle", attrs: { cx: "286", cy: "118", r: "28" } },
-              { tag: "line", attrs: { x1: "286", y1: "118", x2: "286", y2: "100" } },
-              { tag: "line", attrs: { x1: "286", y1: "118", x2: "304", y2: "118" } },
-              label(286, 176, "守時", "ha-svg-label"),
-            ],
-          },
-          {
-            tag: "g",
-            className: "ha-week",
-            children: [
-              { tag: "rect", attrs: { x: "332", y: "96", width: "28", height: "36", rx: "3" } },
-              { tag: "rect", attrs: { x: "364", y: "96", width: "28", height: "36", rx: "3" } },
-              { tag: "rect", attrs: { x: "396", y: "96", width: "28", height: "36", rx: "3" } },
-              { tag: "rect", attrs: { x: "428", y: "96", width: "28", height: "36", rx: "3" } },
-              { tag: "rect", attrs: { x: "460", y: "96", width: "28", height: "36", rx: "3" } },
-              label(410, 176, "星期制", "ha-svg-label"),
-            ],
-          },
-          {
-            tag: "g",
-            className: "ha-next ha-drift",
-            children: [
-              { tag: "path", className: "ha-route", attrs: { d: "M420 214 H 560" } },
-              { tag: "polygon", attrs: { points: "560,206 580,214 560,222" } },
-              label(500, 238, "下一單元：戰後臺灣", "ha-svg-label"),
-            ],
-          },
-          legendBar(),
-          badge(24, 258, 96, "放足斷髮"),
-          badge(132, 258, 120, "公共衛生"),
-          badge(264, 258, 120, "1945 終戰"),
-          badge(396, 258, 108, "新式教育"),
-          badge(516, 258, 100, "守時"),
         ],
       },
     },
