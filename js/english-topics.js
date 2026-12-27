@@ -1,6 +1,6 @@
 // Unit of the main idea in each 106–115 English reading item.
 // Labels are question numbers only. The official wording stays on 心測中心's PDF.
-import { buildExamFocus, collectItems } from "./paper-topics.js?v=20261227m";
+import { buildExamFocus, collectItems } from "./paper-topics.js?v=20261227n";
 
 export const ENGLISH_UNITS = {
   evword: "單字字義",
