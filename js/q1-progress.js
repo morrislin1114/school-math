@@ -769,14 +769,6 @@ export function landingStatus(store, today) {
   };
 }
 
-export function currentSetProgressLabel({ done, checked, total, setComplete }) {
-  const safeChecked = Number(checked) || 0;
-  const safeTotal = Number(total) || Q1_DAILY_COUNT;
-  if (done && !setComplete) return `本組進度 ${safeChecked} / ${safeTotal}`;
-  if (done && setComplete) return `答對進度已完成 · 今日打卡完成`;
-  return `今日快刷 ${safeChecked} / ${safeTotal}`;
-}
-
 function storageAvailable(storage) {
   return Boolean(storage && typeof storage.getItem === "function" && typeof storage.setItem === "function");
 }
@@ -902,7 +894,6 @@ const Q1Progress = {
   completeCheckIn,
   recordQ1CheckIn,
   landingStatus,
-  currentSetProgressLabel,
   q1StoresEqual,
   loadQ1Store,
   saveQ1Store,

@@ -49,6 +49,12 @@ import {
   syncQ1StreakState,
   todayDaily,
 } from "./q1-progress.js";
+import {
+  SHARE_CARD_FALLBACK,
+  buildShareCardModel,
+  renderShareCardCanvas,
+  shareCardFileName,
+} from "./q1-share-card.js";
 
 const STORAGE_KEY = "school-math-v1";
 const PDF_PAGE_W = 734;
@@ -116,6 +122,9 @@ let q1ClearArmed = false;
 let q1MasteryOpen = false;
 let q1RevengeReturnDrill = false;
 let q1BackupNotice = "";
+let q1ShareOpen = false;
+let q1ShareTrigger = null;
+let q1ShareDateLabel = "";
 let plainRenderSubject = "";
 const q1Gate = createRequestGate();
 let store = loadStore();
@@ -134,6 +143,7 @@ window.addEventListener("resize", syncNavHeight);
 problemsEl.addEventListener("input", onInput);
 problemsEl.addEventListener("keydown", onKeydown);
 window.addEventListener("storage", onQ1Storage);
+window.addEventListener("keydown", onShareKeydown);
 
 const preview = params.get("preview");
 if (preview === "blank" || preview === "key") {
@@ -1784,6 +1794,9 @@ function onClick(event) {
   else if (action === "q1-clear") armQ1Clear();
   else if (action === "q1-clear-confirm") confirmQ1Clear();
   else if (action === "q1-clear-cancel") cancelQ1Clear();
+  else if (action === "q1-share") openQ1SharePreview(trigger);
+  else if (action === "q1-share-close") closeQ1SharePreview();
+  else if (action === "q1-share-download") downloadQ1ShareCard();
 }
 
 function onChange(event) {
@@ -3247,6 +3260,7 @@ function onQ1Storage(event) {
   } else if (!isPapers()) {
     renderQ1Card();
   }
+  if (q1ShareOpen) paintQ1SharePreview();
 }
 
 function invalidateQ1Load() {
@@ -3259,6 +3273,7 @@ function hideQ1Card() {
   if (!q1El) return;
   q1El.hidden = true;
   q1El.replaceChildren();
+  if (q1ShareOpen) closeQ1SharePreview();
 }
 
 function q1Button(label, action, kind, extra = {}) {
@@ -3381,7 +3396,10 @@ function renderQ1Card() {
   if (!notice.textContent) notice.hidden = true;
   const actions = document.createElement("div");
   actions.className = "q1-actions";
-  actions.append(q1Button(status.done ? "再看今日快刷" : "開始 5 分鐘快刷", "q1-start", "primary"));
+  actions.append(
+    q1Button(status.done ? "再看今日快刷" : "開始 5 分鐘快刷", "q1-start", "primary"),
+    q1Button("📸 戰績圖卡", "q1-share", "ghost"),
+  );
   q1El.append(title, meta);
   appendQ1RevengeSummary(q1El);
   q1El.append(notice, actions);
@@ -3746,6 +3764,7 @@ function renderQ1Toolbar() {
   actions.append(
     q1Button("再刷一組 5 題", "q1-reshuffle", "ghost"),
     q1Button("全部核對", "check-all", "primary"),
+    q1Button("📸 戰績圖卡", "q1-share", "ghost"),
     q1Button("返回原練習", "q1-back", "ghost"),
   );
   const notice = document.createElement("p");
@@ -3864,6 +3883,7 @@ function renderRevengeToolbar() {
   actions.className = "q1-actions";
   actions.append(
     q1Button("全部核對", "check-all", "primary"),
+    q1Button("📸 戰績圖卡", "q1-share", "ghost"),
     q1Button("返回原練習", "q1-revenge-back", "ghost"),
   );
   const notice = document.createElement("p");
@@ -4033,6 +4053,124 @@ function confirmQ1Clear() {
   leaveQ1Session();
   if (isPapers()) renderPapers();
   else renderAll();
+}
+
+function sharePreviewEl() {
+  return document.getElementById("q1-share-preview");
+}
+
+function shareFocusableNodes() {
+  const root = sharePreviewEl();
+  if (!root || root.hidden) return [];
+  return [...root.querySelectorAll("button:not([disabled])")].filter((node) => !node.hidden);
+}
+
+function onShareKeydown(event) {
+  if (!q1ShareOpen) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeQ1SharePreview();
+    return;
+  }
+  if (event.key !== "Tab") return;
+  const nodes = shareFocusableNodes();
+  if (!nodes.length) return;
+  const first = nodes[0];
+  const last = nodes[nodes.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+function paintQ1SharePreview() {
+  const preview = sharePreviewEl();
+  const canvas = document.getElementById("q1-share-canvas");
+  const fallback = document.getElementById("q1-share-fallback");
+  const download = document.getElementById("q1-share-download");
+  if (!preview || !canvas || !fallback || !download) return;
+  const model = buildShareCardModel(q1Store, todayIso());
+  q1ShareDateLabel = model.dateLabel;
+  const result = renderShareCardCanvas(canvas, model);
+  if (!result || result.ok !== true) {
+    canvas.hidden = true;
+    fallback.hidden = false;
+    fallback.textContent = (result && result.reason) || SHARE_CARD_FALLBACK;
+    download.disabled = true;
+    return;
+  }
+  canvas.hidden = false;
+  fallback.hidden = true;
+  fallback.textContent = "";
+  download.disabled = false;
+}
+
+function openQ1SharePreview(trigger) {
+  const preview = sharePreviewEl();
+  if (!preview) return;
+  q1ShareOpen = true;
+  q1ShareTrigger = trigger || document.querySelector("[data-action='q1-share']");
+  preview.hidden = false;
+  document.body.classList.add("q1-share-open");
+  paintQ1SharePreview();
+  const closeBtn = document.getElementById("q1-share-close");
+  if (closeBtn) closeBtn.focus();
+  else preview.querySelector(".q1-share-dialog")?.focus();
+}
+
+function closeQ1SharePreview() {
+  const preview = sharePreviewEl();
+  q1ShareOpen = false;
+  if (preview) preview.hidden = true;
+  document.body.classList.remove("q1-share-open");
+  const restore = (q1ShareTrigger && q1ShareTrigger.isConnected)
+    ? q1ShareTrigger
+    : document.querySelector("[data-action='q1-share']");
+  q1ShareTrigger = null;
+  if (restore && typeof restore.focus === "function") restore.focus();
+}
+
+function downloadQ1ShareCard() {
+  const canvas = document.getElementById("q1-share-canvas");
+  const download = document.getElementById("q1-share-download");
+  const fallback = document.getElementById("q1-share-fallback");
+  if (!canvas || canvas.hidden || (download && download.disabled)) return;
+  if (typeof canvas.toBlob !== "function") {
+    if (fallback) {
+      fallback.hidden = false;
+      fallback.textContent = "這台裝置目前無法下載圖卡。";
+    }
+    if (download) download.disabled = true;
+    return;
+  }
+  try {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        if (fallback) {
+          fallback.hidden = false;
+          fallback.textContent = "圖卡下載失敗，請再試一次。";
+        }
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = shareCardFileName(q1ShareDateLabel || todayIso());
+      link.rel = "noopener";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }, "image/png");
+  } catch {
+    if (fallback) {
+      fallback.hidden = false;
+      fallback.textContent = "圖卡下載失敗，請再試一次。";
+    }
+  }
 }
 
 function assert(condition, message) {
