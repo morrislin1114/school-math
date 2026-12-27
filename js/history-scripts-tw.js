@@ -80,7 +80,7 @@ function mapBase({ seaClass, landClass, cities = true } = {}) {
     { tag: "path", className: "ha-ridge", attrs: { d: RIDGE_PATH } },
     label(356, 168, "中央山脈", "ha-svg-label ha-ridge-label ha-land-name"),
     { tag: "ellipse", className: "ha-penghu", attrs: { cx: "248", cy: "198", rx: "10", ry: "6" } },
-    label(214, 166, "澎湖", "ha-svg-label ha-city-label ha-land-name"),
+    label(200, 188, "澎湖", "ha-svg-label ha-city-label ha-land-name"),
   ];
   if (cities) {
     nodes.push(

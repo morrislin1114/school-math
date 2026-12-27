@@ -3299,6 +3299,29 @@ test("history map labels stay outside foreign info-card rectangles", () => {
   }
 });
 
+test("history map labels do not overlap other scene text", () => {
+  for (const unitId of HistoryScripts.listScriptUnits()) {
+    const script = HistoryScripts.getScript(unitId);
+    script.scenes.forEach((scene, index) => {
+      const texts = [];
+      const panels = [];
+      collectHistoryLayout({ tag: "svg", children: scene.visual.nodes }, { x: 0, y: 0, groupId: "root" }, texts, panels);
+      for (let i = 0; i < texts.length; i += 1) {
+        for (let j = i + 1; j < texts.length; j += 1) {
+          const left = texts[i];
+          const right = texts[j];
+          if (left.groupId !== "root" && left.groupId === right.groupId) continue;
+          assert.equal(
+            historyBoxesOverlap(left, right),
+            false,
+            `${unitId} s${index + 1} "${left.text}" overlaps "${right.text}"`,
+          );
+        }
+      }
+    });
+  }
+});
+
 test("history svg url values allow only internal hash references", () => {
   installHistoryDom();
   const svg = HistoryAnim.renderSceneSvg({
