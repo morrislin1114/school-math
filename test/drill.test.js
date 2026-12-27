@@ -58,13 +58,14 @@ import {
   emptyQ1Store,
   isIsoDate,
   loadQ1Store,
-  mergeQ1Stores,
+  mutateStoredQ1,
   pickDaily5,
   recordQ1CheckIn,
   sanitizeQ1Store,
   saveDailyProgress,
   saveQ1Store,
   storeHasPii,
+  syncQ1StreakState,
 } from "../js/q1-progress.js";
 import { NATURE_ITEMS, NATURE_UNITS, natureExamFocus } from "../js/nature-topics.js";
 import { CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus } from "../js/chinese-topics.js";
@@ -1711,27 +1712,77 @@ test("q1 storage failures degrade safely and multi-tab merge keeps check-ins", (
   };
   assert.equal(loadQ1Store(throwing).streak, 0);
   assert.equal(saveQ1Store(throwing, { ...emptyQ1Store(), streak: 3 }), false);
+  const storage = memoryStorage();
   const tabA = completeCheckIn(emptyQ1Store(), "2026-12-27", { correctCount: 3 }).store;
-  const tabBStale = saveDailyProgress(emptyQ1Store(), "2026-12-27", {
+  saveQ1Store(storage, tabA);
+  const tabB = mutateStoredQ1(storage, (fresh) => saveDailyProgress(fresh, "2026-12-27", {
     answers: ["B", "B", "B", "B", "B"],
     checked: [false, false, false, false, false],
-    completed: false,
-    correctCount: 0,
-  });
-  const merged = mergeQ1Stores(tabA, tabBStale);
-  assert.equal(merged.streak, 1);
-  assert.equal(merged.lastCheckIn, "2026-12-27");
-  assert.deepEqual(merged.checkIns, ["2026-12-27"]);
-  assert.equal(merged.daily["2026-12-27"].completed, true);
-  assert.equal(storeHasPii(merged), false);
+  }));
+  assert.equal(tabB.store.streak, 1);
+  assert.equal(tabB.store.lastCheckIn, "2026-12-27");
+  assert.deepEqual(tabB.store.checkIns, ["2026-12-27"]);
+  assert.equal(tabB.store.daily["2026-12-27"].completed, true);
+  assert.equal(storeHasPii(tabB.store), false);
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const css = readFileSync(new URL("../css/app.css", import.meta.url), "utf8");
   assert.equal(app.includes("function browserStorage()"), true);
-  assert.equal(app.includes("mergeQ1Stores"), true);
+  assert.equal(app.includes("function mutateQ1Store"), true);
+  assert.equal(app.includes("mergeQ1Stores"), false);
   assert.equal(app.includes("addEventListener(\"storage\", onQ1Storage)"), true);
   assert.equal(app.includes("q1Gate.isCurrent(reqId)"), true);
   assert.equal(app.includes("invalidateQ1Load()"), true);
+  assert.equal(app.includes("try {\n    const storage = browserStorage();"), true);
   assert.equal(css.includes(".filter-bar[hidden] { display: none; }"), true);
+});
+
+test("q1 boot visit persists shield deduction and excess-gap streak reset", () => {
+  const shieldStorage = memoryStorage();
+  let shielded = emptyQ1Store();
+  for (let day = 0; day < 7; day += 1) {
+    shielded = recordQ1CheckIn(shielded, addIsoDays("2026-12-01", day)).store;
+  }
+  saveQ1Store(shieldStorage, shielded);
+  const visit = mutateStoredQ1(shieldStorage, (fresh) => syncQ1StreakState(fresh, "2026-12-09").store);
+  assert.equal(visit.store.shields, 0);
+  assert.equal(visit.store.streak, 7);
+  assert.deepEqual(visit.store.frozenDates, ["2026-12-08"]);
+  const persistedShield = loadQ1Store(shieldStorage);
+  assert.equal(persistedShield.shields, 0);
+  assert.equal(persistedShield.streak, 7);
+  assert.deepEqual(persistedShield.frozenDates, ["2026-12-08"]);
+
+  const resetStorage = memoryStorage();
+  saveQ1Store(resetStorage, shielded);
+  const reset = mutateStoredQ1(resetStorage, (fresh) => syncQ1StreakState(fresh, "2026-12-10").store);
+  assert.equal(reset.store.streak, 0);
+  assert.equal(reset.store.shields, 1);
+  const persistedReset = loadQ1Store(resetStorage);
+  assert.equal(persistedReset.streak, 0);
+  assert.equal(persistedReset.shields, 1);
+});
+
+test("q1 reselecting after check persists unchecked state across reload", () => {
+  const storage = memoryStorage();
+  const checked = saveDailyProgress(emptyQ1Store(), "2026-12-27", {
+    keys: ["math:115-1", "math:115-2", "math:115-3", "math:115-4", "math:115-5"],
+    answers: ["A", "B", "C", "D", "A"],
+    checked: [true, false, false, false, false],
+    completed: false,
+    correctCount: 0,
+  });
+  saveQ1Store(storage, checked);
+  const reselected = mutateStoredQ1(storage, (fresh) => saveDailyProgress(fresh, "2026-12-27", {
+    answers: ["B", "B", "C", "D", "A"],
+    checked: [false, false, false, false, false],
+  }));
+  assert.equal(reselected.store.daily["2026-12-27"].checked[0], false);
+  const reloaded = loadQ1Store(storage);
+  assert.equal(reloaded.daily["2026-12-27"].answers[0], "B");
+  assert.equal(reloaded.daily["2026-12-27"].checked[0], false);
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.equal(app.includes("return \"stale\""), true);
+  assert.equal(app.includes("if (result === \"fail\")"), true);
 });
 
 test("q1 iso dates reject non-strings and clock rollback cannot regrant shields", () => {

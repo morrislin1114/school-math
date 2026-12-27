@@ -230,6 +230,10 @@ function cloneStore(store) {
   return sanitizeQ1Store(store);
 }
 
+export function syncQ1StreakState(store, today) {
+  return applyVisit(store, today);
+}
+
 export function applyVisit(store, today) {
   const next = cloneStore(store);
   const notices = [];
@@ -361,6 +365,28 @@ function mergeDaily(fresh, local) {
   });
 }
 
+export function mutateStoredQ1(storage, mutator, { selftest = false, fallback = null } = {}) {
+  if (selftest) {
+    const base = sanitizeQ1Store(fallback || emptyQ1Store());
+    return { store: sanitizeQ1Store(mutator(base)), wrote: false, changed: false, readable: false };
+  }
+  let readable = false;
+  let fresh = sanitizeQ1Store(fallback || emptyQ1Store());
+  try {
+    if (storageAvailable(storage)) {
+      fresh = loadQ1Store(storage, { selftest: false });
+      readable = true;
+    }
+  } catch {
+    readable = false;
+  }
+  const next = sanitizeQ1Store(mutator(fresh));
+  const changed = !q1StoresEqual(fresh, next);
+  let wrote = false;
+  if (changed && readable) wrote = saveQ1Store(storage, next, { selftest: false });
+  return { store: next, wrote, changed, readable };
+}
+
 export function mergeQ1Stores(freshRaw, localRaw) {
   const fresh = sanitizeQ1Store(freshRaw);
   const local = sanitizeQ1Store(localRaw);
@@ -451,6 +477,8 @@ const Q1Progress = {
   lastCoveredDate,
   missedDatesBefore,
   applyVisit,
+  syncQ1StreakState,
+  mutateStoredQ1,
   todayDaily,
   checkedCount,
   isDailyComplete,

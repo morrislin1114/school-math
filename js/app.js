@@ -26,17 +26,15 @@ import {
   Q1_MIXED_SUBJECTS,
   Q1_STORAGE_KEY,
   Q1_SUBJECT_LABELS,
-  applyVisit,
   checkedCount,
   completeCheckIn,
   landingStatus,
   loadQ1Store,
-  mergeQ1Stores,
+  mutateStoredQ1,
   pickDaily5,
-  q1StoresEqual,
   saveDailyProgress,
-  saveQ1Store,
   subjectUsesKatex,
+  syncQ1StreakState,
   todayDaily,
 } from "./q1-progress.js";
 
@@ -94,14 +92,14 @@ const natureBankLoader = createNatureBankLoader(() => import("./cap-nature-bank.
 const socialBankLoader = createSocialBankLoader(() => import("./cap-social-bank.js"));
 const englishBankLoader = createEnglishBankLoader(() => import("./cap-english-bank.js"));
 const chineseBankLoader = createChineseBankLoader(() => import("./cap-chinese-bank.js"));
-let store = loadStore();
-let q1Store = loadQ1Store(SELFTEST ? null : browserStorage(), { selftest: SELFTEST });
 let q1Notices = [];
 let q1Busy = false;
 let q1Restoring = false;
 let q1StorageNotice = "";
 let plainRenderSubject = "";
 const q1Gate = createRequestGate();
+let store = loadStore();
+let q1Store = loadQ1Store(SELFTEST ? null : browserStorage(), { selftest: SELFTEST });
 
 const filterEl = document.getElementById("filter-bar");
 const mastEl = document.getElementById("mast");
@@ -337,7 +335,9 @@ function loadStore() {
   const empty = { variant: {}, drafts: {}, open: {}, done: {} };
   if (SELFTEST) return empty;
   try {
-    const parsed = JSON.parse(localStorage.getItem(storageKey()) || "null");
+    const storage = browserStorage();
+    if (!storage) return empty;
+    const parsed = JSON.parse(storage.getItem(storageKey()) || "null");
     if (!parsed || typeof parsed !== "object") return empty;
     return {
       variant: parsed.variant || {},
@@ -352,7 +352,13 @@ function loadStore() {
 
 function saveStore() {
   if (SELFTEST) return;
-  localStorage.setItem(storageKey(), JSON.stringify(store));
+  try {
+    const storage = browserStorage();
+    if (!storage) return;
+    storage.setItem(storageKey(), JSON.stringify(store));
+  } catch {
+    noteQ1StorageFailure();
+  }
 }
 
 function todayIso() {
@@ -1791,6 +1797,7 @@ function selectTrack(track, subject = "", view = "") {
     nextView === "year" ? state.paperView === "year" : nextView === "focus" ? state.paperView === "focus" : state.paperView === "unit"
   );
   invalidateQ1Load();
+  setNatureLoadNote("");
   const leavingQ1 = state.q1Active;
   if (leavingQ1) state.q1Active = false;
   if (track === state.track && (track !== "papers" || samePapers) && (track !== "cap" || nextCapSubject === state.capSubject)) {
@@ -3067,41 +3074,25 @@ function q1Storage() {
 
 function noteQ1StorageFailure() {
   q1StorageNotice = "這台裝置目前無法寫入本機儲存，今日快刷進度只會留在這次開啟。";
-  if (!q1Notices.includes(q1StorageNotice)) q1Notices = [...q1Notices, q1StorageNotice];
 }
 
-function persistQ1Store({ force = false } = {}) {
-  if (SELFTEST) return false;
-  const storage = q1Storage();
-  const fresh = loadQ1Store(storage, { selftest: SELFTEST });
-  const merged = mergeQ1Stores(fresh, q1Store);
-  if (!force && q1StoresEqual(fresh, merged) && readRawPresent(storage)) {
-    q1Store = merged;
-    return true;
-  }
-  const saved = saveQ1Store(storage, merged, { selftest: SELFTEST });
-  if (!saved) noteQ1StorageFailure();
-  q1Store = merged;
-  return saved;
+function clearQ1StorageNotice() {
+  q1StorageNotice = "";
 }
 
-function readRawPresent(storage) {
-  try {
-    return Boolean(storage && storage.getItem(Q1_STORAGE_KEY));
-  } catch {
-    return false;
-  }
+function q1NoticeText() {
+  return [...new Set([...q1Notices, q1StorageNotice].filter(Boolean))].join(" ");
 }
 
-function commitQ1Store(mutator) {
+function mutateQ1Store(mutator) {
   if (SELFTEST) {
     q1Store = mutator(q1Store);
     return q1Store;
   }
-  const fresh = loadQ1Store(q1Storage(), { selftest: SELFTEST });
-  const base = mergeQ1Stores(fresh, q1Store);
-  q1Store = mutator(base);
-  persistQ1Store({ force: true });
+  const result = mutateStoredQ1(q1Storage(), mutator, { selftest: false, fallback: q1Store });
+  q1Store = result.store;
+  if (!result.readable || (result.changed && !result.wrote)) noteQ1StorageFailure();
+  else if (result.wrote || result.readable) clearQ1StorageNotice();
   return q1Store;
 }
 
@@ -3111,12 +3102,11 @@ function syncQ1Visit() {
     q1Notices = [];
     return;
   }
-  const before = loadQ1Store(q1Storage(), { selftest: SELFTEST });
-  q1Store = mergeQ1Stores(before, q1Store);
-  const result = applyVisit(q1Store, todayIso());
-  q1Store = result.store;
-  if (result.notices.length) q1Notices = result.notices;
-  if (!q1StoresEqual(before, q1Store)) persistQ1Store({ force: true });
+  mutateQ1Store((fresh) => {
+    const result = syncQ1StreakState(fresh, todayIso());
+    if (result.notices.length) q1Notices = result.notices;
+    return result.store;
+  });
 }
 
 function onQ1Storage(event) {
@@ -3134,6 +3124,7 @@ function onQ1Storage(event) {
 function invalidateQ1Load() {
   q1Gate.next();
   q1Busy = false;
+  setNatureLoadNote("");
 }
 
 function hideQ1Card() {
@@ -3174,7 +3165,7 @@ function renderQ1Card() {
   const notice = document.createElement("p");
   notice.className = "q1-notice";
   notice.setAttribute("role", "status");
-  notice.textContent = [...q1Notices, q1StorageNotice].filter(Boolean).join(" ");
+  notice.textContent = q1NoticeText();
   if (!notice.textContent) notice.hidden = true;
   const actions = document.createElement("div");
   actions.className = "q1-actions";
@@ -3276,8 +3267,8 @@ async function reshuffleQ1() {
   if (!state.q1Active) return;
   const previous = { mode: state.q1Mode, subject: state.q1Subject, variant: state.q1Variant };
   state.q1Variant += 1;
-  const ok = await reloadQ1Problems();
-  if (!ok) {
+  const result = await reloadQ1Problems();
+  if (result === "fail") {
     state.q1Mode = previous.mode;
     state.q1Subject = previous.subject;
     state.q1Variant = previous.variant;
@@ -3293,8 +3284,8 @@ async function setQ1Mode(mode) {
     renderQ1Card();
     return;
   }
-  const ok = await reloadQ1Problems();
-  if (!ok) {
+  const result = await reloadQ1Problems();
+  if (result === "fail") {
     state.q1Mode = previous.mode;
     state.q1Subject = previous.subject;
     state.q1Variant = previous.variant;
@@ -3309,8 +3300,8 @@ async function setQ1Subject(subject) {
   state.q1Mode = "single";
   state.q1Variant = 0;
   if (!state.q1Active) return;
-  const ok = await reloadQ1Problems();
-  if (!ok) {
+  const result = await reloadQ1Problems();
+  if (result === "fail") {
     state.q1Mode = previous.mode;
     state.q1Subject = previous.subject;
     state.q1Variant = previous.variant;
@@ -3324,15 +3315,15 @@ async function reloadQ1Problems() {
   try {
     setNatureLoadNote("載入今日快刷題庫中…");
     await ensureQ1Banks(state.q1Mode, state.q1Subject);
-    if (!q1Gate.isCurrent(reqId) || !state.q1Active) return false;
+    if (!q1Gate.isCurrent(reqId) || !state.q1Active) return "stale";
     setNatureLoadNote("");
     renderQ1Drill();
-    return true;
+    return "ok";
   } catch (error) {
     console.error(error);
-    if (!q1Gate.isCurrent(reqId)) return false;
+    if (!q1Gate.isCurrent(reqId)) return "stale";
     setNatureLoadNote("今日快刷題庫載入失敗，請再試一次", true);
-    return false;
+    return "fail";
   } finally {
     if (q1Gate.isCurrent(reqId)) q1Busy = false;
   }
@@ -3341,9 +3332,9 @@ async function reloadQ1Problems() {
 function persistQ1Answers(values) {
   const today = todayIso();
   const checked = [...problemsEl.querySelectorAll(".card")].map((card) => card.dataset.status === "ok" || card.dataset.status === "bad");
-  commitQ1Store((base) => {
-    const daily = todayDaily(base, today) || {};
-    return saveDailyProgress(base, today, {
+  mutateQ1Store((fresh) => {
+    const daily = todayDaily(fresh, today) || {};
+    return saveDailyProgress(fresh, today, {
       keys: state.problems.map((problem) => problem.q1Key),
       answers: values,
       checked,
@@ -3368,11 +3359,11 @@ function paintQ1Progress() {
   const today = todayIso();
   if (total === 5 && checked === 5) {
     const answers = cards.map((card) => cardAnswerValue(card));
-    const already = Boolean(todayDaily(q1Store, today)?.completed) || q1Store.checkIns.includes(today);
     persistQ1Answers(answers);
-    if (!already) {
-      commitQ1Store((base) => {
-        const result = completeCheckIn(base, today, {
+    mutateQ1Store((fresh) => {
+      const alreadyDone = Boolean(todayDaily(fresh, today)?.completed) || fresh.checkIns.includes(today);
+      if (!alreadyDone) {
+        const result = completeCheckIn(fresh, today, {
           keys: state.problems.map((problem) => problem.q1Key),
           answers,
           checked: [true, true, true, true, true],
@@ -3383,20 +3374,19 @@ function paintQ1Progress() {
         });
         q1Notices = result.notices;
         return result.store;
-      });
-    } else {
-      commitQ1Store((base) => saveDailyProgress(base, today, {
+      }
+      return saveDailyProgress(fresh, today, {
         correctCount: correct,
         completed: true,
-      }));
-    }
+      });
+    });
     score.textContent = `答對 ${correct} / 5 · 今日打卡完成`;
   }
   const status = landingStatus(q1Store, today);
   streak.textContent = `連勝 ${status.streak} 天 · 段考連勝盾 ×${status.shields}`;
   const notice = document.getElementById("q1-notice");
   if (notice) {
-    notice.textContent = [...q1Notices, q1StorageNotice].filter(Boolean).join(" ");
+    notice.textContent = q1NoticeText();
     notice.hidden = !notice.textContent;
   }
   const meta = q1El?.querySelector(".q1-meta");
@@ -3417,10 +3407,10 @@ function renderQ1Drill() {
   });
   state.problems = picked.map(q1ToProblem);
   state.error = "";
-  commitQ1Store((base) => {
-    const latest = todayDaily(base, today);
+  mutateQ1Store((fresh) => {
+    const latest = todayDaily(fresh, today);
     const latestSame = latest && Array.isArray(latest.keys) && latest.keys.join("|") === picked.map((item) => item.key).join("|");
-    return saveDailyProgress(base, today, {
+    return saveDailyProgress(fresh, today, {
       keys: picked.map((item) => item.key),
       answers: latestSame ? latest.answers : ["", "", "", "", ""],
       checked: latestSame ? latest.checked : [false, false, false, false, false],
@@ -3530,7 +3520,7 @@ function renderQ1Toolbar() {
   notice.id = "q1-notice";
   notice.className = "q1-notice";
   notice.setAttribute("role", "status");
-  notice.textContent = [...q1Notices, q1StorageNotice].filter(Boolean).join(" ");
+  notice.textContent = q1NoticeText();
   if (!notice.textContent) notice.hidden = true;
   q1El.append(meta, modes, subjects, actions, notice);
 }
