@@ -1,4 +1,4 @@
-import { readCounts } from "./visits.js?v=20261227r";
+import { readCounts } from "./visits.js?v=20261227s";
 
 const peopleEl = document.getElementById("people");
 const opensEl = document.getElementById("opens");

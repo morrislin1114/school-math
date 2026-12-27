@@ -27,8 +27,8 @@ import {
   problem,
   simplifyRational,
   gcd,
-} from "./engine.js?v=20261227r";
-import { CAP_UNITS } from "./cap-units.js?v=20261227r";
+} from "./engine.js?v=20261227s";
+import { CAP_UNITS } from "./cap-units.js?v=20261227s";
 
 export const DIFFICULTY_LABEL = { basic: "基礎", medium: "中等", advanced: "進階" };
 export const BAND_LABEL = { basic: "基本", advanced: "進階" };
