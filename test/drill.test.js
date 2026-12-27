@@ -52,7 +52,9 @@ import {
 import { PAPER_ITEMS, TOPIC_UNITS, examFocus, itemsByUnit } from "../js/paper-topics.js";
 import {
   Q1_BACKUP_MAX_BYTES,
+  Q1_MASTERY_DISCLAIMER,
   Q1_REVENGE_DELAY_MS,
+  Q1_STARTER_TITLE,
   Q1_STORAGE_KEY,
   addIsoDays,
   applyVisit,
@@ -60,13 +62,17 @@ import {
   backupFileName,
   clearQ1Store,
   completeCheckIn,
+  coolingRevengeItems,
+  currentPresetTitle,
   emptyQ1Store,
   exportQ1Backup,
+  formatCooldownRemaining,
   isIsoDate,
   isRevengeCooling,
   isRevengeDue,
   loadQ1Store,
   mutateStoredQ1,
+  normalizeGameTab,
   parseQ1BackupText,
   pickDaily5,
   pickRevengeItems,
@@ -975,8 +981,8 @@ test("english cap bank covers 106-115 reading items", () => {
   assert.equal(englishCapPool("epoem").length > 0, true);
   assert.equal(englishCapPool("edialog").length > 0, true);
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227e"), true);
-  assert.equal(html.includes("js/app.js?v=20261227e"), true);
+  assert.equal(html.includes("css/app.css?v=20261227f"), true);
+  assert.equal(html.includes("js/app.js?v=20261227f"), true);
   assert.equal(englishCapRailUnits()[0].blurb.includes("106–115 年英文科閱讀歷屆選擇題"), true);
 });
 
@@ -1204,20 +1210,24 @@ test("nature explanations keep inline math paired for katex", () => {
   }
 });
 
-test("primary navigation is four tabs with dropdown filters and no rail", () => {
+test("primary navigation is five tabs with dropdown filters and no rail", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const css = readFileSync(new URL("../css/app.css", import.meta.url), "utf8");
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(html.includes('id="rail"'), false);
   assert.equal(html.includes('id="filter-bar"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227e"), true);
-  assert.equal(html.includes("js/app.js?v=20261227e"), true);
+  assert.equal(html.includes("css/app.css?v=20261227f"), true);
+  assert.equal(html.includes("js/app.js?v=20261227f"), true);
   const nav = html.slice(html.indexOf('<nav class="site-nav'), html.indexOf("</nav>"));
-  assert.equal((nav.match(/<a /g) || []).length, 4);
+  assert.equal((nav.match(/<a /g) || []).length, 5);
   assert.equal(nav.includes(">基本功<"), true);
   assert.equal(nav.includes(">單元會考<"), true);
   assert.equal(nav.includes(">重點整理<"), true);
   assert.equal(nav.includes(">歷屆試題<"), true);
+  assert.equal(nav.includes(">刷題遊戲<"), true);
+  assert.equal(nav.indexOf(">歷屆試題<") < nav.indexOf(">刷題遊戲<"), true);
+  assert.equal(html.includes('href="./?track=game"'), true);
+  assert.equal(html.includes('track === "game"'), true);
   assert.equal(nav.includes("數學歷屆試題"), false);
   assert.equal(css.includes("max-width: 920px"), true);
   assert.equal(css.includes(".filter-bar"), true);
@@ -1250,8 +1260,8 @@ test("papers boot keeps a valid practice date so drill and cap tabs can open", (
 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227e"), true);
-  assert.equal(html.includes("js/app.js?v=20261227e"), true);
+  assert.equal(html.includes("css/app.css?v=20261227f"), true);
+  assert.equal(html.includes("js/app.js?v=20261227f"), true);
 
   const stateInit = app.slice(app.indexOf("const state = {"), app.indexOf("let natureApi"));
   assert.equal(stateInit.includes('date: ""'), false);
@@ -1411,8 +1421,8 @@ test("chinese papers and focus expose practice links for units with included yea
   assert.equal(href.includes("./?track=cap&subject=chinese&unit=${unit}"), true);
   assert.equal(app.includes('addOption(subject, "chinese", "國文"'), true);
   assert.equal(html.includes('capSubject === "chinese"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227e"), true);
-  assert.equal(html.includes("js/app.js?v=20261227e"), true);
+  assert.equal(html.includes("css/app.css?v=20261227f"), true);
+  assert.equal(html.includes("js/app.js?v=20261227f"), true);
   const includedYears = [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];
   const active = new Set(includedYears.flatMap((year) => (CHINESE_ITEMS[year] || []).map(([, unit]) => unit)));
   assert.equal(active.size, 15);
@@ -1508,8 +1518,8 @@ test("copyright notice, takedown channel, and dual pdf footers are present", () 
   const q38 = items110.slice(items110.indexOf("year: 110, number: 38"), items110.indexOf("year: 110, number: 39"));
   assert.equal(q38.includes("每天因營養不良而死亡的人數"), true);
   assert.equal(q38.includes("（A）5000戶／35%／25人"), false);
-  assert.equal(html.includes("css/app.css?v=20261227e"), true);
-  assert.equal(html.includes("js/app.js?v=20261227e"), true);
+  assert.equal(html.includes("css/app.css?v=20261227f"), true);
+  assert.equal(html.includes("js/app.js?v=20261227f"), true);
 });
 
 function q1Banks() {
@@ -1694,8 +1704,8 @@ test("q1 storage schema stays versioned, isolated, and free of PII", () => {
   assert.equal(app.includes("selftest: SELFTEST"), true);
   assert.equal(app.includes("subjectUsesKatex"), true);
   assert.equal(html.includes("id=\"q1-daily\""), true);
-  assert.equal(html.includes("css/app.css?v=20261227e"), true);
-  assert.equal(html.includes("js/app.js?v=20261227e"), true);
+  assert.equal(html.includes("css/app.css?v=20261227f"), true);
+  assert.equal(html.includes("js/app.js?v=20261227f"), true);
   assert.equal(app.includes("innerHTML"), true);
   const q1Ui = app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert("));
   assert.equal(q1Ui.includes("innerHTML"), false);
@@ -2064,14 +2074,15 @@ test("q1-2 one-click clear resets school-math-q1-v1 completely", () => {
   assert.equal(app.includes("persist === true") || app.includes("if (persist)"), true);
   assert.equal(app.includes("recordQ1PracticeFromCheck"), true);
   assert.equal(app.includes("event.key !== null"), true);
-  assert.equal(app.includes("本機練習統計（僅供個人練習參考，非官方會考成績預測或保證）"), true);
+  assert.equal(app.includes("本機練習統計（僅供個人練習參考，非官方會考成績預測）"), true);
+  assert.equal(Q1_MASTERY_DISCLAIMER, "本機練習統計（僅供個人練習參考，非官方會考成績預測）");
   assert.equal(app.includes("清除本機紀錄"), true);
   assert.equal(app.includes("已清除本機紀錄"), true);
   assert.equal(app.includes("⚔️ 開始錯題復仇戰"), true);
   assert.equal(app.includes("innerHTML") && app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert(")).includes("innerHTML"), false);
   assert.equal(q1.includes("innerHTML"), false);
-  assert.equal(html.includes("css/app.css?v=20261227e"), true);
-  assert.equal(html.includes("js/app.js?v=20261227e"), true);
+  assert.equal(html.includes("css/app.css?v=20261227f"), true);
+  assert.equal(html.includes("js/app.js?v=20261227f"), true);
   const q1Ui = app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert("));
   assert.equal(q1Ui.includes("textContent"), true);
   assert.equal(app.includes("if (SELFTEST || q1Restoring) return null;"), true);
@@ -2244,10 +2255,10 @@ test("q1-3 share card strips pii malicious titles question text and clamps unsaf
   assert.equal(share.includes("cdn."), false);
   assert.equal(share.includes("http://"), false);
   assert.equal(share.includes("https://"), false);
-  assert.equal(html.includes("js/q1-share-card.js?v=20261227e"), true);
-  assert.equal(html.includes("css/app.css?v=20261227e"), true);
-  assert.equal(html.includes("js/app.js?v=20261227e"), true);
-  assert.equal(html.includes("📸 戰績圖卡") || app.includes("📸 戰績圖卡"), true);
+  assert.equal(html.includes("js/q1-share-card.js?v=20261227f"), true);
+  assert.equal(html.includes("css/app.css?v=20261227f"), true);
+  assert.equal(html.includes("js/app.js?v=20261227f"), true);
+  assert.equal(html.includes("📸 分享戰績圖卡") || app.includes("📸 分享戰績圖卡"), true);
   assert.equal(html.includes("下載 PNG 圖卡"), true);
   assert.equal(html.includes("id=\"site-footer\""), true);
   assert.equal(html.includes("role=\"dialog\""), true);
@@ -2259,6 +2270,59 @@ test("q1-3 share card strips pii malicious titles question text and clamps unsaf
   assert.equal(app.includes("URL.revokeObjectURL"), true);
   assert.equal(app.includes("canvas.toBlob"), true);
   assert.equal(app.includes("if (q1ShareOpen) paintQ1SharePreview();"), true);
+});
+
+test("game tab helpers normalize routes, titles, and cooling remaining time", () => {
+  assert.equal(normalizeGameTab("revenge"), "revenge");
+  assert.equal(normalizeGameTab("stats"), "stats");
+  assert.equal(normalizeGameTab("daily"), "daily");
+  assert.equal(normalizeGameTab("nope"), "daily");
+  assert.equal(normalizeGameTab(""), "daily");
+  assert.deepEqual(currentPresetTitle(emptyQ1Store()), { id: "", label: Q1_STARTER_TITLE, starter: true });
+  const titled = sanitizeQ1Store({ unlockedTitles: ["first_revenge", "streak_7"] });
+  assert.deepEqual(currentPresetTitle(titled), { id: "streak_7", label: "七日不敗", starter: false });
+  const t0 = 1_700_000_000_000;
+  const cooling = recordPracticeResult(emptyQ1Store(), {
+    subject: "math",
+    year: 115,
+    number: 3,
+    unit: "circle",
+    correct: false,
+    now: t0,
+  }).store;
+  const coolingRows = coolingRevengeItems(cooling, t0 + 60 * 60 * 1000);
+  assert.equal(coolingRows.length, 1);
+  assert.equal(coolingRows[0].subject, "math");
+  assert.equal(coolingRows[0].year, 115);
+  assert.equal(coolingRows[0].number, 3);
+  assert.equal("stem" in coolingRows[0], false);
+  assert.equal(coolingRows[0].remainingMs, Q1_REVENGE_DELAY_MS - 60 * 60 * 1000);
+  assert.equal(formatCooldownRemaining(coolingRows[0].remainingMs).includes("剩餘"), true);
+  assert.equal(coolingRevengeItems(cooling, t0 + Q1_REVENGE_DELAY_MS).length, 0);
+
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../css/app.css", import.meta.url), "utf8");
+  assert.equal(html.includes("css/app.css?v=20261227f"), true);
+  assert.equal(app.includes("function renderGamePage"), true);
+  assert.equal(app.includes("function isGame"), true);
+  assert.equal(app.includes('track: params.get("track") === "cap" ? "cap" : params.get("track") === "game" ? "game"'), true);
+  assert.equal(app.includes("hideQ1Card()"), true);
+  assert.equal(app.includes("可立即復仇（滿 72 小時）"), true);
+  assert.equal(app.includes("累積中錯題（未滿 72 小時冷卻中）"), true);
+  assert.equal(app.includes("資料管理"), true);
+  assert.equal(app.includes("q1DataOpen = false"), true);
+  assert.equal(app.includes("📸 分享戰績圖卡"), true);
+  assert.equal(app.includes("🔥 連續打卡"), true);
+  assert.equal(app.includes("🛡️ 連勝盾"), true);
+  assert.equal(css.includes(".q1-header-strip"), true);
+  assert.equal(css.includes(".q1-subtabs"), true);
+  assert.equal(css.includes(".q1-data-manage"), true);
+  assert.equal(css.includes('html[data-track="game"] #nav-game'), true);
+  const gameUi = app.slice(app.indexOf("function renderGamePage"), app.indexOf("function assert("));
+  assert.equal(gameUi.includes("innerHTML"), false);
+  assert.equal(app.includes("if (persist) {\n    const recorded = recordQ1PracticeFromCheck"), true);
+  assert.equal(app.includes("else if (isGame() && !state.q1Active) renderGamePage();"), true);
 });
 
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {
