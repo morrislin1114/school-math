@@ -1756,7 +1756,27 @@ marker .ha-cv-arrow-blue, path.ha-cv-arrow-blue:not(.ha-cv-arrow) { fill: #6aa7d
 .ha-cv-flow-rights-s2,
 .ha-cv-flow-rights-s3,
 .ha-cv-flow-rights-s4,
-.ha-cv-flow-rights-s5 {
+.ha-cv-flow-rights-s5,
+.ha-cv-flow-culture-s1,
+.ha-cv-flow-culture-s2,
+.ha-cv-flow-culture-s3,
+.ha-cv-flow-culture-s4,
+.ha-cv-flow-culture-s5,
+.ha-cv-flow-family-s1,
+.ha-cv-flow-family-s2,
+.ha-cv-flow-family-s3,
+.ha-cv-flow-family-s4,
+.ha-cv-flow-family-s5,
+.ha-cv-flow-media-s1,
+.ha-cv-flow-media-s2,
+.ha-cv-flow-media-s3,
+.ha-cv-flow-media-s4,
+.ha-cv-flow-media-s5,
+.ha-cv-flow-intl-s1,
+.ha-cv-flow-intl-s2,
+.ha-cv-flow-intl-s3,
+.ha-cv-flow-intl-s4,
+.ha-cv-flow-intl-s5 {
   offset-rotate: 0deg;
   animation: ha-travel 4.8s linear infinite;
 }
@@ -1784,6 +1804,26 @@ marker .ha-cv-arrow-blue, path.ha-cv-arrow-blue:not(.ha-cv-arrow) { fill: #6aa7d
 .ha-cv-flow-rights-s3 { offset-path: path("M162 156 L 250 184"); }
 .ha-cv-flow-rights-s4 { offset-path: path("M320 90 L 320 118"); }
 .ha-cv-flow-rights-s5 { offset-path: path("M320 120 L 320 164"); }
+.ha-cv-flow-culture-s1 { offset-path: path("M88 120 L 200 168"); }
+.ha-cv-flow-culture-s2 { offset-path: path("M320 106 L 320 148"); }
+.ha-cv-flow-culture-s3 { offset-path: path("M162 142 L 250 184"); }
+.ha-cv-flow-culture-s4 { offset-path: path("M88 106 L 200 148"); }
+.ha-cv-flow-culture-s5 { offset-path: path("M162 134 L 250 176"); }
+.ha-cv-flow-family-s1 { offset-path: path("M88 118 L 200 164"); }
+.ha-cv-flow-family-s2 { offset-path: path("M320 106 L 320 148"); }
+.ha-cv-flow-family-s3 { offset-path: path("M308 82 L 332 82"); }
+.ha-cv-flow-family-s4 { offset-path: path("M162 142 L 250 184"); }
+.ha-cv-flow-family-s5 { offset-path: path("M162 134 L 250 176"); }
+.ha-cv-flow-media-s1 { offset-path: path("M320 120 L 320 164"); }
+.ha-cv-flow-media-s2 { offset-path: path("M204 64 L 226 64"); }
+.ha-cv-flow-media-s3 { offset-path: path("M320 142 L 320 184"); }
+.ha-cv-flow-media-s4 { offset-path: path("M162 142 L 250 184"); }
+.ha-cv-flow-media-s5 { offset-path: path("M320 120 L 320 164"); }
+.ha-cv-flow-intl-s1 { offset-path: path("M216 92 L 214 124"); }
+.ha-cv-flow-intl-s2 { offset-path: path("M320 90 L 320 122"); }
+.ha-cv-flow-intl-s3 { offset-path: path("M88 118 L 200 164"); }
+.ha-cv-flow-intl-s4 { offset-path: path("M320 134 L 320 176"); }
+.ha-cv-flow-intl-s5 { offset-path: path("M320 120 L 320 164"); }
 .ha-summary {
   margin: 10px 0 8px;
   line-height: 1.65;
