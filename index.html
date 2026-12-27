@@ -8,7 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <link rel="stylesheet" href="css/app.css?v=20261227d">
+  <link rel="stylesheet" href="css/app.css?v=20261227e">
   <script>
     const params = new URLSearchParams(location.search);
     const track = params.get("track");
@@ -55,9 +55,22 @@
     <p>本站程式碼與原創詳解，與歷屆試題及第三方引文／附圖，權利範圍不同。歷屆試題及第三方引文／附圖並未因本站公開而開放任意轉載；日後若加上開源 LICENSE，也不涵蓋試題摘錄或附圖。</p>
     <p>權利人通知與移除：<a href="https://github.com/morrislin1114/school-math/issues/new">https://github.com/morrislin1114/school-math/issues/new</a>。接獲權利人通知後將立即移除相關引文或附圖。</p>
   </footer>
+  <div id="q1-share-preview" class="q1-share-preview no-print" hidden>
+    <div class="q1-share-backdrop" data-action="q1-share-close"></div>
+    <div class="q1-share-dialog" role="dialog" aria-modal="true" aria-labelledby="q1-share-heading" tabindex="-1">
+      <h2 id="q1-share-heading" class="q1-share-heading">練習戰績卡</h2>
+      <canvas id="q1-share-canvas" class="q1-share-canvas" width="1080" height="1350" aria-label="本機練習戰績圖卡預覽"></canvas>
+      <p id="q1-share-fallback" class="q1-share-fallback" hidden></p>
+      <div class="q1-actions q1-share-actions">
+        <button type="button" class="btn primary" data-action="q1-share-download" id="q1-share-download">下載 PNG 圖卡</button>
+        <button type="button" class="btn ghost" data-action="q1-share-close" id="q1-share-close">關閉</button>
+      </div>
+    </div>
+  </div>
   <p id="selftest" class="selftest" hidden></p>
   <noscript><p class="noscript">這個練習需要開啟 JavaScript。</p></noscript>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script type="module" src="js/app.js?v=20261227d"></script>
+  <script type="module" src="js/q1-share-card.js?v=20261227e"></script>
+  <script type="module" src="js/app.js?v=20261227e"></script>
 </body>
 </html>

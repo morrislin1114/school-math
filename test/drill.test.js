@@ -80,6 +80,14 @@ import {
   syncQ1StreakState,
   validateQ1Backup,
 } from "../js/q1-progress.js";
+import {
+  SHARE_CARD_DISCLAIMER,
+  SHARE_CARD_STARTER,
+  SHARE_CARD_TITLE,
+  buildShareCardModel,
+  shareCardFileName,
+  shareCardModelHasForbiddenFields,
+} from "../js/q1-share-card.js";
 import { NATURE_ITEMS, NATURE_UNITS, natureExamFocus } from "../js/nature-topics.js";
 import { CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus } from "../js/chinese-topics.js";
 import { ENGLISH_ITEMS, ENGLISH_UNITS, englishExamFocus } from "../js/english-topics.js";
@@ -967,8 +975,8 @@ test("english cap bank covers 106-115 reading items", () => {
   assert.equal(englishCapPool("epoem").length > 0, true);
   assert.equal(englishCapPool("edialog").length > 0, true);
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227d"), true);
-  assert.equal(html.includes("js/app.js?v=20261227d"), true);
+  assert.equal(html.includes("css/app.css?v=20261227e"), true);
+  assert.equal(html.includes("js/app.js?v=20261227e"), true);
   assert.equal(englishCapRailUnits()[0].blurb.includes("106–115 年英文科閱讀歷屆選擇題"), true);
 });
 
@@ -1202,8 +1210,8 @@ test("primary navigation is four tabs with dropdown filters and no rail", () => 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(html.includes('id="rail"'), false);
   assert.equal(html.includes('id="filter-bar"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227d"), true);
-  assert.equal(html.includes("js/app.js?v=20261227d"), true);
+  assert.equal(html.includes("css/app.css?v=20261227e"), true);
+  assert.equal(html.includes("js/app.js?v=20261227e"), true);
   const nav = html.slice(html.indexOf('<nav class="site-nav'), html.indexOf("</nav>"));
   assert.equal((nav.match(/<a /g) || []).length, 4);
   assert.equal(nav.includes(">基本功<"), true);
@@ -1242,8 +1250,8 @@ test("papers boot keeps a valid practice date so drill and cap tabs can open", (
 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227d"), true);
-  assert.equal(html.includes("js/app.js?v=20261227d"), true);
+  assert.equal(html.includes("css/app.css?v=20261227e"), true);
+  assert.equal(html.includes("js/app.js?v=20261227e"), true);
 
   const stateInit = app.slice(app.indexOf("const state = {"), app.indexOf("let natureApi"));
   assert.equal(stateInit.includes('date: ""'), false);
@@ -1403,8 +1411,8 @@ test("chinese papers and focus expose practice links for units with included yea
   assert.equal(href.includes("./?track=cap&subject=chinese&unit=${unit}"), true);
   assert.equal(app.includes('addOption(subject, "chinese", "國文"'), true);
   assert.equal(html.includes('capSubject === "chinese"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227d"), true);
-  assert.equal(html.includes("js/app.js?v=20261227d"), true);
+  assert.equal(html.includes("css/app.css?v=20261227e"), true);
+  assert.equal(html.includes("js/app.js?v=20261227e"), true);
   const includedYears = [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];
   const active = new Set(includedYears.flatMap((year) => (CHINESE_ITEMS[year] || []).map(([, unit]) => unit)));
   assert.equal(active.size, 15);
@@ -1500,8 +1508,8 @@ test("copyright notice, takedown channel, and dual pdf footers are present", () 
   const q38 = items110.slice(items110.indexOf("year: 110, number: 38"), items110.indexOf("year: 110, number: 39"));
   assert.equal(q38.includes("每天因營養不良而死亡的人數"), true);
   assert.equal(q38.includes("（A）5000戶／35%／25人"), false);
-  assert.equal(html.includes("css/app.css?v=20261227d"), true);
-  assert.equal(html.includes("js/app.js?v=20261227d"), true);
+  assert.equal(html.includes("css/app.css?v=20261227e"), true);
+  assert.equal(html.includes("js/app.js?v=20261227e"), true);
 });
 
 function q1Banks() {
@@ -1686,8 +1694,8 @@ test("q1 storage schema stays versioned, isolated, and free of PII", () => {
   assert.equal(app.includes("selftest: SELFTEST"), true);
   assert.equal(app.includes("subjectUsesKatex"), true);
   assert.equal(html.includes("id=\"q1-daily\""), true);
-  assert.equal(html.includes("css/app.css?v=20261227d"), true);
-  assert.equal(html.includes("js/app.js?v=20261227d"), true);
+  assert.equal(html.includes("css/app.css?v=20261227e"), true);
+  assert.equal(html.includes("js/app.js?v=20261227e"), true);
   assert.equal(app.includes("innerHTML"), true);
   const q1Ui = app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert("));
   assert.equal(q1Ui.includes("innerHTML"), false);
@@ -2062,8 +2070,8 @@ test("q1-2 one-click clear resets school-math-q1-v1 completely", () => {
   assert.equal(app.includes("⚔️ 開始錯題復仇戰"), true);
   assert.equal(app.includes("innerHTML") && app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert(")).includes("innerHTML"), false);
   assert.equal(q1.includes("innerHTML"), false);
-  assert.equal(html.includes("css/app.css?v=20261227d"), true);
-  assert.equal(html.includes("js/app.js?v=20261227d"), true);
+  assert.equal(html.includes("css/app.css?v=20261227e"), true);
+  assert.equal(html.includes("js/app.js?v=20261227e"), true);
   const q1Ui = app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert("));
   assert.equal(q1Ui.includes("textContent"), true);
   assert.equal(app.includes("if (SELFTEST || q1Restoring) return null;"), true);
@@ -2087,6 +2095,170 @@ test("q1-1 backward compatible sanitize keeps streak shields and check-ins", () 
   assert.deepEqual(loaded.wrongBank, {});
   assert.equal(loaded.revengeCleared, 0);
   assert.equal(loaded.subjectStats.math.attempted, 0);
+});
+
+test("q1-3 brand-new share card uses starter copy and 尚待啟程 for all subjects", () => {
+  for (const store of [null, undefined, {}, emptyQ1Store()]) {
+    const model = buildShareCardModel(store, "2026-12-27");
+    assert.equal(model.dateLabel, "2026-12-27");
+    assert.equal(model.title, SHARE_CARD_TITLE);
+    assert.equal(model.title, "國中會考五科刷題 · 練習戰績卡");
+    assert.equal(model.streakDays, 0);
+    assert.equal(model.bestStreakDays, 0);
+    assert.equal(model.shields, 0);
+    assert.equal(model.revengeCleared, 0);
+    assert.equal(model.totalAttempted, 0);
+    assert.equal(model.totalCorrect, 0);
+    assert.equal(model.encouragement, SHARE_CARD_STARTER);
+    assert.equal(model.encouragement, "每天 5 題，累積你的會考好手感！");
+    assert.equal(model.disclaimer, SHARE_CARD_DISCLAIMER);
+    assert.equal(model.disclaimer, "本機練習統計（僅供個人練習參考，非官方會考成績預測） · morrislin1114.github.io/school-math");
+    assert.deepEqual(model.unlockedTitles, []);
+    assert.equal(model.subjects.length, 5);
+    assert.deepEqual(model.subjects.map((row) => row.key), ["chinese", "english", "math", "nature", "social"]);
+    assert.deepEqual(model.subjects.map((row) => row.label), ["國文", "英文", "數學", "自然", "社會"]);
+    for (const row of model.subjects) {
+      assert.equal(row.attempted, 0);
+      assert.equal(row.correct, 0);
+      assert.equal(row.accuracyPct, null);
+      assert.equal(row.statusText, "尚待啟程");
+    }
+    assert.equal(shareCardModelHasForbiddenFields(model), false);
+  }
+  const fallbackDate = buildShareCardModel(emptyQ1Store(), "not-a-date");
+  assert.equal(/^\d{4}-\d{2}-\d{2}$/.test(fallbackDate.dateLabel), true);
+  assert.equal(shareCardFileName("2026-12-27"), "school-math-card-2026-12-27.png");
+});
+
+test("q1-3 populated share card model keeps streak shields revenge subjects and preset titles", () => {
+  const store = sanitizeQ1Store({
+    version: 1,
+    streak: 8,
+    bestStreak: 12,
+    shields: 2,
+    revengeCleared: 5,
+    subjectStats: {
+      chinese: { attempted: 10, correct: 8 },
+      english: { attempted: 5, correct: 4 },
+      math: { attempted: 20, correct: 15 },
+      nature: { attempted: 0, correct: 0 },
+      social: { attempted: 4, correct: 1 },
+    },
+    unlockedTitles: ["first_revenge", "revenge_5", "streak_7"],
+  });
+  const model = buildShareCardModel(store, "2026-12-27");
+  assert.deepEqual(model, {
+    dateLabel: "2026-12-27",
+    title: "國中會考五科刷題 · 練習戰績卡",
+    streakDays: 8,
+    bestStreakDays: 12,
+    shields: 2,
+    revengeCleared: 5,
+    totalAttempted: 39,
+    totalCorrect: 28,
+    subjects: [
+      { key: "chinese", label: "國文", attempted: 10, correct: 8, accuracyPct: 80, statusText: "答對率 80%（8/10 題）" },
+      { key: "english", label: "英文", attempted: 5, correct: 4, accuracyPct: 80, statusText: "答對率 80%（4/5 題）" },
+      { key: "math", label: "數學", attempted: 20, correct: 15, accuracyPct: 75, statusText: "答對率 75%（15/20 題）" },
+      { key: "nature", label: "自然", attempted: 0, correct: 0, accuracyPct: null, statusText: "尚待啟程" },
+      { key: "social", label: "社會", attempted: 4, correct: 1, accuracyPct: 25, statusText: "答對率 25%（1/4 題）" },
+    ],
+    unlockedTitles: [
+      { id: "first_revenge", label: "初嘗復仇" },
+      { id: "revenge_5", label: "錯題終結者" },
+      { id: "streak_7", label: "七日不敗" },
+    ],
+    encouragement: "連勝節奏很穩，繼續把每天 5 題走完！",
+    disclaimer: "本機練習統計（僅供個人練習參考，非官方會考成績預測） · morrislin1114.github.io/school-math",
+  });
+  assert.equal(shareCardModelHasForbiddenFields(model), false);
+});
+
+test("q1-3 share card strips pii malicious titles question text and clamps unsafe numbers", () => {
+  const model = buildShareCardModel({
+    streak: -9,
+    bestStreak: Infinity,
+    shields: 99,
+    revengeCleared: NaN,
+    nickname: "secret",
+    name: "王小明",
+    school: "某國中",
+    email: "student@example.com",
+    message: "自訂留言",
+    stem: "這是不該出現的題幹",
+    passage: "閱讀篇章",
+    figures: ["fig.png"],
+    unlockedTitles: ["first_revenge", "custom_title", "<img src=x onerror=alert(1)>", "math_savior", "first_revenge", "七日不敗"],
+    subjectStats: {
+      math: { attempted: -3, correct: 999, stem: "題幹" },
+      chinese: { attempted: Infinity, correct: 1 },
+      english: { attempted: 1.5, correct: 1 },
+      nature: { attempted: 1e20, correct: 1e20 },
+      social: { attempted: 8, correct: 99 },
+      history: { attempted: 4, correct: 4 },
+    },
+  }, "2026-12-27");
+  assert.equal(model.streakDays, 0);
+  assert.equal(model.bestStreakDays, 0);
+  assert.equal(model.shields, 3);
+  assert.equal(model.revengeCleared, 0);
+  assert.deepEqual(model.unlockedTitles, [
+    { id: "first_revenge", label: "初嘗復仇" },
+    { id: "math_savior", label: "數學救星" },
+  ]);
+  assert.equal(model.subjects.find((row) => row.key === "math").attempted, 0);
+  assert.equal(model.subjects.find((row) => row.key === "chinese").statusText, "尚待啟程");
+  assert.equal(model.subjects.find((row) => row.key === "english").attempted, 0);
+  assert.equal(model.subjects.find((row) => row.key === "nature").attempted, 1000000);
+  assert.equal(model.subjects.find((row) => row.key === "nature").correct, 1000000);
+  assert.equal(model.subjects.find((row) => row.key === "social").correct, 8);
+  assert.equal(model.subjects.find((row) => row.key === "social").statusText, "答對率 100%（8/8 題）");
+  const dumped = JSON.stringify(model);
+  assert.equal(dumped.includes("王小明"), false);
+  assert.equal(dumped.includes("secret"), false);
+  assert.equal(dumped.includes("某國中"), false);
+  assert.equal(dumped.includes("student@example.com"), false);
+  assert.equal(dumped.includes("自訂留言"), false);
+  assert.equal(dumped.includes("題幹"), false);
+  assert.equal(dumped.includes("閱讀篇章"), false);
+  assert.equal(dumped.includes("fig.png"), false);
+  assert.equal(dumped.includes("custom_title"), false);
+  assert.equal(dumped.includes("nickname"), false);
+  assert.equal(dumped.includes("stem"), false);
+  assert.equal(dumped.includes("passage"), false);
+  assert.equal(shareCardModelHasForbiddenFields(model), false);
+  const huge = buildShareCardModel({ streak: 999999, bestStreak: 999999, shields: -4, revengeCleared: 1e20 }, "2026-12-27");
+  assert.equal(huge.streakDays, 100000);
+  assert.equal(huge.bestStreakDays, 100000);
+  assert.equal(huge.shields, 0);
+  assert.equal(huge.revengeCleared, 1000000);
+
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../css/app.css", import.meta.url), "utf8");
+  const q1 = readFileSync(new URL("../js/q1-progress.js", import.meta.url), "utf8");
+  const share = readFileSync(new URL("../js/q1-share-card.js", import.meta.url), "utf8");
+  assert.equal(share.includes("innerHTML"), false);
+  assert.equal(app.slice(app.indexOf("function sharePreviewEl"), app.indexOf("function assert(")).includes("innerHTML"), false);
+  assert.equal(share.includes("PingFang TC"), true);
+  assert.equal(share.includes("cdn."), false);
+  assert.equal(share.includes("http://"), false);
+  assert.equal(share.includes("https://"), false);
+  assert.equal(html.includes("js/q1-share-card.js?v=20261227e"), true);
+  assert.equal(html.includes("css/app.css?v=20261227e"), true);
+  assert.equal(html.includes("js/app.js?v=20261227e"), true);
+  assert.equal(html.includes("📸 戰績圖卡") || app.includes("📸 戰績圖卡"), true);
+  assert.equal(html.includes("下載 PNG 圖卡"), true);
+  assert.equal(html.includes("id=\"site-footer\""), true);
+  assert.equal(html.includes("role=\"dialog\""), true);
+  assert.equal(html.includes("aria-modal=\"true\""), true);
+  assert.equal(css.includes(".q1-share-canvas"), true);
+  assert.equal(css.includes("max-width: 100%"), true);
+  assert.equal(css.includes(".q1-share-preview"), true);
+  assert.equal(q1.includes("currentSetProgressLabel"), false);
+  assert.equal(app.includes("URL.revokeObjectURL"), true);
+  assert.equal(app.includes("canvas.toBlob"), true);
+  assert.equal(app.includes("if (q1ShareOpen) paintQ1SharePreview();"), true);
 });
 
 test("probability stays inside 0 and 1, and angle counts stay positive", () => {
