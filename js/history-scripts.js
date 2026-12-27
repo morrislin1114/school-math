@@ -215,6 +215,7 @@ const JPTW_SCRIPT = {
       title: "割臺與初期統治",
       durationSec: 12,
       summary: "1895 年清廷簽下馬關條約，把臺灣交給日本。開頭幾年統治方針還不穩，後來總督權力變得很大，六三法讓他幾乎能自己訂規則。地方上則靠警察搭配保甲，用鄰居互相監督來維持秩序。",
+      narration: "同學，故事從一八九五年開始。清廷簽了馬關條約，把臺灣交給日本。後來總督權力變大，六三法讓他幾乎能自己訂規則。地方上靠警察加上保甲來維持秩序。",
       keywords: ["馬關條約", "無方針主義", "六三法", "警察", "保甲"],
       hud: { year: "1895", event: "割臺與初期統治" },
       legend: [
@@ -274,6 +275,7 @@ const JPTW_SCRIPT = {
       title: "殖民經濟與糖米輸出",
       durationSec: 12,
       summary: "總督府先做土地與人口調查，把誰擁有哪一塊地、要繳多少稅摸清楚。鴉片、樟腦、鹽和菸酒改成專賣，收入進公庫。縱貫鐵路把南北接起來後，糖和米更容易運出去，臺灣被安排成供應原料的農業角色。",
+      narration: "總督府先做土地和人口調查，再把鴉片、樟腦、鹽和菸酒改成專賣。縱貫鐵路接通南北後，糖和米更好運出去，臺灣被安排成農業角色。",
       keywords: ["土地調查", "專賣制度", "縱貫鐵路", "糖業", "農業臺灣"],
       hud: { year: "1908", event: "工業日本、農業臺灣" },
       legend: [
@@ -311,6 +313,7 @@ const JPTW_SCRIPT = {
       title: "文官總督與非武裝抗日",
       durationSec: 12,
       summary: "1919 年後改派文官總督，並把臺灣說成日本內地的延長。八田與一主持嘉南大圳，讓嘉南平原比較不怕缺水。同一時期，臺灣文化協會用演講和讀報推廣新知，議會設置請願運動則希望臺灣人能參與立法。",
+      narration: "一九一九年後改派文官總督。八田與一主持嘉南大圳，文化協會用演講讀報推廣新知，議會請願則希望臺灣人能參與立法。",
       keywords: ["文官總督", "內地延長主義", "嘉南大圳", "臺灣文化協會", "議會請願"],
       hud: { year: "1919", event: "非武裝抗日" },
       legend: [
@@ -358,6 +361,7 @@ const JPTW_SCRIPT = {
       title: "皇民化與南進基地",
       durationSec: 12,
       summary: "1937 年戰爭擴大後，臺灣被當成南進基地，日月潭水力發電也支援軍需工業。學校與家庭被要求使用國語，有人被迫改成日本式姓名。後期先招募志願兵，再實施徵兵，許多年輕人因此被送上戰場。",
+      narration: "一九三七年戰爭擴大，臺灣被當成南進基地。學校家庭被要求使用國語，有人被迫改姓名。後期從志願兵走到徵兵，許多年輕人被送上戰場。",
       keywords: ["皇民化", "南進基地", "國語家庭", "改姓名", "徵兵"],
       hud: { year: "1937", event: "南進基地" },
       legend: [
@@ -407,6 +411,7 @@ const JPTW_SCRIPT = {
       title: "生活變遷與 1945 終戰",
       durationSec: 12,
       summary: "日治五十年也改變日常：新式學校、醫院防疫、看鐘點守時，以及放足和斷髮。1945 年日本戰敗，這段統治結束。下一單元會接著看戰後臺灣如何接手與重建。",
+      narration: "日治五十年也改了日常：新式學校、醫院防疫、看鐘點守時，還有放足和斷髮。一九四五年終戰，下一單元接著看戰後臺灣。",
       keywords: ["新式教育", "公共衛生", "守時", "放足斷髮", "1945 終戰"],
       hud: { year: "1945", event: "終戰與生活變遷" },
       legend: [
@@ -458,6 +463,17 @@ const HISTORY_SCRIPTS = {
   jptw: JPTW_SCRIPT,
 };
 
+function sceneNarrationText(scene) {
+  const spoken = scene && typeof scene.narration === "string" ? scene.narration.trim() : "";
+  if (spoken) return spoken;
+  const title = scene && scene.title ? String(scene.title).trim() : "";
+  const caption = scene && scene.caption != null && String(scene.caption).trim()
+    ? String(scene.caption).trim()
+    : (scene && scene.summary ? String(scene.summary).trim() : "");
+  if (title && caption) return `${title}。${caption}`;
+  return title || caption;
+}
+
 function getScript(unitId) {
   if (!unitId || typeof unitId !== "string") return null;
   if (!Object.hasOwn(HISTORY_SCRIPTS, unitId)) return null;
@@ -478,6 +494,7 @@ const HistoryScripts = {
   getScript,
   listScriptUnits,
   totalDurationSec,
+  sceneNarrationText,
 };
 
 if (typeof window !== "undefined") {
@@ -489,4 +506,4 @@ if (typeof module !== "undefined" && module.exports) {
 }
 
 export default HistoryScripts;
-export { HISTORY_SCRIPTS, getScript, listScriptUnits, totalDurationSec };
+export { HISTORY_SCRIPTS, getScript, listScriptUnits, totalDurationSec, sceneNarrationText };

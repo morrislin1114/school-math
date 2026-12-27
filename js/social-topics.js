@@ -1,6 +1,6 @@
 // Unit of the main idea in each 106–115 social item.
 // Labels are question numbers only. The official wording stays on 心測中心's PDF.
-import { buildExamFocus, collectItems } from "./paper-topics.js?v=20261227j";
+import { buildExamFocus, collectItems } from "./paper-topics.js?v=20261227k";
 
 export const SOCIAL_UNITS = {
   indig: "史前文化與原住民族",
