@@ -1059,8 +1059,8 @@ test("english cap bank covers 106-115 reading items", () => {
   assert.equal(englishCapPool("epoem").length > 0, true);
   assert.equal(englishCapPool("edialog").length > 0, true);
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227o"), true);
-  assert.equal(html.includes("js/app.js?v=20261227o"), true);
+  assert.equal(html.includes("css/app.css?v=20261227p"), true);
+  assert.equal(html.includes("js/app.js?v=20261227p"), true);
   assert.equal(englishCapRailUnits()[0].blurb.includes("106–115 年英文科閱讀歷屆選擇題"), true);
 });
 
@@ -1294,9 +1294,9 @@ test("site brand is 會考練功房 across title, masthead, and mode titles", ()
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   const share = readFileSync(new URL("../js/q1-share-card.js", import.meta.url), "utf8");
   assert.equal(html.includes("<title>會考練功房</title>"), true);
-  assert.equal(html.includes("css/app.css?v=20261227o"), true);
-  assert.equal(html.includes("js/app.js?v=20261227o"), true);
-  assert.equal(html.includes("js/q1-share-card.js?v=20261227o"), true);
+  assert.equal(html.includes("css/app.css?v=20261227p"), true);
+  assert.equal(html.includes("js/app.js?v=20261227p"), true);
+  assert.equal(html.includes("js/q1-share-card.js?v=20261227p"), true);
   assert.equal(readme.startsWith("# 會考練功房"), true);
   assert.equal(app.includes('const SITE_BRAND = "會考練功房"'), true);
   assert.equal(app.includes("國中數學基本功與五科歷屆會考題庫"), true);
@@ -1315,8 +1315,8 @@ test("primary navigation is five tabs with dropdown filters and no rail", () => 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(html.includes('id="rail"'), false);
   assert.equal(html.includes('id="filter-bar"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227o"), true);
-  assert.equal(html.includes("js/app.js?v=20261227o"), true);
+  assert.equal(html.includes("css/app.css?v=20261227p"), true);
+  assert.equal(html.includes("js/app.js?v=20261227p"), true);
   const nav = html.slice(html.indexOf('<nav class="site-nav'), html.indexOf("</nav>"));
   assert.equal((nav.match(/<a /g) || []).length, 5);
   assert.equal(nav.includes(">基本功<"), true);
@@ -1359,8 +1359,8 @@ test("papers boot keeps a valid practice date so drill and cap tabs can open", (
 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227o"), true);
-  assert.equal(html.includes("js/app.js?v=20261227o"), true);
+  assert.equal(html.includes("css/app.css?v=20261227p"), true);
+  assert.equal(html.includes("js/app.js?v=20261227p"), true);
 
   const stateInit = app.slice(app.indexOf("const state = {"), app.indexOf("let natureApi"));
   assert.equal(stateInit.includes('date: ""'), false);
@@ -1520,8 +1520,8 @@ test("chinese papers and focus expose practice links for units with included yea
   assert.equal(href.includes("./?track=cap&subject=chinese&unit=${unit}"), true);
   assert.equal(app.includes('addOption(subject, "chinese", "國文"'), true);
   assert.equal(html.includes('capSubject === "chinese"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227o"), true);
-  assert.equal(html.includes("js/app.js?v=20261227o"), true);
+  assert.equal(html.includes("css/app.css?v=20261227p"), true);
+  assert.equal(html.includes("js/app.js?v=20261227p"), true);
   const includedYears = [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];
   const active = new Set(includedYears.flatMap((year) => (CHINESE_ITEMS[year] || []).map(([, unit]) => unit)));
   assert.equal(active.size, 15);
@@ -1617,8 +1617,8 @@ test("copyright notice, takedown channel, and dual pdf footers are present", () 
   const q38 = items110.slice(items110.indexOf("year: 110, number: 38"), items110.indexOf("year: 110, number: 39"));
   assert.equal(q38.includes("每天因營養不良而死亡的人數"), true);
   assert.equal(q38.includes("（A）5000戶／35%／25人"), false);
-  assert.equal(html.includes("css/app.css?v=20261227o"), true);
-  assert.equal(html.includes("js/app.js?v=20261227o"), true);
+  assert.equal(html.includes("css/app.css?v=20261227p"), true);
+  assert.equal(html.includes("js/app.js?v=20261227p"), true);
 });
 
 function q1Banks() {
@@ -1803,8 +1803,8 @@ test("q1 storage schema stays versioned, isolated, and free of PII", () => {
   assert.equal(app.includes("selftest: SELFTEST"), true);
   assert.equal(app.includes("subjectUsesKatex"), true);
   assert.equal(html.includes("id=\"q1-daily\""), true);
-  assert.equal(html.includes("css/app.css?v=20261227o"), true);
-  assert.equal(html.includes("js/app.js?v=20261227o"), true);
+  assert.equal(html.includes("css/app.css?v=20261227p"), true);
+  assert.equal(html.includes("js/app.js?v=20261227p"), true);
   assert.equal(app.includes("innerHTML"), true);
   const q1Ui = app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert("));
   assert.equal(q1Ui.includes("innerHTML"), false);
@@ -2180,8 +2180,8 @@ test("q1-2 one-click clear resets school-math-q1-v1 completely", () => {
   assert.equal(app.includes("⚔️ 開始錯題復仇戰"), true);
   assert.equal(app.includes("innerHTML") && app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert(")).includes("innerHTML"), false);
   assert.equal(q1.includes("innerHTML"), false);
-  assert.equal(html.includes("css/app.css?v=20261227o"), true);
-  assert.equal(html.includes("js/app.js?v=20261227o"), true);
+  assert.equal(html.includes("css/app.css?v=20261227p"), true);
+  assert.equal(html.includes("js/app.js?v=20261227p"), true);
   const q1Ui = app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert("));
   assert.equal(q1Ui.includes("textContent"), true);
   assert.equal(app.includes("if (SELFTEST || q1Restoring) return null;"), true);
@@ -2354,9 +2354,9 @@ test("q1-3 share card strips pii malicious titles question text and clamps unsaf
   assert.equal(share.includes("cdn."), false);
   assert.equal(share.includes("http://"), false);
   assert.equal(share.includes("https://"), false);
-  assert.equal(html.includes("js/q1-share-card.js?v=20261227o"), true);
-  assert.equal(html.includes("css/app.css?v=20261227o"), true);
-  assert.equal(html.includes("js/app.js?v=20261227o"), true);
+  assert.equal(html.includes("js/q1-share-card.js?v=20261227p"), true);
+  assert.equal(html.includes("css/app.css?v=20261227p"), true);
+  assert.equal(html.includes("js/app.js?v=20261227p"), true);
   assert.equal(html.includes("📸 分享戰績圖卡") || app.includes("📸 分享戰績圖卡"), true);
   assert.equal(html.includes("下載 PNG 圖卡"), true);
   assert.equal(html.includes("id=\"site-footer\""), true);
@@ -2402,7 +2402,7 @@ test("game tab helpers normalize routes, titles, and cooling remaining time", ()
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const css = readFileSync(new URL("../css/app.css", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227o"), true);
+  assert.equal(html.includes("css/app.css?v=20261227p"), true);
   assert.equal(app.includes("function renderGamePage"), true);
   assert.equal(app.includes("function isGame"), true);
   assert.equal(app.includes('track: params.get("track") === "cap" ? "cap" : params.get("track") === "game" ? "game"'), true);
@@ -2669,7 +2669,7 @@ test("game batch grading settles unanswered items once for daily 5 and revenge",
   assert.equal(app.includes("daily.completed"), true);
   assert.equal(app.includes("compare.textContent = `你的答案 ${yours} · 正確答案 ${graded.answer || problem.answer?.letter || \"\"}`;"), true);
   assert.equal(app.includes('q1Button("全部核對", "check-all", "primary")'), false);
-  assert.equal(html.includes("js/app.js?v=20261227o"), true);
+  assert.equal(html.includes("js/app.js?v=20261227p"), true);
   assert.equal(css.includes(".q1-explanations"), true);
   assert.equal(css.includes(".q1-batch-bar"), true);
   const gameUi = app.slice(app.indexOf("function renderGamePage"), app.indexOf("function assert("));
@@ -2769,13 +2769,14 @@ test("jptw history script has five original scenes totaling about 60 seconds", (
   }
   const packed = JSON.stringify(script);
   assert.equal(packed.includes("earlytw"), false);
-  assert.equal(HistoryScripts.listScriptUnits().join(","), "indig,earlytw,qingtw,jptw,postwar,earlycn,midcn,latecn,moderncn");
+  assert.equal(HistoryScripts.listScriptUnits().join(","), "indig,earlytw,qingtw,jptw,postwar,earlycn,midcn,latecn,moderncn,ancworld,modworld,contemp");
 });
 
 test("history modules stay original, local, and free of innerHTML", () => {
   const scripts = readFileSync(new URL("../js/history-scripts.js", import.meta.url), "utf8");
   const scriptsTw = readFileSync(new URL("../js/history-scripts-tw.js", import.meta.url), "utf8");
   const scriptsCn = readFileSync(new URL("../js/history-scripts-cn.js", import.meta.url), "utf8");
+  const scriptsWorld = readFileSync(new URL("../js/history-scripts-world.js", import.meta.url), "utf8");
   const anim = readFileSync(new URL("../js/history-anim.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
@@ -2783,6 +2784,7 @@ test("history modules stay original, local, and free of innerHTML", () => {
   assertHistorySourceClean(scripts, "history-scripts");
   assertHistorySourceClean(scriptsTw, "history-scripts-tw");
   assertHistorySourceClean(scriptsCn, "history-scripts-cn");
+  assertHistorySourceClean(scriptsWorld, "history-scripts-world");
   assertHistorySourceClean(anim, "history-anim");
   assert.equal(scripts.includes("window.HistoryScripts"), true);
   assert.equal(anim.includes("window.HistoryAnim"), true);
@@ -2791,11 +2793,13 @@ test("history modules stay original, local, and free of innerHTML", () => {
   assert.equal(anim.includes("createElementNS"), true);
   assert.equal(html.includes("js/history-scripts.js"), false);
   assert.equal(html.includes("js/history-anim.js"), false);
-  assert.equal(app.includes('from "./history-scripts.js?v=20261227o"'), true);
-  assert.equal(app.includes('from "./history-anim.js?v=20261227o"'), true);
-  assert.equal(anim.includes('from "./history-scripts.js?v=20261227o"'), true);
-  assert.equal(scripts.includes('from "./history-scripts-tw.js?v=20261227o"'), true);
-  assert.equal(scripts.includes('from "./history-scripts-cn.js?v=20261227o"'), true);
+  assert.equal(app.includes('from "./history-scripts.js?v=20261227p"'), true);
+  assert.equal(app.includes('from "./history-anim.js?v=20261227p"'), true);
+  assert.equal(anim.includes('from "./history-scripts.js?v=20261227p"'), true);
+  assert.equal(scripts.includes('from "./history-scripts-tw.js?v=20261227p"'), true);
+  assert.equal(scripts.includes('from "./history-scripts-cn.js?v=20261227p"'), true);
+  assert.equal(scripts.includes('from "./history-scripts-world.js?v=20261227p"'), true);
+  assert.equal(scriptsWorld.includes("import "), false);
   assert.equal(anim.includes("INTERNAL_SVG_URL"), true);
   assert.equal(anim.includes("controller.pause()"), true);
   assert.equal(scripts.includes("Object.hasOwn(HISTORY_SCRIPTS, unitId)"), true);
@@ -2823,8 +2827,8 @@ test("history modules stay original, local, and free of innerHTML", () => {
   assert.equal(radar.includes("\"cy\":\"208\""), true);
 });
 
-test("history lookup mounts only social cap Taiwan and China units", () => {
-  const scriptUnits = ["indig", "earlytw", "qingtw", "jptw", "postwar", "earlycn", "midcn", "latecn", "moderncn"];
+test("history lookup mounts only social cap Taiwan, China, and world history units", () => {
+  const scriptUnits = ["indig", "earlytw", "qingtw", "jptw", "postwar", "earlycn", "midcn", "latecn", "moderncn", "ancworld", "modworld", "contemp"];
   for (const unitId of scriptUnits) {
     assert.equal(HistoryScripts.getScript(unitId)?.unit, unitId);
     assert.equal(HistoryScripts.getHistoryScript(unitId)?.unit, unitId);
@@ -2832,16 +2836,24 @@ test("history lookup mounts only social cap Taiwan and China units", () => {
     assert.equal(HistoryAnim.getScript(unitId)?.unit, unitId);
     assert.equal(HistoryAnim.shouldMount({ track: "cap", subject: "social", unitId }), true);
   }
+  assert.equal(scriptUnits.length, 12);
+  assert.equal(HistoryScripts.listScriptUnits().length, 12);
   assert.equal(HistoryScripts.getScript("law"), null);
   assert.equal(HistoryScripts.getScript(""), null);
-  assert.equal(HistoryScripts.hasHistoryScript("ancworld"), false);
+  assert.equal(HistoryScripts.hasHistoryScript("mapskill"), false);
+  assert.equal(HistoryScripts.hasHistoryScript("twland"), false);
+  assert.equal(HistoryScripts.hasHistoryScript("global"), false);
+  assert.equal(HistoryScripts.hasHistoryScript("culture"), false);
   assert.equal(HistoryAnim.shouldMount({ track: "cap", subject: "math", unitId: "jptw" }), false);
   assert.equal(HistoryAnim.shouldMount({ track: "game", subject: "social", unitId: "jptw" }), false);
   assert.equal(HistoryAnim.shouldMount({ track: "papers", subject: "social", unitId: "jptw" }), false);
   assert.equal(HistoryAnim.shouldMount({ track: "drill", subject: "social", unitId: "jptw" }), false);
-  assert.equal(HistoryAnim.shouldMount({ track: "cap", subject: "social", unitId: "ancworld" }), false);
   assert.equal(HistoryAnim.shouldMount({ track: "cap", subject: "math", unitId: "earlycn" }), false);
-  assert.equal(HistoryAnim.shouldMount({ track: "cap", subject: "social", unitId: "modworld" }), false);
+  assert.equal(HistoryAnim.shouldMount({ track: "cap", subject: "math", unitId: "ancworld" }), false);
+  assert.equal(HistoryAnim.shouldMount({ track: "cap", subject: "social", unitId: "mapskill" }), false);
+  assert.equal(HistoryAnim.shouldMount({ track: "cap", subject: "social", unitId: "law" }), false);
+  assert.equal(HistoryAnim.shouldMount({ track: "cap", subject: "social", unitId: "wphys" }), false);
+  assert.equal(HistoryAnim.shouldMount({ track: "cap", subject: "social", unitId: "econ" }), false);
 });
 
 test("history player play pause next prev jump replay and destroy", () => {
@@ -3213,6 +3225,108 @@ test("four China history scripts keep complete five-scene structure", () => {
   assert.equal(earlycn.scenes[4].caption.includes("司馬遷"), false);
   const moderncnJiawu = JSON.stringify(HistoryScripts.getScript("moderncn").scenes[1].visual);
   assert.equal(moderncnJiawu.includes("M536 70 C 500 78, 456 96, 404 118"), true);
+});
+
+test("three world history scripts keep complete five-scene structure", () => {
+  const expected = {
+    ancworld: ["漢摩拉比", "尼羅河", "種姓", "亞歷山大", "君士坦丁堡", "麥加", "十字軍", "前3500"],
+    modworld: ["文藝復興", "1517", "哥倫布", "三角貿易", "1776", "工業革命", "新帝國主義"],
+    contemp: ["1914", "凡爾賽", "1939", "太平洋", "北約", "鐵幕", "古巴", "柏林", "1991"],
+  };
+  let sceneCount = 0;
+  for (const [unitId, needles] of Object.entries(expected)) {
+    const script = HistoryScripts.getScript(unitId);
+    assert.equal(Boolean(script), true, unitId);
+    assert.equal(script.unit, unitId);
+    assert.equal(script.scenes.length, 5, unitId);
+    assert.equal(HistoryScripts.totalDurationSec(script), 60, unitId);
+    const packed = JSON.stringify(script);
+    needles.forEach((needle) => {
+      assert.equal(packed.includes(needle), true, `${unitId} ${needle}`);
+    });
+    script.scenes.forEach((scene, index) => {
+      sceneCount += 1;
+      assert.equal(scene.id, index + 1, `${unitId} id`);
+      assert.equal(typeof scene.yearLabel, "string");
+      assert.equal(scene.yearLabel.trim().length > 0, true, `${unitId} yearLabel`);
+      assert.equal(typeof scene.title, "string");
+      assert.equal(scene.title.trim().length > 0, true);
+      assert.equal(typeof scene.caption, "string");
+      assert.equal(scene.caption.trim().length >= 40, true, `${unitId} caption`);
+      assert.equal(typeof scene.narration, "string");
+      assert.equal(scene.narration.trim().length >= 45, true, `${unitId} narration short`);
+      assert.equal(scene.narration.trim().length <= 60, true, `${unitId} narration long`);
+      assert.equal(scene.durationSec, 12);
+      assert.equal(scene.durationMs, 12000);
+      assert.equal(Array.isArray(scene.legend) && scene.legend.length >= 3, true);
+      assert.equal(scene.visual.viewBox, "0 0 640 340");
+      assert.equal(Array.isArray(scene.visual.nodes) && scene.visual.nodes.length >= 12, true);
+      const packedScene = JSON.stringify(scene.visual);
+      assert.equal(packedScene.includes("ha-ocean"), true);
+      assert.equal(packedScene.includes("ha-compass"), true);
+      assert.equal(packedScene.includes("ha-land-name"), true);
+      walkHistorySpec({ tag: "svg", children: scene.visual.nodes }, (spec) => {
+        if (!spec.tag) return;
+        assert.equal(HISTORY_ALLOWED_TAGS.has(spec.tag), true, `${unitId} tag ${spec.tag}`);
+        Object.entries(spec.attrs || {}).forEach(([key, value]) => {
+          assert.equal(HISTORY_ALLOWED_ATTRS.has(key), true, `${unitId} attr ${key}`);
+          const text = String(value);
+          assert.equal(text.includes("\\"), false, `${unitId} backslash ${text}`);
+          if (/url\(/i.test(text)) {
+            assert.equal(HISTORY_INTERNAL_SVG_URL.test(text.trim()), true, `${unitId} ${text}`);
+          }
+        });
+      });
+    });
+  }
+  assert.equal(sceneCount, 15);
+  const historyUnits = ["indig", "ancworld", "earlycn", "midcn", "latecn", "modworld", "earlytw", "qingtw", "moderncn", "jptw", "contemp", "postwar"];
+  assert.equal(historyUnits.every((unitId) => HistoryScripts.hasHistoryScript(unitId)), true);
+  assert.equal(historyUnits.reduce((sum, unitId) => sum + HistoryScripts.getScript(unitId).scenes.length, 0), 60);
+
+  const alex = JSON.stringify(HistoryScripts.getScript("ancworld").scenes[1].visual);
+  assert.equal(alex.includes("M264 108 C 300 104, 340 112, 372 128 S 410 150, 426 168"), true);
+  const crusade = JSON.stringify(HistoryScripts.getScript("ancworld").scenes[4].visual);
+  assert.equal(crusade.includes("M200 78 C 228 88, 260 104, 296 122"), true);
+  const columbus = JSON.stringify(HistoryScripts.getScript("modworld").scenes[1].visual);
+  assert.equal(columbus.includes("M268 100 C 238 108, 208 118, 186 124"), true);
+  assert.equal(columbus.includes("scale(-1 1)"), true);
+  const triangle = columbus;
+  assert.equal(triangle.includes("M270 108 C 274 130, 276 150, 280 164"), true);
+  assert.equal(triangle.includes("M276 166 C 238 174, 208 168, 186 158"), true);
+  assert.equal(triangle.includes("M188 140 C 218 112, 248 98, 268 94"), true);
+
+  const eurasia = JSON.stringify(HistoryScripts.getScript("ancworld").scenes[0].visual);
+  assert.equal(eurasia.includes("兩河"), true);
+  assert.equal(eurasia.includes("埃及"), true);
+  assert.equal(eurasia.includes("尼羅河"), true);
+  const indiaScene = JSON.stringify(HistoryScripts.getScript("ancworld").scenes[1].visual);
+  assert.equal(indiaScene.includes("希臘"), true);
+  assert.equal(indiaScene.includes("印度"), true);
+  const romeScene = JSON.stringify(HistoryScripts.getScript("ancworld").scenes[2].visual);
+  assert.equal(romeScene.includes("羅馬"), true);
+  assert.equal(romeScene.includes("君士坦丁堡"), true);
+  const islamScene = JSON.stringify(HistoryScripts.getScript("ancworld").scenes[3].visual);
+  assert.equal(islamScene.includes("麥加"), true);
+  const coldwar = JSON.stringify(HistoryScripts.getScript("contemp").scenes[2].visual);
+  assert.equal(coldwar.includes("柏林"), true);
+  assert.equal(coldwar.includes("莫斯科"), true);
+  const hotspots = JSON.stringify(HistoryScripts.getScript("contemp").scenes[3].visual);
+  assert.equal(hotspots.includes("朝鮮"), true);
+  assert.equal(hotspots.includes("越南"), true);
+  assert.equal(hotspots.includes("古巴"), true);
+});
+
+test("all twelve history units cover sixty original scenes", () => {
+  const units = HistoryScripts.listScriptUnits();
+  assert.equal(units.length, 12);
+  const scenes = units.flatMap((unitId) => HistoryScripts.getScript(unitId).scenes);
+  assert.equal(scenes.length, 60);
+  scenes.forEach((scene) => {
+    assert.equal(scene.visual.viewBox, "0 0 640 340");
+    assert.equal(typeof scene.narration, "string");
+    assert.equal(scene.narration.trim().length >= 36, true);
+  });
 });
 
 const HISTORY_PANEL_CLASS = /\b(ha-note|ha-icon-card|ha-mono|ha-mobil|ha-civic|ha-finale)\b/;

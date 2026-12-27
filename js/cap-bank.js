@@ -1,17 +1,17 @@
-import { hashString, mulberry32 } from "./engine.js?v=20261227o";
-import { TOPIC_DOMAIN, TOPIC_UNITS } from "./paper-topics.js?v=20261227o";
-import { CAP_TRACK } from "./units.js?v=20261227o";
-import { formatCitation } from "./cap-format.js?v=20261227o";
-import { ITEMS as ITEMS_106 } from "./cap-items/106.js?v=20261227o";
-import { ITEMS as ITEMS_107 } from "./cap-items/107.js?v=20261227o";
-import { ITEMS as ITEMS_108 } from "./cap-items/108.js?v=20261227o";
-import { ITEMS as ITEMS_109 } from "./cap-items/109.js?v=20261227o";
-import { ITEMS as ITEMS_110 } from "./cap-items/110.js?v=20261227o";
-import { ITEMS as ITEMS_111 } from "./cap-items/111.js?v=20261227o";
-import { ITEMS as ITEMS_112 } from "./cap-items/112.js?v=20261227o";
-import { ITEMS as ITEMS_113 } from "./cap-items/113.js?v=20261227o";
-import { ITEMS as ITEMS_114 } from "./cap-items/114.js?v=20261227o";
-import { ITEMS as ITEMS_115 } from "./cap-items/115.js?v=20261227o";
+import { hashString, mulberry32 } from "./engine.js?v=20261227p";
+import { TOPIC_DOMAIN, TOPIC_UNITS } from "./paper-topics.js?v=20261227p";
+import { CAP_TRACK } from "./units.js?v=20261227p";
+import { formatCitation } from "./cap-format.js?v=20261227p";
+import { ITEMS as ITEMS_106 } from "./cap-items/106.js?v=20261227p";
+import { ITEMS as ITEMS_107 } from "./cap-items/107.js?v=20261227p";
+import { ITEMS as ITEMS_108 } from "./cap-items/108.js?v=20261227p";
+import { ITEMS as ITEMS_109 } from "./cap-items/109.js?v=20261227p";
+import { ITEMS as ITEMS_110 } from "./cap-items/110.js?v=20261227p";
+import { ITEMS as ITEMS_111 } from "./cap-items/111.js?v=20261227p";
+import { ITEMS as ITEMS_112 } from "./cap-items/112.js?v=20261227p";
+import { ITEMS as ITEMS_113 } from "./cap-items/113.js?v=20261227p";
+import { ITEMS as ITEMS_114 } from "./cap-items/114.js?v=20261227p";
+import { ITEMS as ITEMS_115 } from "./cap-items/115.js?v=20261227p";
 
 export const CAP_UNIT_ORDER = [
   "intfrac", "gcf", "exp", "sci", "surd", "surdop", "abs", "numline", "approx",
