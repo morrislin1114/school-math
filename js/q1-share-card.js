@@ -6,7 +6,7 @@ import {
   Q1_TITLE_LABELS,
   isIsoDate,
   sanitizeQ1Store,
-} from "./q1-progress.js?v=20261227k";
+} from "./q1-progress.js?v=20261227m";
 
 export const SHARE_CARD_WIDTH = 1080;
 export const SHARE_CARD_HEIGHT = 1350;

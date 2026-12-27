@@ -13,6 +13,7 @@ import { createEnglishBankLoader } from "../js/cap-english-load.js";
 import { createChineseBankLoader } from "../js/cap-chinese-load.js";
 import {
   CAP_SOCIAL_BANK,
+  CAP_SOCIAL_UNIT_ORDER,
   socialCapDraftKey,
   socialCapPool,
   socialCapRailUnits,
@@ -99,7 +100,7 @@ import {
 import { NATURE_ITEMS, NATURE_UNITS, natureExamFocus } from "../js/nature-topics.js";
 import { CHINESE_ITEMS, CHINESE_UNITS, chineseExamFocus } from "../js/chinese-topics.js";
 import { ENGLISH_ITEMS, ENGLISH_UNITS, englishExamFocus } from "../js/english-topics.js";
-import { SOCIAL_ITEMS, SOCIAL_UNITS, socialExamFocus } from "../js/social-topics.js";
+import { SOCIAL_DOMAIN, SOCIAL_ITEMS, SOCIAL_UNITS, socialExamFocus, socialItemsByUnit } from "../js/social-topics.js";
 import HistoryScripts from "../js/history-scripts.js";
 import HistoryAnim from "../js/history-anim.js";
 
@@ -798,6 +799,79 @@ test("social papers and focus expose practice links for units with included year
   assert.equal(socialCapPool("intl").length > 0, true);
 });
 
+test("social history units stay chronological with era labels and original keys", () => {
+  const historyOrder = ["indig", "ancworld", "earlycn", "midcn", "latecn", "modworld", "earlytw", "qingtw", "moderncn", "jptw", "contemp", "postwar"];
+  const historyNames = {
+    indig: "史前文化與原住民族（史前–16世紀）",
+    ancworld: "古代文明與宗教交流（前3500–15世紀）",
+    earlycn: "先秦至秦漢（前2070–220年）",
+    midcn: "魏晉至隋唐（220–907年）",
+    latecn: "宋元至明清（960–1840年）",
+    modworld: "近代歐美的變革與擴張（14–19世紀）",
+    earlytw: "大航海、荷西與明鄭（1624–1683年）",
+    qingtw: "清領臺灣（1683–1895年）",
+    moderncn: "近代中國與東亞（1840–1949年）",
+    jptw: "日治臺灣（1895–1945年）",
+    contemp: "二十世紀戰爭與冷戰（1914–1991年）",
+    postwar: "戰後臺灣（1945年–至今）",
+  };
+  const geography = {
+    mapskill: "地圖、經緯與地形判讀",
+    twland: "臺灣地形與水文",
+    twclim: "臺灣氣候、災害與水資源",
+    twhuman: "臺灣人口、聚落與產業",
+    cngeo: "中國地理",
+    wphys: "世界地形、氣候與環境",
+    wregion: "世界分區與區位",
+    whuman: "世界人口、都市與產業",
+    global: "全球貿易、運輸與環境議題",
+  };
+  const civics = {
+    culture: "社會化、文化與多元",
+    family: "家庭、親屬與性別",
+    media: "媒體、團體與公共意見",
+    rights: "權利、人權與社會規範",
+    gov: "民主政治與政府",
+    law: "法律責任與權利救濟",
+    econ: "市場、誘因與經濟生活",
+    intl: "國際社會與和平",
+  };
+  const unitKeys = Object.keys(SOCIAL_UNITS);
+  assert.deepEqual(unitKeys.slice(0, 12), historyOrder);
+  assert.deepEqual(CAP_SOCIAL_UNIT_ORDER.slice(0, 12), historyOrder);
+  assert.deepEqual(
+    socialCapRailUnits().filter((unit) => unit.domain === "歷史").map((unit) => unit.id),
+    historyOrder,
+  );
+  assert.deepEqual(unitKeys.slice(12, 21), Object.keys(geography));
+  assert.deepEqual(unitKeys.slice(21), Object.keys(civics));
+  assert.deepEqual(CAP_SOCIAL_UNIT_ORDER.slice(12, 21), Object.keys(geography));
+  assert.deepEqual(CAP_SOCIAL_UNIT_ORDER.slice(21), Object.keys(civics));
+  for (const id of historyOrder) {
+    assert.equal(SOCIAL_UNITS[id], historyNames[id], id);
+    assert.equal(SOCIAL_DOMAIN[id], "歷史", id);
+    assert.equal(socialCapRailUnits().find((unit) => unit.id === id)?.name, historyNames[id], id);
+    assert.equal(socialExamFocus().rows.find((row) => row.id === id)?.name, historyNames[id], id);
+    assert.equal(socialCapPool(id).length > 0, true, id);
+    assert.equal(socialItemsByUnit(id).length > 0, true, id);
+    assert.equal(CAP_SOCIAL_BANK.some((item) => item.unit === id), true, id);
+  }
+  for (const [id, name] of Object.entries(geography)) {
+    assert.equal(SOCIAL_UNITS[id], name, id);
+    assert.equal(SOCIAL_DOMAIN[id], "地理", id);
+    assert.equal(socialCapPool(id).length > 0, true, id);
+    assert.equal(socialItemsByUnit(id).length > 0, true, id);
+  }
+  for (const [id, name] of Object.entries(civics)) {
+    assert.equal(SOCIAL_UNITS[id], name, id);
+    assert.equal(SOCIAL_DOMAIN[id], "公民", id);
+    assert.equal(socialCapPool(id).length > 0, true, id);
+    assert.equal(socialItemsByUnit(id).length > 0, true, id);
+  }
+  assert.equal(unitKeys.length, 29);
+  assert.equal(new Set(historyOrder).size, 12);
+});
+
 test("social subject load ignores stale requests and retries after failure", async () => {
   let calls = 0;
   const loader = createSocialBankLoader(async () => {
@@ -985,8 +1059,8 @@ test("english cap bank covers 106-115 reading items", () => {
   assert.equal(englishCapPool("epoem").length > 0, true);
   assert.equal(englishCapPool("edialog").length > 0, true);
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227k"), true);
-  assert.equal(html.includes("js/app.js?v=20261227k"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
   assert.equal(englishCapRailUnits()[0].blurb.includes("106–115 年英文科閱讀歷屆選擇題"), true);
 });
 
@@ -1220,9 +1294,9 @@ test("site brand is 會考練功房 across title, masthead, and mode titles", ()
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   const share = readFileSync(new URL("../js/q1-share-card.js", import.meta.url), "utf8");
   assert.equal(html.includes("<title>會考練功房</title>"), true);
-  assert.equal(html.includes("css/app.css?v=20261227k"), true);
-  assert.equal(html.includes("js/app.js?v=20261227k"), true);
-  assert.equal(html.includes("js/q1-share-card.js?v=20261227k"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
+  assert.equal(html.includes("js/q1-share-card.js?v=20261227m"), true);
   assert.equal(readme.startsWith("# 會考練功房"), true);
   assert.equal(app.includes('const SITE_BRAND = "會考練功房"'), true);
   assert.equal(app.includes("國中數學基本功與五科歷屆會考題庫"), true);
@@ -1241,8 +1315,8 @@ test("primary navigation is five tabs with dropdown filters and no rail", () => 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(html.includes('id="rail"'), false);
   assert.equal(html.includes('id="filter-bar"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227k"), true);
-  assert.equal(html.includes("js/app.js?v=20261227k"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
   const nav = html.slice(html.indexOf('<nav class="site-nav'), html.indexOf("</nav>"));
   assert.equal((nav.match(/<a /g) || []).length, 5);
   assert.equal(nav.includes(">基本功<"), true);
@@ -1285,8 +1359,8 @@ test("papers boot keeps a valid practice date so drill and cap tabs can open", (
 
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227k"), true);
-  assert.equal(html.includes("js/app.js?v=20261227k"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
 
   const stateInit = app.slice(app.indexOf("const state = {"), app.indexOf("let natureApi"));
   assert.equal(stateInit.includes('date: ""'), false);
@@ -1446,8 +1520,8 @@ test("chinese papers and focus expose practice links for units with included yea
   assert.equal(href.includes("./?track=cap&subject=chinese&unit=${unit}"), true);
   assert.equal(app.includes('addOption(subject, "chinese", "國文"'), true);
   assert.equal(html.includes('capSubject === "chinese"'), true);
-  assert.equal(html.includes("css/app.css?v=20261227k"), true);
-  assert.equal(html.includes("js/app.js?v=20261227k"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
   const includedYears = [106, 107, 108, 109, 110, 111, 112, 113, 114, 115];
   const active = new Set(includedYears.flatMap((year) => (CHINESE_ITEMS[year] || []).map(([, unit]) => unit)));
   assert.equal(active.size, 15);
@@ -1543,8 +1617,8 @@ test("copyright notice, takedown channel, and dual pdf footers are present", () 
   const q38 = items110.slice(items110.indexOf("year: 110, number: 38"), items110.indexOf("year: 110, number: 39"));
   assert.equal(q38.includes("每天因營養不良而死亡的人數"), true);
   assert.equal(q38.includes("（A）5000戶／35%／25人"), false);
-  assert.equal(html.includes("css/app.css?v=20261227k"), true);
-  assert.equal(html.includes("js/app.js?v=20261227k"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
 });
 
 function q1Banks() {
@@ -1729,8 +1803,8 @@ test("q1 storage schema stays versioned, isolated, and free of PII", () => {
   assert.equal(app.includes("selftest: SELFTEST"), true);
   assert.equal(app.includes("subjectUsesKatex"), true);
   assert.equal(html.includes("id=\"q1-daily\""), true);
-  assert.equal(html.includes("css/app.css?v=20261227k"), true);
-  assert.equal(html.includes("js/app.js?v=20261227k"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
   assert.equal(app.includes("innerHTML"), true);
   const q1Ui = app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert("));
   assert.equal(q1Ui.includes("innerHTML"), false);
@@ -2106,8 +2180,8 @@ test("q1-2 one-click clear resets school-math-q1-v1 completely", () => {
   assert.equal(app.includes("⚔️ 開始錯題復仇戰"), true);
   assert.equal(app.includes("innerHTML") && app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert(")).includes("innerHTML"), false);
   assert.equal(q1.includes("innerHTML"), false);
-  assert.equal(html.includes("css/app.css?v=20261227k"), true);
-  assert.equal(html.includes("js/app.js?v=20261227k"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
   const q1Ui = app.slice(app.indexOf("function renderQ1Card"), app.indexOf("function assert("));
   assert.equal(q1Ui.includes("textContent"), true);
   assert.equal(app.includes("if (SELFTEST || q1Restoring) return null;"), true);
@@ -2280,9 +2354,9 @@ test("q1-3 share card strips pii malicious titles question text and clamps unsaf
   assert.equal(share.includes("cdn."), false);
   assert.equal(share.includes("http://"), false);
   assert.equal(share.includes("https://"), false);
-  assert.equal(html.includes("js/q1-share-card.js?v=20261227k"), true);
-  assert.equal(html.includes("css/app.css?v=20261227k"), true);
-  assert.equal(html.includes("js/app.js?v=20261227k"), true);
+  assert.equal(html.includes("js/q1-share-card.js?v=20261227m"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
   assert.equal(html.includes("📸 分享戰績圖卡") || app.includes("📸 分享戰績圖卡"), true);
   assert.equal(html.includes("下載 PNG 圖卡"), true);
   assert.equal(html.includes("id=\"site-footer\""), true);
@@ -2328,7 +2402,7 @@ test("game tab helpers normalize routes, titles, and cooling remaining time", ()
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const css = readFileSync(new URL("../css/app.css", import.meta.url), "utf8");
-  assert.equal(html.includes("css/app.css?v=20261227k"), true);
+  assert.equal(html.includes("css/app.css?v=20261227m"), true);
   assert.equal(app.includes("function renderGamePage"), true);
   assert.equal(app.includes("function isGame"), true);
   assert.equal(app.includes('track: params.get("track") === "cap" ? "cap" : params.get("track") === "game" ? "game"'), true);
@@ -2595,7 +2669,7 @@ test("game batch grading settles unanswered items once for daily 5 and revenge",
   assert.equal(app.includes("daily.completed"), true);
   assert.equal(app.includes("compare.textContent = `你的答案 ${yours} · 正確答案 ${graded.answer || problem.answer?.letter || \"\"}`;"), true);
   assert.equal(app.includes('q1Button("全部核對", "check-all", "primary")'), false);
-  assert.equal(html.includes("js/app.js?v=20261227k"), true);
+  assert.equal(html.includes("js/app.js?v=20261227m"), true);
   assert.equal(css.includes(".q1-explanations"), true);
   assert.equal(css.includes(".q1-batch-bar"), true);
   const gameUi = app.slice(app.indexOf("function renderGamePage"), app.indexOf("function assert("));
@@ -2661,7 +2735,7 @@ test("jptw history script has five original scenes totaling about 60 seconds", (
   assert.equal(script.title, "日治臺灣");
   assert.equal(script.scenes.length, 5);
   assert.equal(HistoryScripts.totalDurationSec(script), 60);
-  assert.equal(SOCIAL_UNITS.jptw, "日治臺灣");
+  assert.equal(SOCIAL_UNITS.jptw, "日治臺灣（1895–1945年）");
   const titles = script.scenes.map((scene) => scene.title);
   assert.equal(titles[0].includes("割臺"), true);
   assert.equal(titles[1].includes("殖民經濟") || titles[1].includes("糖米"), true);
@@ -2713,9 +2787,9 @@ test("history modules stay original, local, and free of innerHTML", () => {
   assert.equal(anim.includes("createElementNS"), true);
   assert.equal(html.includes("js/history-scripts.js"), false);
   assert.equal(html.includes("js/history-anim.js"), false);
-  assert.equal(app.includes('from "./history-scripts.js?v=20261227k"'), true);
-  assert.equal(app.includes('from "./history-anim.js?v=20261227k"'), true);
-  assert.equal(anim.includes('from "./history-scripts.js?v=20261227k"'), true);
+  assert.equal(app.includes('from "./history-scripts.js?v=20261227m"'), true);
+  assert.equal(app.includes('from "./history-anim.js?v=20261227m"'), true);
+  assert.equal(anim.includes('from "./history-scripts.js?v=20261227m"'), true);
   assert.equal(scripts.includes("Object.hasOwn(HISTORY_SCRIPTS, unitId)"), true);
   assert.equal(anim.includes("lastRenderedSceneIndex"), true);
   assert.equal(anim.includes("safeAttrName"), true);

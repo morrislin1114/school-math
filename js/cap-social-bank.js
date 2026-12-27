@@ -1,19 +1,19 @@
-import { hashString, mulberry32 } from "./engine.js?v=20261227k";
-import { SOCIAL_DOMAIN, SOCIAL_UNITS } from "./social-topics.js?v=20261227k";
-import { formatCitation } from "./cap-format.js?v=20261227k";
-import { ITEMS as ITEMS_106 } from "./cap-social-items/106.js?v=20261227k";
-import { ITEMS as ITEMS_107 } from "./cap-social-items/107.js?v=20261227k";
-import { ITEMS as ITEMS_108 } from "./cap-social-items/108.js?v=20261227k";
-import { ITEMS as ITEMS_109 } from "./cap-social-items/109.js?v=20261227k";
-import { ITEMS as ITEMS_110 } from "./cap-social-items/110.js?v=20261227k";
-import { ITEMS as ITEMS_111 } from "./cap-social-items/111.js?v=20261227k";
-import { ITEMS as ITEMS_112 } from "./cap-social-items/112.js?v=20261227k";
-import { ITEMS as ITEMS_113 } from "./cap-social-items/113.js?v=20261227k";
-import { ITEMS as ITEMS_114 } from "./cap-social-items/114.js?v=20261227k";
-import { ITEMS as ITEMS_115 } from "./cap-social-items/115.js?v=20261227k";
+import { hashString, mulberry32 } from "./engine.js?v=20261227m";
+import { SOCIAL_DOMAIN, SOCIAL_UNITS } from "./social-topics.js?v=20261227m";
+import { formatCitation } from "./cap-format.js?v=20261227m";
+import { ITEMS as ITEMS_106 } from "./cap-social-items/106.js?v=20261227m";
+import { ITEMS as ITEMS_107 } from "./cap-social-items/107.js?v=20261227m";
+import { ITEMS as ITEMS_108 } from "./cap-social-items/108.js?v=20261227m";
+import { ITEMS as ITEMS_109 } from "./cap-social-items/109.js?v=20261227m";
+import { ITEMS as ITEMS_110 } from "./cap-social-items/110.js?v=20261227m";
+import { ITEMS as ITEMS_111 } from "./cap-social-items/111.js?v=20261227m";
+import { ITEMS as ITEMS_112 } from "./cap-social-items/112.js?v=20261227m";
+import { ITEMS as ITEMS_113 } from "./cap-social-items/113.js?v=20261227m";
+import { ITEMS as ITEMS_114 } from "./cap-social-items/114.js?v=20261227m";
+import { ITEMS as ITEMS_115 } from "./cap-social-items/115.js?v=20261227m";
 
 export const CAP_SOCIAL_UNIT_ORDER = [
-  "indig", "earlytw", "qingtw", "jptw", "postwar", "earlycn", "midcn", "latecn", "moderncn", "ancworld", "modworld", "contemp",
+  "indig", "ancworld", "earlycn", "midcn", "latecn", "modworld", "earlytw", "qingtw", "moderncn", "jptw", "contemp", "postwar",
   "mapskill", "twland", "twclim", "twhuman", "cngeo", "wphys", "wregion", "whuman", "global",
   "culture", "family", "media", "rights", "gov", "law", "econ", "intl",
 ];
