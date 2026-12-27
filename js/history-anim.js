@@ -1,6 +1,6 @@
 // Reusable SVG history player. Scene content lives in history-scripts.js.
 
-import HistoryScripts from "./history-scripts.js?v=20261227m";
+import HistoryScripts from "./history-scripts.js?v=20261227n";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const ALLOWED_TAGS = new Set([
@@ -15,6 +15,7 @@ const ALLOWED_ATTRS = new Set([
 ]);
 const TICK_MS = 100;
 const NARRATION_LANG = "zh-TW";
+const INTERNAL_SVG_URL = /^url\(\s*#[A-Za-z_][A-Za-z0-9_-]*\s*\)$/i;
 
 let activeMount = null;
 
@@ -528,6 +529,12 @@ function safeAttrName(key) {
   return ALLOWED_ATTRS.has(name) ? name : "";
 }
 
+function safeAttrValue(raw) {
+  const value = String(raw);
+  if (/url\(/i.test(value) && !INTERNAL_SVG_URL.test(value.trim())) return null;
+  return value;
+}
+
 function svgEl(tag, attrs, className) {
   const node = document.createElementNS(SVG_NS, tag);
   if (className) node.setAttribute("class", className);
@@ -536,7 +543,9 @@ function svgEl(tag, attrs, className) {
       if (key === "class" || key === "className") return;
       const safe = safeAttrName(key);
       if (!safe) return;
-      node.setAttribute(safe, String(attrs[key]));
+      const safeValue = safeAttrValue(attrs[key]);
+      if (safeValue == null) return;
+      node.setAttribute(safe, safeValue);
     });
   }
   return node;
@@ -826,7 +835,7 @@ function mount(host, options = {}) {
   }
 
   function onPageLeave() {
-    controller.silence();
+    controller.pause();
   }
 
   host.addEventListener("click", onClick);

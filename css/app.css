@@ -1540,6 +1540,9 @@ body.q1-share-open {
 .ha-sea-civic { fill: #1a3d3a; }
 .ha-sea-war { fill: #2a2430; }
 .ha-sea-dawn { fill: #1c3850; }
+.ha-sea-pre { fill: #1a3848; }
+.ha-sea-sail { fill: #17364c; }
+.ha-sea-qing { fill: #1a3a46; }
 .ha-grat { stroke: rgba(186, 214, 232, 0.16); stroke-width: 0.8; }
 .ha-bathy { fill: none; stroke: rgba(126, 186, 214, 0.22); stroke-width: 1.2; }
 .ha-bathy-2 { stroke: rgba(126, 186, 214, 0.16); }
@@ -1548,6 +1551,7 @@ body.q1-share-open {
 .ha-land-survey { fill: #e0c98e; }
 .ha-land-green { fill: #c9d48a; }
 .ha-land-dusk { fill: #c4ae78; }
+.ha-land-plain { fill: #d4c48a; }
 .ha-ridge-fill { fill: rgba(92, 74, 42, 0.28); }
 .ha-ridge { fill: none; stroke: #6d5430; stroke-width: 1.6; }
 .ha-coast, .ha-japan { fill: #cbb892; stroke: #ead7b0; stroke-width: 1.2; }
@@ -1608,6 +1612,16 @@ body.q1-share-open {
 .ha-foot { fill: #d7c08a; }
 .ha-banner-old { fill: #5c5146; }
 .ha-banner-new { fill: #1e4d3d; }
+.ha-site-dot { fill: #8fca6a; stroke: #f6ebd4; stroke-width: 1.2; }
+.ha-fort rect, .ha-fort polygon { fill: #9c3b2e; stroke: #f4ead8; stroke-width: 1; }
+.ha-note rect { fill: rgba(16, 32, 51, 0.9); stroke: #d7c08a; }
+.ha-region-west { fill: rgba(143, 202, 106, 0.28); }
+.ha-region-east { fill: rgba(92, 74, 42, 0.34); }
+.ha-pot { fill: #c4a06a; stroke: #6b5340; }
+.ha-jade { fill: #6aa35a; stroke: #d7f1c8; }
+.ha-forge { fill: #6b5340; stroke: #f0d7a2; }
+.ha-coin { fill: #d7c08a; stroke: #6b5340; }
+.ha-coin-hole { fill: #102033; }
 .ha-radar { fill: none; stroke: #ef7a5a; stroke-width: 2; }
 .ha-svg-label {
   fill: #f4efe4;
